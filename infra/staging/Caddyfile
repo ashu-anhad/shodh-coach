@@ -1,0 +1,38 @@
+# Staging: serves the built web app and proxies /api to the API container. TLS is automatic.
+# STAGING_DOMAIN, BASIC_AUTH_USER and BASIC_AUTH_HASH (from `caddy hash-password`) come from .env.
+{$STAGING_DOMAIN} {
+	encode zstd gzip
+
+	header {
+		X-Robots-Tag "noindex, nofollow"
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Locked until launch so search engines don't index staging. Webhooks and the health
+	# check stay open so Razorpay, Mux and uptime monitors can reach them.
+	@protected not path /api/health /api/webhooks/*
+	basic_auth @protected {
+		{$BASIC_AUTH_USER} {$BASIC_AUTH_HASH}
+	}
+
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+
+	# /docs and the OpenAPI schema are served by the API too.
+	handle /docs* {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv/web
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		# Pre-rendered pages first, then the SPA shell for client-rendered routes.
+		try_files {path} {path}/index.html /__spa-fallback.html
+		file_server
+	}
+}
