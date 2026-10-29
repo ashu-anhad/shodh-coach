@@ -85,6 +85,16 @@ launchctl unload ~/Library/LaunchAgents/com.oneacademy.foreman.plist
 
 On a Linux server, use `deploy/foreman.service` with systemd instead.
 
+**See what it's doing:**
+
+| How | Shows |
+|---|---|
+| Telegram `/status`, `/human` | module progress and usage; anything waiting on you. Foreman also messages you at every milestone |
+| The Terminal window running Foreman | Foreman's own log: module starts, attempts, gates, notifications (quiet while a Builder works) |
+| `uv run foreman.py watch` in a second Terminal | the current Builder or Reviewer session, live and readable: 💬 what it says, 🔧 each tool call, ⚠️ errors, 🏁 session end. Ctrl+C exits the viewer only; Foreman keeps running |
+| `uv run foreman.py status` | snapshot of every module's status and the usage so far |
+| `git log --oneline develop..HEAD` (repo root) | the Builder's commits on the current module branch |
+
 **Where to look:**
 
 | What | Where |
@@ -102,6 +112,7 @@ Locally: `uv run foreman.py <command>`. On Telegram: `/<command>` from the confi
 | `run` | start the loop (see above) |
 | `dry-run` | check tools, git, login and Telegram; preview the next Builder prompt; no Claude usage |
 | `auth-check` | show which Claude login the sessions will use (should be `claude.ai`, your subscription) |
+| `watch` | follow the current Builder or Reviewer session live, in readable form (local only) |
 | `init` | make the repo a git repo with a `develop` branch, if it isn't already |
 | `status` | per-phase module status and cost |
 | `human` | open human checklist items and blockers |

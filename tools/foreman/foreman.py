@@ -449,6 +449,55 @@ def cmd_init(plan: Plan) -> None:
     print("Repo ready.")
 
 
+def _describe(message: dict) -> list[str]:
+    """Turn one transcript message into short readable lines."""
+    kind = message.get("_type")
+    lines = []
+    content = message.get("content")
+    for block in content if isinstance(content, list) else []:
+        if not isinstance(block, dict):
+            continue
+        btype = block.get("_type")
+        if kind == "AssistantMessage" and btype == "TextBlock" and block.get("text", "").strip():
+            lines.append("💬 " + " ".join(block["text"].split())[:300])
+        elif btype == "ToolUseBlock":
+            data = block.get("input") or {}
+            detail = data.get("description") or data.get("command") or data.get("file_path") or data.get("pattern") or ""
+            lines.append(f"🔧 {block.get('name')}: {' '.join(str(detail).split())[:160]}")
+        elif btype == "ToolResultBlock" and block.get("is_error"):
+            lines.append("⚠️  " + " ".join(str(block.get("content")).split())[:200])
+    if kind == "ResultMessage":
+        cost = message.get("total_cost_usd") or 0
+        lines.append(f"🏁 session ended: {message.get('subtype')} · {message.get('num_turns')} turns · est. ${cost:.2f}")
+    return lines
+
+
+def cmd_watch() -> int:
+    """Follow the newest Builder/Reviewer session live, in readable form. Ctrl+C to exit."""
+    import time
+    current, position = None, 0
+    print("Watching Foreman sessions (Ctrl+C to stop)...")
+    try:
+        while True:
+            files = sorted(RUNS.glob("*/attempt-*-*.jsonl"), key=lambda p: p.stat().st_mtime)
+            if files and files[-1] != current:
+                current, position = files[-1], 0
+                print(f"\n━━ module {current.parent.name} · {current.stem} ━━")
+            if current:
+                with open(current) as f:
+                    f.seek(position)
+                    for line in f:
+                        try:
+                            for out in _describe(json.loads(line)):
+                                print(out, flush=True)
+                        except json.JSONDecodeError:
+                            pass
+                    position = f.tell()
+            time.sleep(2)
+    except KeyboardInterrupt:
+        return 0
+
+
 def cmd_auth_check() -> int:
     """Show which Claude login the SDK's bundled Claude Code will use (no Claude usage)."""
     import subprocess
@@ -535,8 +584,8 @@ def main() -> int:
     logging.getLogger("httpcore").setLevel(logging.WARNING)
 
     parser = argparse.ArgumentParser(description="Foreman: autonomous build agent for One Academy")
-    parser.add_argument("command", choices=["run", "dry-run", "auth-check", "status", "human", "pause", "resume",
-                                            "stop", "approve", "retry", "init"])
+    parser.add_argument("command", choices=["run", "dry-run", "auth-check", "watch", "status", "human", "pause",
+                                            "resume", "stop", "approve", "retry", "init"])
     parser.add_argument("arg", nargs="?")
     args = parser.parse_args()
     plan = Plan(HERE / "plan.yaml")
@@ -548,6 +597,8 @@ def main() -> int:
         return cmd_dry_run(plan)
     elif args.command == "auth-check":
         return cmd_auth_check()
+    elif args.command == "watch":
+        return cmd_watch()
     elif args.command == "init":
         cmd_init(plan)
     elif args.command == "status":
