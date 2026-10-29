@@ -1,0 +1,4 @@
+build/
+.react-router/
+app/lib/api/schema.d.ts
+package-lock.json
