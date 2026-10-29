@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+/* Design tokens and fonts arrive in module 01. */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+}
+
+html,
+body {
+  @apply bg-white text-gray-900;
+}

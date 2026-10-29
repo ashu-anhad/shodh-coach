@@ -3,7 +3,7 @@
 A learning and support platform for research scholars (PhD, M.Phil and early-career researchers) in India. It organises learning around the PhD journey, from choosing a topic to the viva. It combines instructor-led courses, bundles, live sessions and human support, and positions itself as the ethical, skill-building alternative to "PhD assistance" services.
 
 - **Requirements:** [`docs/brd.txt`](docs/brd.txt) (BRD v1.0, 29 Oct 2026)
-- **Status:** planning complete; implementation starts with [Module 00](docs/modules/phase-1a-mvp/00-foundation.md)
+- **Status:** [Module 00](docs/modules/phase-1a-mvp/00-foundation.md) (foundation) built; later modules follow [`docs/modules/README.md`](docs/modules/README.md)
 - **Launch target:** 4 weeks from the start of build (see [timeline](docs/timeline.md))
 
 ## Architecture
@@ -57,23 +57,26 @@ one-academy/
 
 `api/`, `web/` and `infra/` are created in Module 00.
 
-## Getting started (after Module 00)
+## Getting started
 
 Requirements: Docker, Python 3.12 with [uv](https://docs.astral.sh/uv/), Node.js LTS, Pango and cloudflared. Full list, install commands, accounts and troubleshooting: [`docs/software-requirements.md`](docs/software-requirements.md).
 
 ```bash
-cp api/.env.example api/.env    # fill in local values
-make dev                        # Postgres, Redis, Mailpit + API, worker, beat, web
-make migrate && make seed       # schema, roles, PhD stages, first admin
+make install
+cp api/.env.example api/.env
+make dev
 ```
+
+`make dev` starts Postgres, Redis, Mailpit and MinIO in Docker, applies migrations, then runs the API, Celery worker, beat and the web dev server with reload (Ctrl-C stops them all). Fill in `api/.env` only for the integrations you need; the defaults work locally. Run `make seed` once later modules add seed data.
 
 | URL | What |
 |---|---|
 | http://localhost:5173 | web app |
 | http://localhost:8000/docs | API docs (OpenAPI) |
 | http://localhost:8025 | Mailpit (all local email) |
+| http://localhost:9001 | MinIO console (local S3; `minioadmin` / `minioadmin`) |
 
-Other commands: `make test`, `make lint`, `make migration name=...`, `make api-client`. Payments use the mock provider locally (`PAYMENT_PROVIDER=mock`).
+Other commands: `make test`, `make lint`, `make migration name=...`, `make api-client`. Payments use the mock provider locally (`PAYMENT_PROVIDER=mock`). Staging server setup: [`infra/staging/README.md`](infra/staging/README.md).
 
 ## Documentation
 

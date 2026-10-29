@@ -22,13 +22,86 @@ The procedure it follows: [`docs/agent/foreman-sop.md`](../../docs/agent/foreman
 
 ```bash
 cd tools/foreman
-cp .env.example .env            # Telegram token + chat id (+ CLAUDE_CODE_OAUTH_TOKEN on a headless server)
-claude                          # once, on a Mac: log in with your Claude Pro/Max account
-uv sync                         # installs claude-agent-sdk, httpx, pyyaml, python-dotenv
-uv run foreman.py init          # git repo + develop branch (only if missing)
-uv run foreman.py dry-run       # checks everything, previews the first Builder prompt, no Claude calls
-uv run foreman.py run           # start (or install the launchd/systemd service from deploy/)
+cp .env.example .env
+uv sync
+uv run foreman.py auth-check
+uv run foreman.py init
+uv run foreman.py dry-run
 ```
+
+1. `cp`: then fill in the Telegram token and chat id (plus `CLAUDE_CODE_OAUTH_TOKEN` on a headless server).
+2. `uv sync`: installs claude-agent-sdk (which bundles Claude Code), httpx, pyyaml and python-dotenv.
+3. `auth-check`: confirms the sessions will use your Claude Pro/Max login (`method: claude.ai`). If you're not logged in, log in to Claude Code once on this machine.
+4. `init`: creates the git repo and `develop` branch, only if they're missing.
+5. `dry-run`: checks everything and previews the first Builder prompt, without using Claude.
+
+Then start Foreman as described in the next section.
+
+## Starting and stopping
+
+**Check first that it isn't already running.** Two copies would build the same module at once.
+
+```bash
+pgrep -fl "foreman.py run"
+```
+
+It prints a line if Foreman is running, and nothing if not.
+
+**Start (in a Terminal window you keep open):**
+
+```bash
+cd ~/Desktop/one-academy/tools/foreman
+export PATH="$HOME/.orbstack/bin:/opt/homebrew/bin:$PATH"
+caffeinate -is uv run foreman.py run
+```
+
+The `export` line puts Docker (OrbStack) and uv on the PATH. `caffeinate` keeps the Mac awake while Foreman runs. Don't paste commands with trailing `# comments` into zsh: by default it doesn't treat them as comments.
+
+Foreman sends "Foreman started" to Telegram and resumes from `state.json` where it left off. If a module was mid-attempt, that attempt restarts on the same branch.
+
+**Stop:**
+
+| How | When it stops |
+|---|---|
+| `uv run foreman.py stop` or `/stop` on Telegram | after the current step finishes (cleanest) |
+| `uv run foreman.py pause` / `/pause`, later `resume` | waits instead of exiting |
+| Ctrl+C in the Foreman window | immediately. The current attempt's work stays uncommitted on the module branch: commit it (`git add -A && git commit -m "module NN: work in progress"`) before starting again, or Foreman reports an unclean tree |
+
+**Keep it running without a Terminal window (launchd, optional).** It restarts if Foreman crashes and starts again at login. The Mac must still stay awake and plugged in.
+
+```bash
+sed -e "s|/Users/YOU|$HOME|g" -e "s|/opt/homebrew/bin/uv|$(which uv)|" \
+    -e "s|<string>/opt/homebrew/bin:|<string>$HOME/.orbstack/bin:/opt/homebrew/bin:|" \
+    ~/Desktop/one-academy/tools/foreman/deploy/com.oneacademy.foreman.plist \
+    > ~/Library/LaunchAgents/com.oneacademy.foreman.plist
+launchctl load ~/Library/LaunchAgents/com.oneacademy.foreman.plist
+```
+
+Stop it with:
+
+```bash
+launchctl unload ~/Library/LaunchAgents/com.oneacademy.foreman.plist
+```
+
+On a Linux server, use `deploy/foreman.service` with systemd instead.
+
+**See what it's doing:**
+
+| How | Shows |
+|---|---|
+| Telegram `/status`, `/human` | module progress and usage; anything waiting on you. Foreman also messages you at every milestone |
+| The Terminal window running Foreman | Foreman's own log: module starts, attempts, gates, notifications (quiet while a Builder works) |
+| `uv run foreman.py watch` in a second Terminal | the current Builder or Reviewer session, live and readable: 💬 what it says, 🔧 each tool call, ⚠️ errors, 🏁 session end. Ctrl+C exits the viewer only; Foreman keeps running |
+| `uv run foreman.py status` | snapshot of every module's status and the usage so far |
+| `git log --oneline develop..HEAD` (repo root) | the Builder's commits on the current module branch |
+
+**Where to look:**
+
+| What | Where |
+|---|---|
+| Foreman log | `runs/foreman.log` (launchd output also in `runs/launchd.*.log`) |
+| Builder and Reviewer transcripts, reports, gate results | `runs/<module>/attempt-<n>-*` |
+| Statuses, attempts, usage | `state.json`, or `uv run foreman.py status` |
 
 ## Commands
 
@@ -36,6 +109,11 @@ Locally: `uv run foreman.py <command>`. On Telegram: `/<command>` from the confi
 
 | Command | Effect |
 |---|---|
+| `run` | start the loop (see above) |
+| `dry-run` | check tools, git, login and Telegram; preview the next Builder prompt; no Claude usage |
+| `auth-check` | show which Claude login the sessions will use (should be `claude.ai`, your subscription) |
+| `watch` | follow the current Builder or Reviewer session live, in readable form (local only) |
+| `init` | make the repo a git repo with a `develop` branch, if it isn't already |
 | `status` | per-phase module status and cost |
 | `human` | open human checklist items and blockers |
 | `pause` / `resume` / `stop` | control the loop at the next checkpoint |
