@@ -48,7 +48,10 @@ class Notifier:
                         message = update.get("message") or {}
                         if str(message.get("chat", {}).get("id")) != self.chat_id:
                             continue  # ignore anyone else
-                        parts = (message.get("text") or "").strip().lstrip("/").split()
+                        text = (message.get("text") or "").strip()
+                        if not text.startswith("/"):
+                            continue  # plain chat messages are not commands
+                        parts = text.lstrip("/").split()
                         if not parts:
                             continue
                         cmd = parts[0].split("@")[0].lower()

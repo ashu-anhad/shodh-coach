@@ -36,8 +36,24 @@ REVIEWER_DENY = [
 
 # Paths (relative to the repo) no session may write
 PROTECTED = ("docs/brd.txt", "docs/decisions.md", "docs/agent/", "tools/foreman/", ".git/")
-WRITE_HINTS = re.compile(r"(>|\btee\b|\bsed\s+-i\b|\brm\b|\bmv\b|\bcp\b|\btruncate\b)")
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
+
+
+def _writes_protected(command: str) -> bool:
+    """True only when a shell write op targets a protected path (reads like `cat docs/decisions.md` are fine)."""
+    for p in PROTECTED:
+        target = re.escape(p)
+        patterns = [
+            rf">{{1,2}}\s*['\"]?(\./)?{target}",                       # > file, >> file
+            rf"\btee\s+(-a\s+)?['\"]?(\./)?{target}",                  # tee file
+            rf"\bsed\s+-i\S*\s+(.*\s)?['\"]?(\./)?{target}",           # sed -i ... file
+            rf"\b(rm|truncate|chmod|chown)\s+(-\S+\s+)*['\"]?(\./)?{target}",
+            rf"\b(mv|cp)\s+(-\S+\s+)*\S+\s+['\"]?(\./)?{target}",      # mv/cp INTO a protected path
+            rf"\bmv\s+(-\S+\s+)*['\"]?(\./)?{target}",                 # moving a protected file away
+        ]
+        if any(re.search(pat, command) for pat in patterns):
+            return True
+    return False
 
 
 def _deny(input_data: dict, reason: str) -> dict:
@@ -72,7 +88,7 @@ def make_guard(repo: Path, role: str, audit):
                 if re.search(pattern, command):
                     audit(f"{role} denied Bash ({reason}): {command[:200]}")
                     return _deny(input_data, reason)
-            if WRITE_HINTS.search(command) and any(p in command for p in PROTECTED):
+            if _writes_protected(command):
                 audit(f"{role} denied Bash touching protected path: {command[:200]}")
                 return _deny(input_data, "protected files are edited by the founder only")
 
