@@ -530,6 +530,9 @@ def main() -> int:
     RUNS.mkdir(exist_ok=True)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s",
                         handlers=[logging.FileHandler(RUNS / "foreman.log"), logging.StreamHandler(sys.stdout)])
+    # httpx logs full request URLs at INFO, and Telegram URLs contain the bot token
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
 
     parser = argparse.ArgumentParser(description="Foreman: autonomous build agent for One Academy")
     parser.add_argument("command", choices=["run", "dry-run", "auth-check", "status", "human", "pause", "resume",
