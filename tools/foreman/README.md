@@ -22,29 +22,40 @@ The procedure it follows: [`docs/agent/foreman-sop.md`](../../docs/agent/foreman
 
 ```bash
 cd tools/foreman
-cp .env.example .env            # Telegram token + chat id (+ CLAUDE_CODE_OAUTH_TOKEN on a headless server)
-claude                          # once, on a Mac: log in with your Claude Pro/Max account
-uv sync                         # installs claude-agent-sdk, httpx, pyyaml, python-dotenv
-uv run foreman.py init          # git repo + develop branch (only if missing)
-uv run foreman.py dry-run       # checks everything, previews the first Builder prompt, no Claude calls
-uv run foreman.py run           # start (or install the launchd/systemd service from deploy/)
+cp .env.example .env
+uv sync
+uv run foreman.py auth-check
+uv run foreman.py init
+uv run foreman.py dry-run
 ```
+
+1. `cp`: then fill in the Telegram token and chat id (plus `CLAUDE_CODE_OAUTH_TOKEN` on a headless server).
+2. `uv sync`: installs claude-agent-sdk (which bundles Claude Code), httpx, pyyaml and python-dotenv.
+3. `auth-check`: confirms the sessions will use your Claude Pro/Max login (`method: claude.ai`). If you're not logged in, log in to Claude Code once on this machine.
+4. `init`: creates the git repo and `develop` branch, only if they're missing.
+5. `dry-run`: checks everything and previews the first Builder prompt, without using Claude.
+
+Then start Foreman as described in the next section.
 
 ## Starting and stopping
 
 **Check first that it isn't already running.** Two copies would build the same module at once.
 
 ```bash
-pgrep -fl "foreman.py run"     # prints a line if Foreman is running; nothing if not
+pgrep -fl "foreman.py run"
 ```
+
+It prints a line if Foreman is running, and nothing if not.
 
 **Start (in a Terminal window you keep open):**
 
 ```bash
 cd ~/Desktop/one-academy/tools/foreman
-export PATH="$HOME/.orbstack/bin:/opt/homebrew/bin:$PATH"   # docker (OrbStack) and uv
-caffeinate -is uv run foreman.py run                         # caffeinate keeps the Mac awake
+export PATH="$HOME/.orbstack/bin:/opt/homebrew/bin:$PATH"
+caffeinate -is uv run foreman.py run
 ```
+
+The `export` line puts Docker (OrbStack) and uv on the PATH. `caffeinate` keeps the Mac awake while Foreman runs. Don't paste commands with trailing `# comments` into zsh: by default it doesn't treat them as comments.
 
 Foreman sends "Foreman started" to Telegram and resumes from `state.json` where it left off. If a module was mid-attempt, that attempt restarts on the same branch.
 
@@ -63,8 +74,13 @@ sed -e "s|/Users/YOU|$HOME|g" -e "s|/opt/homebrew/bin/uv|$(which uv)|" \
     -e "s|<string>/opt/homebrew/bin:|<string>$HOME/.orbstack/bin:/opt/homebrew/bin:|" \
     ~/Desktop/one-academy/tools/foreman/deploy/com.oneacademy.foreman.plist \
     > ~/Library/LaunchAgents/com.oneacademy.foreman.plist
-launchctl load ~/Library/LaunchAgents/com.oneacademy.foreman.plist     # start
-launchctl unload ~/Library/LaunchAgents/com.oneacademy.foreman.plist   # stop
+launchctl load ~/Library/LaunchAgents/com.oneacademy.foreman.plist
+```
+
+Stop it with:
+
+```bash
+launchctl unload ~/Library/LaunchAgents/com.oneacademy.foreman.plist
 ```
 
 On a Linux server, use `deploy/foreman.service` with systemd instead.
