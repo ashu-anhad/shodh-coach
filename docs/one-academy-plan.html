@@ -1,0 +1,600 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>One Academy Platform Plan</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,650&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column with full-width figure bands for the two diagrams; tables carry the detail. */
+:root {
+  --bg: #f6f7f9;
+  --surface: #ffffff;
+  --band: #eceff3;
+  --fg: #17202b;
+  --fg-2: #4a5666;
+  --line: #c9d0da;
+  --accent: #0f6b5a;
+  --accent-soft: #dcefe9;
+  --p2: #9a5b00;
+  --p2-soft: #f6ead6;
+  --font-display: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #11161c; --surface: #19212a; --band: #151c24; --fg: #e4e9ef; --fg-2: #9aa7b6;
+    --line: #34404d; --accent: #4cc3a6; --accent-soft: #163a33; --p2: #e2a54a; --p2-soft: #3a2c16;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #11161c; --surface: #19212a; --band: #151c24; --fg: #e4e9ef; --fg-2: #9aa7b6;
+  --line: #34404d; --accent: #4cc3a6; --accent-soft: #163a33; --p2: #e2a54a; --p2-soft: #3a2c16;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font: 15px/1.6 var(--font-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 72px;
+}
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 56px; }
+header { display: grid; gap: 12px; max-width: 760px; }
+.eyebrow { font: 500 12px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 650; text-wrap: balance; margin: 0; line-height: 1.2; }
+h1 { font-size: clamp(30px, 4.4vw, 44px); }
+h2 { font-size: 26px; }
+h3 { font-size: 18px; }
+p { margin: 0; max-width: 68ch; }
+.lede { font-size: 17px; color: var(--fg-2); }
+section { display: grid; gap: 18px; min-width: 0; }
+section > p { color: var(--fg-2); }
+.sec-head { display: grid; gap: 6px; }
+.ref { font-family: var(--font-mono); font-size: 12px; color: var(--fg-2); }
+code, .mono { font-family: var(--font-mono); font-size: .86em; }
+
+/* Figures */
+figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; display: grid; gap: 14px; min-width: 0; }
+.scroll { overflow-x: auto; }
+figure svg { display: block; width: 100%; height: auto; min-width: 880px; color: var(--fg); }
+figcaption { font-size: 13.5px; color: var(--fg-2); max-width: 90ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 12.5px; color: var(--fg-2); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 26px; height: 0; border-top: 2px solid var(--fg-2); }
+.sw.acc { border-color: var(--accent); }
+.sw.dash { border-top-style: dashed; border-color: var(--p2); }
+
+/* SVG styling from the page */
+.band { fill: var(--band); }
+.frame { fill: none; stroke: var(--line); stroke-dasharray: 2 4; }
+.box { fill: var(--surface); stroke: var(--line); stroke-width: 1.2; }
+.box.core { stroke: var(--accent); stroke-width: 1.6; }
+.box.p2 { stroke: var(--p2); stroke-dasharray: 5 4; }
+.t { font: 600 12.5px var(--font-body); fill: var(--fg); }
+.s { font: 400 11px var(--font-body); fill: var(--fg-2); }
+.lbl { font: 500 10.5px var(--font-mono); letter-spacing: .08em; text-transform: uppercase; fill: var(--fg-2); }
+.al { font: 500 11px var(--font-body); fill: var(--fg); paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
+.al.on-band { stroke: var(--band); }
+.al.acc { fill: var(--accent); }
+.al.p2t { fill: var(--p2); }
+.ln { fill: none; stroke: var(--fg-2); stroke-width: 1.4; }
+.ln.acc { stroke: var(--accent); stroke-width: 2; }
+.ln.dash { stroke: var(--p2); stroke-dasharray: 5 4; }
+.ln.ret { stroke-dasharray: 4 3; }
+.life { stroke: var(--line); stroke-dasharray: 3 4; }
+.mk { fill: var(--fg-2); }
+.mk-acc { fill: var(--accent); }
+.mk-p2 { fill: var(--p2); }
+
+/* Tables */
+.table { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 11px 14px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+th { font: 500 11.5px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--fg-2); background: var(--band); }
+td:first-child { font-weight: 600; white-space: nowrap; }
+td .s2 { color: var(--fg-2); }
+.pill { display: inline-block; font: 500 11px/1 var(--font-mono); padding: 4px 7px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.pill.p2 { background: var(--p2-soft); color: var(--p2); }
+
+/* Portals grid */
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.routes { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font: 12.5px/1.5 var(--font-mono); color: var(--fg-2); }
+.routes b { color: var(--fg); font-weight: 500; }
+.card p { font-size: 13.5px; color: var(--fg-2); }
+
+/* Timeline */
+.phases { display: grid; gap: 0; border-left: 2px solid var(--line); margin-left: 6px; }
+.phase { position: relative; padding: 0 0 26px 26px; display: grid; gap: 8px; }
+.phase::before { content: ""; position: absolute; left: -8px; top: 5px; width: 14px; height: 14px; border-radius: 50%; background: var(--bg); border: 2px solid var(--accent); }
+.phase.later::before { border-color: var(--p2); }
+.phase:last-child { padding-bottom: 0; }
+.phase-when { font: 500 12px var(--font-mono); color: var(--fg-2); letter-spacing: .04em; }
+.phase ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-width: 80ch; }
+.phase li { color: var(--fg-2); }
+.phase li b { color: var(--fg); font-weight: 600; }
+
+.note { border-left: 3px solid var(--accent); background: var(--accent-soft); padding: 12px 16px; border-radius: 0 8px 8px 0; font-size: 14px; max-width: 80ch; }
+
+@media (max-width: 560px) {
+  body { padding-block: 24px 48px; }
+  figure { padding: 14px; }
+  td:first-child { white-space: normal; }
+}
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">One Academy · BRD v1.0 · Option A custom build</div>
+  <h1>One Academy platform plan</h1>
+  <p class="lede">How the website and portals described in the BRD get built on the Section 22 Option A stack, with a React (Vite) frontend and a Python (FastAPI) backend: what we picked where the BRD left a choice, how the pieces connect, and what ships in each phase.</p>
+</header>
+
+<section>
+  <div class="sec-head">
+    <h2>System architecture</h2>
+    <span class="ref">BRD §17 Integrations · §22 Option A · NFR-01 to NFR-09</span>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1200 700" role="img" aria-label="Architecture: browsers load a pre-built React app from S3 and CloudFront, and the app calls a FastAPI service on AWS. The API stores data in PostgreSQL and Redis and queues jobs in Redis for Celery workers. Video, payments and sign-in go straight from the browser to Mux, Razorpay and Google. Providers report back to the API through signed webhooks.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker>
+        <marker id="ah-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-acc"/></marker>
+        <marker id="ah-p2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-p2"/></marker>
+      </defs>
+
+      <!-- Clients -->
+      <rect class="band" x="20" y="16" width="850" height="88" rx="8"/>
+      <text class="lbl" x="36" y="38">Clients</text>
+      <rect class="box" x="200" y="32" width="460" height="56" rx="6"/>
+      <text class="t" x="430" y="56" text-anchor="middle">Browser / installable PWA</text>
+      <text class="s" x="430" y="74" text-anchor="middle">scholars · instructors · TAs · admins · institutions · 360px to desktop</text>
+
+      <!-- Frontend & edge -->
+      <rect class="band" x="20" y="124" width="850" height="104" rx="8"/>
+      <text class="lbl" x="36" y="144">Frontend &amp; edge</text>
+      <rect class="box core" x="60" y="152" width="360" height="60" rx="6"/>
+      <text class="t" x="240" y="176" text-anchor="middle">React app (Vite) · S3 + CloudFront</text>
+      <text class="s" x="240" y="194" text-anchor="middle">pre-rendered public pages · all portals · Tailwind</text>
+      <rect class="box" x="480" y="152" width="220" height="60" rx="6"/>
+      <text class="t" x="590" y="176" text-anchor="middle">CloudFront CDN (files)</text>
+      <text class="s" x="590" y="194" text-anchor="middle">S3 origin · signed file URLs</text>
+
+      <!-- Application -->
+      <rect class="band" x="20" y="304" width="850" height="122" rx="8"/>
+      <text class="lbl" x="36" y="324">Application · AWS Mumbai</text>
+      <rect class="box core" x="60" y="332" width="400" height="80" rx="6"/>
+      <text class="t" x="260" y="355" text-anchor="middle">FastAPI · modular monolith</text>
+      <text class="s" x="260" y="373" text-anchor="middle">Uvicorn on ECS Fargate · RBAC check on every route</text>
+      <text class="s" x="260" y="389" text-anchor="middle">identity · catalogue · learning · live · support</text>
+      <text class="s" x="260" y="404" text-anchor="middle">commerce · notifications · admin · reports</text>
+      <rect class="box core" x="520" y="332" width="280" height="80" rx="6"/>
+      <text class="t" x="660" y="355" text-anchor="middle">Celery workers + beat</text>
+      <text class="s" x="660" y="373" text-anchor="middle">ECS Fargate · beat runs schedules</text>
+      <text class="s" x="660" y="389" text-anchor="middle">emails · reminders · webhooks</text>
+      <text class="s" x="660" y="404" text-anchor="middle">certificates · invoices · reports</text>
+
+      <!-- Data -->
+      <rect class="band" x="20" y="444" width="850" height="116" rx="8"/>
+      <text class="lbl" x="36" y="462">Data</text>
+      <rect class="box" x="60" y="470" width="190" height="70" rx="6"/>
+      <text class="t" x="155" y="494" text-anchor="middle">PostgreSQL · RDS</text>
+      <text class="s" x="155" y="511" text-anchor="middle">point-in-time recovery</text>
+      <text class="s" x="155" y="527" text-anchor="middle">full-text + pg_trgm search</text>
+      <rect class="box" x="280" y="470" width="180" height="70" rx="6"/>
+      <text class="t" x="370" y="494" text-anchor="middle">Redis · ElastiCache</text>
+      <text class="s" x="370" y="511" text-anchor="middle">sessions · rate limits</text>
+      <text class="s" x="370" y="527" text-anchor="middle">cache · Celery broker</text>
+      <rect class="box" x="490" y="470" width="170" height="70" rx="6"/>
+      <text class="t" x="575" y="494" text-anchor="middle">S3 · private bucket</text>
+      <text class="s" x="575" y="511" text-anchor="middle">uploads · resources</text>
+      <text class="s" x="575" y="527" text-anchor="middle">certificates · invoices</text>
+      <rect class="box p2" x="690" y="470" width="150" height="70" rx="6"/>
+      <text class="t" x="765" y="494" text-anchor="middle">Meilisearch (P2)</text>
+      <text class="s" x="765" y="511" text-anchor="middle">typo-tolerant</text>
+      <text class="s" x="765" y="527" text-anchor="middle">catalogue search</text>
+
+      <!-- Observability -->
+      <rect class="band" x="20" y="580" width="850" height="100" rx="8"/>
+      <text class="lbl" x="36" y="598">Observability &amp; delivery</text>
+      <rect class="box" x="60" y="608" width="146" height="56" rx="6"/>
+      <text class="t" x="133" y="632" text-anchor="middle">Sentry</text>
+      <text class="s" x="133" y="650" text-anchor="middle">errors · performance</text>
+      <rect class="box" x="220" y="608" width="146" height="56" rx="6"/>
+      <text class="t" x="293" y="632" text-anchor="middle">Structured logs</text>
+      <text class="s" x="293" y="650" text-anchor="middle">structlog to CloudWatch</text>
+      <rect class="box" x="380" y="608" width="146" height="56" rx="6"/>
+      <text class="t" x="453" y="632" text-anchor="middle">Uptime monitor</text>
+      <text class="s" x="453" y="650" text-anchor="middle">alerts on 99.5% target</text>
+      <rect class="box" x="540" y="608" width="146" height="56" rx="6"/>
+      <text class="t" x="613" y="632" text-anchor="middle">Secrets Manager</text>
+      <text class="s" x="613" y="650" text-anchor="middle">API keys · DB creds</text>
+      <rect class="box" x="700" y="608" width="146" height="56" rx="6"/>
+      <text class="t" x="773" y="632" text-anchor="middle">GitHub Actions</text>
+      <text class="s" x="773" y="650" text-anchor="middle">CI · staging, then prod</text>
+
+      <!-- Third-party services -->
+      <rect class="frame" x="890" y="124" width="290" height="520" rx="8"/>
+      <text class="lbl" x="906" y="146">Third-party services</text>
+      <rect class="box" x="904" y="158" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="177">Razorpay</text>
+      <text class="s" x="918" y="193">UPI · cards · subscriptions · refunds</text>
+      <rect class="box" x="904" y="210" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="229">Mux</text>
+      <text class="s" x="918" y="245">upload · transcode · HLS · signed playback</text>
+      <rect class="box" x="904" y="262" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="281">Zoom / Google Meet</text>
+      <text class="s" x="918" y="297">meetings · attendance · recordings</text>
+      <rect class="box" x="904" y="314" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="333">Google OAuth</text>
+      <text class="s" x="918" y="349">sign up and log in with Google</text>
+      <rect class="box" x="904" y="366" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="385">MSG91</text>
+      <text class="s" x="918" y="401">SMS OTP · DLT-registered templates</text>
+      <rect class="box" x="904" y="418" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="437">Amazon SES</text>
+      <text class="s" x="918" y="453">transactional and marketing email</text>
+      <rect class="box" x="904" y="470" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="489">WhatsApp Business API</text>
+      <text class="s" x="918" y="505">via Gupshup · template reminders</text>
+      <rect class="box p2" x="904" y="522" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="541">Claude API (P2)</text>
+      <text class="s" x="918" y="557">AI tutor grounded in course content</text>
+      <rect class="box" x="904" y="574" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="593">GA4 · PostHog</text>
+      <text class="s" x="918" y="609">analytics, loaded after cookie consent</text>
+
+      <!-- Arrows: clients to edge -->
+      <line class="ln" x1="300" y1="88" x2="300" y2="152" marker-end="url(#ah)"/>
+      <text class="al" x="308" y="116">HTML + JS bundle</text>
+      <line class="ln" x1="590" y1="88" x2="590" y2="152" marker-end="url(#ah)"/>
+      <text class="al" x="598" y="116">images · downloads</text>
+      <polyline class="ln" points="660,60 1035,60 1035,124" marker-end="url(#ah)"/>
+      <text class="al" x="848" y="52" text-anchor="middle">video stream · checkout · Google sign-in (direct)</text>
+
+      <!-- Edge to API, API to providers -->
+      <line class="ln" x1="240" y1="212" x2="240" y2="332" marker-end="url(#ah)"/>
+      <text class="al" x="248" y="270">REST · JSON</text>
+      <text class="al" x="248" y="284">(TanStack Query)</text>
+      <polyline class="ln" points="400,332 400,256 890,256" marker-end="url(#ah)"/>
+      <text class="al" x="645" y="250" text-anchor="middle">create order · send OTP · sign playback token · create meeting</text>
+      <polyline class="ln acc" points="890,282 440,282 440,332" marker-end="url(#ah-acc)"/>
+      <text class="al acc" x="665" y="297" text-anchor="middle">signed webhooks: payment captured · video ready · attendance</text>
+      <line class="ln" x1="800" y1="372" x2="890" y2="372" marker-end="url(#ah)"/>
+      <text class="al on-band" x="845" y="365" text-anchor="middle">notify</text>
+
+      <!-- Application to data -->
+      <line class="ln" x1="150" y1="412" x2="150" y2="470" marker-end="url(#ah)"/>
+      <text class="al" x="158" y="438">SQL · SQLAlchemy</text>
+      <line class="ln" x1="370" y1="412" x2="370" y2="470" marker-end="url(#ah)"/>
+      <text class="al" x="378" y="438">cache · sessions · jobs</text>
+      <polyline class="ln" points="540,412 540,454 450,454 450,470" marker-end="url(#ah)"/>
+      <text class="al" x="548" y="438">pull jobs</text>
+      <line class="ln" x1="620" y1="412" x2="620" y2="470" marker-end="url(#ah)"/>
+      <text class="al" x="628" y="438">PDFs</text>
+      <line class="ln dash" x1="760" y1="412" x2="760" y2="470" marker-end="url(#ah-p2)"/>
+      <text class="al p2t" x="768" y="438">index (P2)</text>
+    </svg>
+    </div>
+    <div class="legend">
+      <span><i class="sw"></i>request or call</span>
+      <span><i class="sw acc"></i>signed webhook (must be idempotent)</span>
+      <span><i class="sw dash"></i>Phase 2 addition</span>
+    </div>
+    <figcaption>The React app is a static build: there is no frontend server, and after the first load the browser calls the API directly. Video bytes, card details and Google credentials never pass through our servers: the browser talks to Mux, Razorpay and Google directly, and the API only issues signed tokens and receives webhooks. Anything slow or retryable (email, WhatsApp, PDFs, reports, search indexing) goes onto a Redis queue for the workers. Workers run the same Python codebase as the API and share its PostgreSQL access; that arrow is left out for readability.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Stack decisions</h2>
+    <span class="ref">Where §22 Option A offers a choice, this is the pick</span>
+  </div>
+  <div class="table">
+    <table>
+      <thead><tr><th>Layer</th><th>Choice</th><th>Why</th></tr></thead>
+      <tbody>
+        <tr><td>Frontend</td><td>React + TypeScript on Vite, React Router v7, TanStack Query, Tailwind CSS</td><td class="s2">Your choice in place of Next.js. One codebase serves the marketing site and all portals. React Router's build-time pre-rendering writes real HTML for public pages (home, catalogue, course and bundle pages, pricing, legal), so search engines and the 2.5 s LCP target (NFR-01, NFR-20) are still covered. Portals run as a normal single-page app.</td></tr>
+        <tr><td>Backend</td><td>Python: FastAPI on Uvicorn, Pydantic v2, modular monolith</td><td class="s2">The team already knows FastAPI well, which outweighs Django's built-in extras. Pydantic validates every request and response. Auth, roles, audit log and admin APIs are built in-house in week 1. One deployable suits a small team (C-01): each BRD area is its own router and service package and can split out later. FastAPI has no built-in admin, but the BRD's admin portal is a React area anyway (FR-ADM).</td></tr>
+        <tr><td>ORM</td><td>SQLAlchemy 2.0 (synchronous, psycopg 3) + Alembic migrations</td><td class="s2">Models and versioned migrations for the ~40 entities in §18. Synchronous sessions everywhere, because Celery tasks are synchronous: the API and workers share one set of service and database code with no async/sync mixing. FastAPI runs sync routes in its thread pool, which is ample at 500 concurrent users. PostgreSQL full-text and <code>pg_trgm</code> queries run through SQLAlchemy.</td></tr>
+        <tr><td>API contract</td><td>FastAPI's built-in OpenAPI schema, typed client generated for React</td><td class="s2">Frontend and backend no longer share a language, so CI generates a TypeScript client from the schema FastAPI publishes. A breaking API change fails the frontend build instead of production.</td></tr>
+        <tr><td>Database</td><td>PostgreSQL 16 on AWS RDS, single-AZ at launch</td><td class="s2">Point-in-time recovery and daily snapshots copied to a second region cover NFR-07 and NFR-08 at about half the cost of Multi-AZ. Move to Multi-AZ when revenue justifies it (pending founder decision).</td></tr>
+        <tr><td>Cache &amp; queues</td><td>Redis on ElastiCache</td><td class="s2">Session store (enables the concurrent-session limit in FR-AUTH-10), rate limiting (SEC-10), catalogue cache and the Celery broker.</td></tr>
+        <tr><td>Search</td><td>PostgreSQL full-text + <code>pg_trgm</code>, then Meilisearch <span class="pill p2">P2</span></td><td class="s2"><code>pg_trgm</code> gives basic typo tolerance for FR-CAT-03 at launch. Move to Meilisearch once the catalogue and blog grow.</td></tr>
+        <tr><td>Storage</td><td>S3 (Mumbai) + CloudFront</td><td class="s2">Private bucket. Uploads use presigned URLs; downloads use short-lived signed URLs. Workers stamp PDFs with the learner's name (FR-CRS-24).</td></tr>
+        <tr><td>Video</td><td>Mux</td><td class="s2">Signed playback, adaptive bitrate down to 240p (NFR-03), captions, direct uploads. If DRM is required at launch (Q-08), swap in VdoCipher; the API boundary stays the same.</td></tr>
+        <tr><td>Hosting</td><td>All on AWS ap-south-1: React build on S3 + CloudFront; API, workers and data on ECS and RDS</td><td class="s2">A static React build needs no frontend server, so everything sits in one AWS account. Staging runs on a single EC2 server with Docker Compose during weeks 1–3. Publishing a course triggers a GitHub Actions rebuild so its pre-rendered page stays current. Keeping personal data in an India region simplifies DPDP conversations and cuts latency for Indian learners.</td></tr>
+        <tr><td>Jobs</td><td>Celery workers + Celery beat on ECS Fargate, Redis as broker</td><td class="s2">Notifications, webhook processing, certificates, invoices, reports, upload malware scans (SEC-09). Beat runs the timed work: session reminders, renewal and dunning, SLA escalations, nightly reconciliation. Retries with backoff are built in.</td></tr>
+        <tr><td>Auth</td><td>Authlib + argon2-cffi + custom OTP</td><td class="s2">Email + password with verification (argon2 hashes), Google OAuth via Authlib, mobile OTP through MSG91. Roles are checked by a FastAPI dependency on every route. httpOnly session cookies stored in Redis. TOTP 2FA for staff roles in P2.</td></tr>
+        <tr><td>Monitoring</td><td>Sentry, uptime monitor, structlog to CloudWatch</td><td class="s2">Errors and traces from both apps, alerting on the 99.5% uptime target (NFR-06, NFR-18).</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Payment to enrolment</h2>
+    <span class="ref">FR-PAY-06, FR-PAY-07, FR-REF-05, NFR-09</span>
+  </div>
+  <p>This is the flow where a bug costs money or trust, so it is worth fixing on paper first. Access is granted only from the verified webhook, never from the browser's success callback.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1000 470" role="img" aria-label="Sequence: the browser creates an order through the API, which creates a Razorpay order and stores it as pending. The learner pays in Razorpay Checkout. Razorpay sends a signed webhook; the API records the event ID once, then in one transaction marks the order paid, creates enrolments and assigns an invoice number, and queues the invoice PDF and messages for a worker.">
+      <defs>
+        <marker id="sq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker>
+        <marker id="sq-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-acc"/></marker>
+      </defs>
+      <line class="life" x1="90" y1="64" x2="90" y2="460"/>
+      <line class="life" x1="300" y1="64" x2="300" y2="460"/>
+      <line class="life" x1="520" y1="64" x2="520" y2="460"/>
+      <line class="life" x1="720" y1="64" x2="720" y2="460"/>
+      <line class="life" x1="905" y1="64" x2="905" y2="460"/>
+      <rect class="box" x="15" y="20" width="150" height="40" rx="6"/><text class="t" x="90" y="45" text-anchor="middle">Browser</text>
+      <rect class="box core" x="225" y="20" width="150" height="40" rx="6"/><text class="t" x="300" y="45" text-anchor="middle">FastAPI</text>
+      <rect class="box" x="445" y="20" width="150" height="40" rx="6"/><text class="t" x="520" y="45" text-anchor="middle">Razorpay</text>
+      <rect class="box" x="645" y="20" width="150" height="40" rx="6"/><text class="t" x="720" y="45" text-anchor="middle">PostgreSQL</text>
+      <rect class="box" x="830" y="20" width="150" height="40" rx="6"/><text class="t" x="905" y="45" text-anchor="middle">Celery worker</text>
+
+      <line class="ln" x1="90" y1="96" x2="300" y2="96" marker-end="url(#sq)"/>
+      <text class="al" x="195" y="89" text-anchor="middle">POST /orders (cart, coupon)</text>
+      <line class="ln" x1="300" y1="134" x2="520" y2="134" marker-end="url(#sq)"/>
+      <text class="al" x="410" y="127" text-anchor="middle">create order · amount incl. GST</text>
+      <line class="ln" x1="300" y1="172" x2="720" y2="172" marker-end="url(#sq)"/>
+      <text class="al" x="610" y="165" text-anchor="middle">order status = pending</text>
+      <line class="ln ret" x1="300" y1="210" x2="90" y2="210" marker-end="url(#sq)"/>
+      <text class="al" x="195" y="203" text-anchor="middle">razorpay order_id</text>
+      <line class="ln" x1="90" y1="248" x2="520" y2="248" marker-end="url(#sq)"/>
+      <text class="al" x="410" y="241" text-anchor="middle">pays in Checkout: UPI / card / net banking</text>
+      <line class="ln acc" x1="520" y1="286" x2="300" y2="286" marker-end="url(#sq-acc)"/>
+      <text class="al acc" x="410" y="279" text-anchor="middle">webhook payment.captured + HMAC signature</text>
+      <line class="ln acc" x1="300" y1="324" x2="720" y2="324" marker-end="url(#sq-acc)"/>
+      <text class="al acc" x="610" y="317" text-anchor="middle">insert event_id (unique) · duplicate stops here</text>
+      <line class="ln" x1="300" y1="362" x2="720" y2="362" marker-end="url(#sq)"/>
+      <text class="al" x="610" y="355" text-anchor="middle">one transaction: order paid · enrolments · invoice no.</text>
+      <line class="ln" x1="300" y1="400" x2="905" y2="400" marker-end="url(#sq)"/>
+      <text class="al" x="610" y="393" text-anchor="middle">enqueue: GST invoice PDF · email · WhatsApp</text>
+      <line class="ln ret" x1="300" y1="438" x2="90" y2="438" marker-end="url(#sq)"/>
+      <text class="al" x="195" y="431" text-anchor="middle">order paid · course in My Learning</text>
+    </svg>
+    </div>
+    <figcaption>A repeated or late webhook hits the unique <code>event_id</code> insert and stops, so nobody is charged or enrolled twice. The order, enrolments and sequential invoice number commit together or not at all. The browser polls order status after Checkout closes; a nightly reconciliation job compares pending orders against Razorpay to catch missed webhooks.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>What the website contains</h2>
+    <span class="ref">§7 roles · §11 functional requirements</span>
+  </div>
+  <p>One React app with five areas. Public pages are pre-rendered to HTML at build time and served from CloudFront; portal pages render in the browser behind the session cookie, and the API checks the role on every request (SEC-03).</p>
+  <div class="grid">
+    <div class="card">
+      <div class="card-top"><h3>Public site</h3><span class="pill">P1</span></div>
+      <ul class="routes">
+        <li><b>/</b> home, roadmap overview</li>
+        <li><b>/roadmap</b> PhD stages 0 to 7</li>
+        <li><b>/courses</b> · <b>/courses/[slug]</b></li>
+        <li><b>/bundles/[slug]</b> · <b>/pricing</b></li>
+        <li><b>/live</b> webinars, workshops</li>
+        <li><b>/mentors</b> · <b>/institutions</b></li>
+        <li><b>/verify/[certificate-id]</b></li>
+        <li><b>/help</b> · <b>/legal/*</b> · <b>/about</b></li>
+      </ul>
+      <p>Blog, gated free resources and research calculators arrive in P2.</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><h3>Learner app</h3><span class="pill">P1</span></div>
+      <ul class="routes">
+        <li><b>/onboarding</b> stage, discipline, tools</li>
+        <li><b>/dashboard</b> My Learning</li>
+        <li><b>/learn/[course]/[lesson]</b> player</li>
+        <li><b>/my-roadmap</b> · <b>/sessions</b></li>
+        <li><b>/doubts</b> · <b>/mentoring</b></li>
+        <li><b>/orders</b> · <b>/certificates</b></li>
+        <li><b>/account</b> consents, data export</li>
+      </ul>
+      <p>Doubts and mentoring pages arrive in months 2–3; community, study circles and writing challenges in P2.</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><h3>Instructor portal</h3><span class="pill">P1</span></div>
+      <ul class="routes">
+        <li><b>/teach/courses</b> drag-drop builder</li>
+        <li><b>/teach/sessions</b> live, recordings</li>
+        <li><b>/teach/doubts</b> SLA inbox</li>
+        <li><b>/teach/gradebook</b></li>
+        <li><b>/teach/availability</b> mentoring</li>
+        <li><b>/teach/insights</b></li>
+      </ul>
+      <p>At launch, course building and sessions live inside admin. Doubt inbox, gradebook and mentoring availability arrive in months 2–3; external onboarding and payouts in P2.</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><h3>Admin back office</h3><span class="pill">P1</span></div>
+      <ul class="routes">
+        <li><b>/admin</b> revenue, SLA breaches</li>
+        <li><b>/admin/users</b> 360 view, roles</li>
+        <li><b>/admin/catalogue</b> review queue</li>
+        <li><b>/admin/orders</b> · <b>/refunds</b></li>
+        <li><b>/admin/coupons</b> · <b>/memberships</b></li>
+        <li><b>/admin/cms</b> · <b>/templates</b></li>
+        <li><b>/admin/reports</b> · <b>/audit-log</b></li>
+      </ul>
+      <p>Launch covers dashboard, users, catalogue, orders, coupons, settings and audit log. Refund queue and membership plans arrive in months 2–3.</p>
+    </div>
+    <div class="card">
+      <div class="card-top"><h3>Institution portal</h3><span class="pill p2">P2</span></div>
+      <ul class="routes">
+        <li><b>/org/seats</b> allocate, reassign</li>
+        <li><b>/org/learners</b> CSV invite</li>
+        <li><b>/org/assignments</b> deadlines</li>
+        <li><b>/org/reports</b> accreditation PDFs</li>
+        <li><b>/org/fdp</b> bulk certificates</li>
+      </ul>
+      <p>Until then, admins create institutional enrolments manually (Q-13).</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>API modules</h2>
+    <span class="ref">FastAPI router packages mapped to BRD sections</span>
+  </div>
+  <div class="table">
+    <table>
+      <thead><tr><th>Module</th><th>Owns</th><th>BRD</th><th>When</th></tr></thead>
+      <tbody>
+        <tr><td>identity</td><td class="s2">users, roles and permissions, sessions, consents, audit log; mobile OTP and 2FA later</td><td class="mono">§7, 11.2, 16</td><td><span class="pill">Launch</span></td></tr>
+        <tr><td>profile</td><td class="s2">onboarding answers, scholar profile, PhD stage, roadmap configuration and progress</td><td class="mono">11.3, 11.4</td><td><span class="pill">Launch</span></td></tr>
+        <tr><td>catalogue</td><td class="s2">courses, sections, lessons, bundles, learning paths, categories, search; reviews in month 4+</td><td class="mono">11.5, 11.7, 11.22</td><td><span class="pill">Launch</span></td></tr>
+        <tr><td>learning</td><td class="s2">enrolments, lesson progress, drip, quizzes, certificates; assignments, gradebook and prerequisites in months 2–3</td><td class="mono">11.6, 11.10, 11.11</td><td><span class="pill">Launch</span></td></tr>
+        <tr><td>live</td><td class="s2">sessions, registrations, Zoom links, reminders, recordings; mentoring bookings in months 2–3</td><td class="mono">11.8, 11.9</td><td><span class="pill">Launch</span></td></tr>
+        <tr><td>support</td><td class="s2">doubts with routing and SLA timers, tickets, help-centre articles</td><td class="mono">11.9</td><td><span class="pill p2">Month 2</span></td></tr>
+        <tr><td>commerce</td><td class="s2">cart, orders, payments, coupons, GST invoices at launch; refunds, credit notes and subscriptions in months 2–3</td><td class="mono">11.14 to 11.17</td><td><span class="pill">Launch</span></td></tr>
+        <tr><td>notifications</td><td class="s2">email with templates and delivery log at launch; WhatsApp, SMS, in-app and preferences in month 2</td><td class="mono">11.18</td><td><span class="pill">Launch</span></td></tr>
+        <tr><td>admin &amp; cms</td><td class="s2">users, enrolments, orders, coupons, settings, audit log, CSV exports</td><td class="mono">11.1, 11.21</td><td><span class="pill">Launch</span></td></tr>
+        <tr><td>reports</td><td class="s2">CSV exports and GST summary at launch; full report pages and KPI scorecard in month 2</td><td class="mono">11.24</td><td><span class="pill">Launch</span></td></tr>
+        <tr><td>community</td><td class="s2">forums, cohort groups, study circles, messaging, moderation</td><td class="mono">11.12</td><td><span class="pill p2">P2</span></td></tr>
+        <tr><td>institutions</td><td class="s2">contracts, seat licences, bulk onboarding, institution reports, FDP</td><td class="mono">11.20</td><td><span class="pill p2">P2</span></td></tr>
+        <tr><td>ai</td><td class="s2">course-grounded tutor, summaries, doubt triage, usage limits, integrity guardrails</td><td class="mono">11.23, 13</td><td><span class="pill p2">P2</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Build plan</h2>
+    <span class="ref">Founder + Claude Code · 4 weeks to launch, then the rest of §21 · step-by-step guides in docs/modules/</span>
+  </div>
+  <div class="note">Launch is a narrow "sell and stream courses" MVP, not the full [P1] list. Staging is live from day 2 so every feature is tested on a real server. Razorpay goes in last: weeks 1–2 use a mock payment provider behind the same interface, Razorpay test mode arrives in week 3, and live keys go in during week 4 once KYC clears.</div>
+  <div class="phases">
+    <div class="phase">
+      <div class="phase-when">WEEK 1 · DAYS 1–5 · DEVELOPMENT</div>
+      <h3>Core path</h3>
+      <ul>
+        <li><b>Day 1, foundation:</b> repo with <code>web</code> (React) and <code>api</code> (FastAPI), Docker Compose, CI, generated TypeScript client, bare staging server.</li>
+        <li><b>Day 2, identity:</b> email and Google login, Redis sessions with the concurrent-login limit, CSRF, roles and permissions, audit log, rate limits.</li>
+        <li><b>Day 3, public site:</b> home, catalogue with filters and search, course and bundle pages, pricing, legal pages, pre-rendering and SEO.</li>
+        <li><b>Day 4, content:</b> course builder with drag-and-drop curriculum, direct Mux uploads, signed playback, learner player with progress.</li>
+        <li><b>Day 5, checkout:</b> cart, server-side pricing, orders and enrolment from the mock provider's webhook, My Learning.</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <div class="phase-when">WEEK 2 · DAYS 6–10 · DEVELOPMENT</div>
+      <h3>Complete the product</h3>
+      <ul>
+        <li><b>Day 6:</b> GST invoice PDFs, order history, transactional email through SES.</li>
+        <li><b>Day 7:</b> bundles, coupons, onboarding questionnaire, stage-aware roadmap.</li>
+        <li><b>Day 8:</b> quizzes, certificates with QR verification.</li>
+        <li><b>Day 9:</b> live sessions with registration, Zoom links and email reminders.</li>
+        <li><b>Day 10:</b> admin views for users, orders and enrolments, CSV exports, feature freeze.</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <div class="phase-when">WEEK 3 · DAYS 11–15 · TESTING AND DEBUGGING</div>
+      <h3>Payments, testing, fixes</h3>
+      <ul>
+        <li><b>Days 11–12:</b> Razorpay provider in test mode, Checkout on the frontend, webhook signatures.</li>
+        <li><b>Days 13–15:</b> 16-case payment test matrix, end-to-end journeys, security checklist, real-phone testing, load test at 500 concurrent users, bug fixes and small enhancements.</li>
+      </ul>
+    </div>
+    <div class="phase">
+      <div class="phase-when">WEEK 4 · DAYS 16–20 · HOSTING AND DEPLOYMENT</div>
+      <h3>Production and launch</h3>
+      <ul>
+        <li>Terraform for AWS Mumbai: ECS Fargate, RDS, ElastiCache, S3, CloudFront, WAF.</li>
+        <li>Live keys for Razorpay and Mux, SES out of sandbox, backups, alerts, restore drill.</li>
+        <li>Content upload, soft launch to Phase 0 learners, environment fixes, public launch.</li>
+        <li><b>Handled manually at launch:</b> refunds (Razorpay dashboard), doubts and mentoring (WhatsApp), memberships, WhatsApp and SMS, mobile OTP login, reports beyond CSV.</li>
+      </ul>
+    </div>
+    <div class="phase later">
+      <div class="phase-when">MONTHS 2–3 · REST OF P1</div>
+      <h3>Complete the MVP</h3>
+      <ul>
+        <li>Refunds and credit notes, memberships with recurring billing, support desk (doubts, tickets, help centre).</li>
+        <li>Mentoring bookings, WhatsApp, SMS and mobile OTP login, in-app notifications.</li>
+        <li>Assignments and grading, prerequisites and cohorts, full reports.</li>
+      </ul>
+    </div>
+    <div class="phase later">
+      <div class="phase-when">MONTHS 4–10 · P2 GROWTH</div>
+      <h3>Growth</h3>
+      <ul>
+        <li>Reviews, blog, resource library, referrals, affiliates, campaigns, work review service.</li>
+        <li>Community and study groups, external instructors with payouts, institution portal and FDP.</li>
+        <li>AI tutor on Claude, PWA with push, 2FA, Meilisearch, DRM if needed.</li>
+      </ul>
+    </div>
+    <div class="phase later">
+      <div class="phase-when">MONTH 11+ · P3 SCALE</div>
+      <h3>Scale</h3>
+      <ul>
+        <li>AI research assistant suite, native Android then iOS apps with offline downloads, Hindi and regional languages.</li>
+        <li>SSO and LTI for universities, white-label portals, international payments, digital credentials.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>How the non-functional targets are met</h2>
+    <span class="ref">§14 NFRs · §15 Security</span>
+  </div>
+  <div class="table">
+    <table>
+      <thead><tr><th>Target</th><th>Mechanism</th></tr></thead>
+      <tbody>
+        <tr><td>LCP &lt; 2.5 s on 4G</td><td class="s2">Pre-rendered public pages served from CloudFront, route-level code splitting so marketing pages load little JavaScript, optimised images.</td></tr>
+        <tr><td>API p95 &lt; 500 ms</td><td class="s2">Redis cache for catalogue and roadmap reads, indexed queries, Fargate auto-scaling on CPU and request count.</td></tr>
+        <tr><td>10x webinar spikes</td><td class="s2">Landing pages served from cache; registrations write fast and push confirmations to the queue.</td></tr>
+        <tr><td>99.5% uptime, RPO 24 h, RTO 4 h</td><td class="s2">Point-in-time recovery, cross-region snapshot copies, restore runbook drilled before launch (under 4 h). Multi-AZ failover added when revenue justifies it.</td></tr>
+        <tr><td>No double charges</td><td class="s2">Unique webhook event IDs, transactional enrolment, nightly reconciliation against Razorpay.</td></tr>
+        <tr><td>Content protection</td><td class="s2">Mux signed playback tokens with short expiry, no download links, PDFs stamped per learner, concurrent-session limit.</td></tr>
+        <tr><td>OWASP and abuse</td><td class="s2">RBAC dependency on every route, argon2 hashes, CSRF tokens on cookie sessions, Pydantic input validation, AWS WAF in front of the API, Redis rate limits on login, OTP, coupon and AI endpoints.</td></tr>
+        <tr><td>DPDP Act</td><td class="s2">Consent records per purpose, self-serve data export and deletion jobs, data kept in an India region, breach-response runbook.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section>
+  <div class="sec-head">
+    <h2>Open decisions that change this plan</h2>
+    <span class="ref">§24 Open questions</span>
+  </div>
+  <div class="table">
+    <table>
+      <thead><tr><th>Question</th><th>Effect on the architecture</th></tr></thead>
+      <tbody>
+        <tr><td>Pre-render or server-render</td><td class="s2">Build-time pre-rendering suits a catalogue of tens to a few hundred pages. If course pages must change instantly, or the blog and catalogue grow large, switch on React Router's server rendering on a small Node service. The React code stays the same.</td></tr>
+        <tr><td>Q-07 Build now or validate first</td><td class="s2">The BRD itself suggests validating with Option B or a minimal MVP first. If so, start the Phase 1 build after Phase 0 cohorts confirm paying demand.</td></tr>
+        <tr><td>Q-08 DRM at launch</td><td class="s2">Yes means VdoCipher replaces Mux. The API's video module hides the provider, so only that module changes.</td></tr>
+        <tr><td>Q-09 Zoom or Google Meet</td><td class="s2">Zoom gives attendance and recording webhooks out of the box. Meet needs Calendar API plus manual attendance or Workspace reports.</td></tr>
+        <tr><td>Q-12 Hindi at launch</td><td class="s2">Set up i18n routing and string catalogues from week 1 either way; translation is then a content task.</td></tr>
+        <tr><td>Q-13 Institutions in Phase 1</td><td class="s2">Manual sales work with admin enrolment and offline payment (FR-PAY-12). The seat-licence data model should still be designed in Phase 1.</td></tr>
+        <tr><td>Q-06 GST display</td><td class="s2">Affects price storage. Store net price and tax rate per product so either display rule works.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+</div>
+
+</body>
+</html>

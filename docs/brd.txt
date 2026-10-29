@@ -1,0 +1,1649 @@
+================================================================================
+                    BUSINESS REQUIREMENTS DOCUMENT (BRD)
+          ONE ACADEMY - Learning & Support Platform for Research Scholars
+================================================================================
+
+Document Version : 1.0 (Draft)
+Date             : 29 October 2026
+Prepared for     : Founders - Domain Lead (PhD, Management) & Technology Lead
+Status           : Draft for review
+Product Name     : "One Academy" (working name - to be confirmed)
+
+--------------------------------------------------------------------------------
+REVISION HISTORY
+--------------------------------------------------------------------------------
+Version | Date        | Author   | Change
+1.0     | 29-Oct-2026 | Founders | Initial draft
+
+--------------------------------------------------------------------------------
+HOW TO READ THIS DOCUMENT
+--------------------------------------------------------------------------------
+- Every requirement has a unique ID (e.g. FR-AUTH-01) so it can be tracked in
+  development, testing and change requests.
+- Priority / phase is shown in brackets:
+    [P1] = MVP - must be in the first launch
+    [P2] = Phase 2 - within ~6 months after launch
+    [P3] = Phase 3 - future / scale-up
+- "TBD" marks a decision the founders still need to take (see Section 24).
+
+
+================================================================================
+TABLE OF CONTENTS
+================================================================================
+ 1. Executive Summary
+ 2. Background & Problem Statement
+ 3. Vision, Mission & Value Proposition
+ 4. Business Objectives & Success Metrics
+ 5. Scope (In Scope / Out of Scope)
+ 6. Stakeholders
+ 7. User Roles & Permissions
+ 8. User Personas
+ 9. Assumptions, Constraints & Dependencies
+10. Key User Journeys
+11. Functional Requirements
+     11.1  Public Website & Marketing
+     11.2  Registration, Login & Account
+     11.3  Scholar Profile & Onboarding
+     11.4  PhD Journey Roadmap
+     11.5  Course Catalogue & Discovery
+     11.6  Course Structure & Learning Experience
+     11.7  Bundles & Learning Paths
+     11.8  Live Sessions
+     11.9  Support, Doubt-Solving & Mentoring
+     11.10 Assessments, Assignments & Feedback
+     11.11 Certificates
+     11.12 Community & Peer Learning
+     11.13 Resource Library & Research Toolkit
+     11.14 Cart, Checkout & Payments
+     11.15 Subscriptions & Memberships
+     11.16 Coupons, Offers, Referrals & Affiliates
+     11.17 Refunds, Cancellations & Invoicing
+     11.18 Notifications & Communication
+     11.19 Instructor Portal
+     11.20 Institutional (B2B) Portal
+     11.21 Admin Portal (Back Office)
+     11.22 Reviews, Ratings & Testimonials
+     11.23 AI Research Assistant & Smart Features
+     11.24 Reports & Analytics
+     11.25 Mobile Experience
+12. Business Rules
+13. Academic Integrity & Ethics Requirements
+14. Non-Functional Requirements
+15. Security Requirements
+16. Data Privacy & Legal Compliance
+17. Integrations
+18. Key Data Entities
+19. Content Requirements (Launch Curriculum)
+20. Revenue Model & Pricing Structure
+21. Release Plan / Phasing
+22. Suggested Technology Stack (Recommendation)
+23. Risks & Mitigations
+24. Open Questions / Decisions Pending
+25. Glossary
+26. Approval & Sign-off
+
+
+================================================================================
+1. EXECUTIVE SUMMARY
+================================================================================
+One Academy is a web-based learning and support platform for research scholars
+(primarily PhD, M.Phil and early-career researchers) in management, commerce
+and the social sciences, with scope to expand to other disciplines.
+
+It guides scholars through the PhD journey - from choosing a topic to the viva -
+through:
+  a) Instructor-led courses (recorded + live), sold individually,
+  b) Bundles / learning paths of courses mapped to PhD stages,
+  c) Live sessions (classes, workshops, office hours, clinics), and
+  d) Ongoing support (doubt-solving, one-on-one mentoring, reviews of
+     scholars' work, community).
+
+The platform will be positioned as the ETHICAL, SKILL-BUILDING alternative to
+"PhD assistance" services: it teaches scholars to do their own research and
+never does it for them.
+
+Revenue comes from individual course sales, bundles, memberships, premium
+mentoring and institutional (university / college) licences.
+
+
+================================================================================
+2. BACKGROUND & PROBLEM STATEMENT
+================================================================================
+2.1 Context
+- Large numbers of scholars register for PhDs every year, and each new batch
+  faces the same early-stage challenges.
+- UGC regulations require PhD coursework (including Research Methodology and
+  Research & Publication Ethics), so there is structured demand for this
+  content.
+- Supervisors often have limited time; many scholars, especially in tier-2/3
+  institutions and part-time PhDs, lack structured guidance.
+
+2.2 Problems faced by new scholars
+  P-01  Don't know how to pick a researchable topic or identify a research gap.
+  P-02  Struggle with searching, reading and reviewing literature
+        systematically.
+  P-03  Unclear on research design, sampling, questionnaire design and
+        hypotheses.
+  P-04  Weak in statistical / qualitative tools (SPSS, AMOS, SmartPLS, R,
+        NVivo, Excel).
+  P-05  Don't know how to write a synopsis/proposal, paper or thesis chapter.
+  P-06  Can't tell genuine journals from predatory ones; don't know how to
+        publish.
+  P-07  Isolation, low motivation, procrastination - no peer group.
+  P-08  Free content (YouTube) is scattered, unstructured and comes with no
+        support.
+  P-09  The existing "PhD help" market is often unethical (ghost-writing) and
+        untrustworthy.
+
+2.3 Opportunity
+A single, trusted platform that organises learning around the PhD journey and
+combines structured courses with live interaction and human support.
+
+
+================================================================================
+3. VISION, MISSION & VALUE PROPOSITION
+================================================================================
+Vision    : Every research scholar has a guide for their research journey.
+Mission   : Make research skills learnable, affordable and supported - ethically.
+
+Value proposition by audience:
+- Scholars     : "Know exactly what to do next in your PhD, learn it from
+                  experts, and get help when stuck."
+- Instructors  : "Reach serious scholars and earn from your expertise."
+- Institutions : "Deliver quality research coursework and Faculty Development
+                  Programmes (FDPs) without building them yourself."
+
+Differentiators:
+  D-01  Organised by PhD stage (roadmap), not a random catalogue.
+  D-02  Courses + live sessions + human support in one place.
+  D-03  Led by a PhD-qualified domain expert; credible and ethical.
+  D-04  Community and accountability to beat isolation.
+  D-05  AI tools that accelerate learning without replacing the scholar's own
+        work.
+
+
+================================================================================
+4. BUSINESS OBJECTIVES & SUCCESS METRICS
+================================================================================
+(Targets are proposed and must be confirmed by the founders.)
+
+Objective                              | KPI                                  | Target (Year 1)
+---------------------------------------|--------------------------------------|----------------
+O-1 Validate demand                    | Paying learners                      | TBD (e.g. 500)
+O-2 Build a sustainable revenue base   | Monthly recurring revenue (MRR)      | TBD
+O-3 Deliver learning outcomes          | Course completion rate               | >= 40%
+O-4 High satisfaction                  | Average course rating / NPS          | >= 4.5 / >= 40
+O-5 Retention                          | Membership renewal rate              | >= 50%
+O-6 Efficient support                  | First response time on doubts        | < 24-48 hrs
+O-7 Institutional growth               | Institutional contracts signed       | TBD (e.g. 5)
+O-8 Efficient acquisition              | Customer acquisition cost (CAC) vs   | LTV:CAC >= 3:1
+                                       | lifetime value (LTV)                 |
+O-9 Engagement                         | Live session attendance rate         | >= 50% of registered
+
+
+================================================================================
+5. SCOPE
+================================================================================
+5.1 In Scope
+- Responsive web application (desktop, tablet, mobile browser).
+- Public marketing website, blog and SEO landing pages.
+- Learner, instructor, institution and admin portals.
+- Course and bundle management, video learning, quizzes and assignments.
+- Live session scheduling and delivery (via an integrated video platform).
+- Support desk, doubt-solving, booking of mentoring sessions.
+- Community / discussion forums.
+- E-commerce: cart, checkout, payments, coupons, GST invoices, refunds.
+- Memberships and subscriptions.
+- Certificates with verification.
+- Notifications (email, in-app, WhatsApp, SMS).
+- Reports and analytics.
+- AI-assisted features (phased).
+- Progressive Web App (PWA); native mobile apps in a later phase.
+
+5.2 Out of Scope (explicitly excluded)
+- Writing theses, papers, synopses or assignments FOR scholars (ghost-writing).
+- Guaranteeing publication, admission or degree award.
+- Acting as a degree-granting institution.
+- Building our own video-conferencing engine (we will integrate one).
+- Offline / classroom training management (may be revisited later).
+
+
+================================================================================
+6. STAKEHOLDERS
+================================================================================
+Stakeholder              | Role / Interest
+-------------------------|------------------------------------------------------
+Founder - Domain Lead    | Product owner, curriculum head, lead instructor
+Founder - Technology Lead| Architecture, development, operations
+Research Scholars        | Primary customers / learners
+Instructors / Mentors    | Content creators, live session hosts, mentors
+Teaching Assistants (TAs)| Doubt-solving, assignment review, moderation
+Institutions             | Universities, colleges, research centres (B2B buyers)
+Support Staff            | Handle tickets, payments, learner queries
+Marketing Team / Partners| Acquisition, affiliates, social media
+Payment & Tech Vendors   | Payment gateway, video, email, hosting providers
+Regulators               | Tax (GST), data protection (DPDP Act), consumer law
+
+
+================================================================================
+7. USER ROLES & PERMISSIONS
+================================================================================
+Role               | Description                         | Key Permissions
+-------------------|-------------------------------------|--------------------------------------
+Visitor (Guest)    | Not logged in                       | Browse site, catalogue, blog, free
+                   |                                     | previews; register
+Learner (Scholar)  | Registered user                     | Buy, learn, attend live sessions,
+                   |                                     | raise doubts, book mentors,
+                   |                                     | community, certificates
+Institutional      | Learner enrolled via an institution | Same as Learner, access paid by
+Learner            |                                     | the institution
+Instructor         | Creates and teaches courses         | Manage own courses, sessions,
+                   |                                     | answer doubts, view own earnings
+                   |                                     | and analytics
+Mentor             | Offers one-on-one sessions          | Manage availability, conduct
+                   | (may also be an Instructor)         | sessions, write session notes
+Teaching Assistant | Supports instructors                | Answer doubts, grade assignments,
+                   |                                     | moderate community (assigned
+                   |                                     | courses only)
+Institution Admin  | Manages an institution's account   | Add/remove learners, assign
+                   |                                     | courses, view progress reports,
+                   |                                     | download invoices
+Support Agent      | Customer support                    | View users, tickets, orders;
+                   |                                     | limited refunds (as configured)
+Content Manager    | Manages site content                | Blog, pages, banners, SEO, FAQs
+Finance Manager    | Manages money                       | Orders, refunds, payouts,
+                   |                                     | invoices, reports
+Super Admin        | Full control                        | Everything, incl. roles,
+                   |                                     | settings, audit logs
+
+FR-ROLE-01 [P1] Role-based access control (RBAC); a user may hold more than
+                one role (e.g. Instructor + Mentor).
+FR-ROLE-02 [P1] Super Admin can create custom roles with granular permissions.
+FR-ROLE-03 [P2] Permission changes are recorded in the audit log.
+
+
+================================================================================
+8. USER PERSONAS
+================================================================================
+Persona 1 - "Priya", First-year full-time PhD scholar (Age 26)
+  - Management PhD, receives a fellowship, cost-conscious.
+  - Needs: topic selection, literature review, research methodology coursework.
+  - Behaviour: learns on mobile, watches YouTube, active on WhatsApp.
+
+Persona 2 - "Rajesh", Part-time PhD, working faculty (Age 38)
+  - Assistant Professor doing a PhD alongside a full teaching load.
+  - Needs: flexible learning, weekend live sessions, SPSS/SEM data analysis,
+    publishing for career progression.
+  - Behaviour: limited time, willing to pay for fast, focused help.
+
+Persona 3 - "Dr. Meena", Instructor / Mentor (Age 45)
+  - Professor with expertise in qualitative research.
+  - Needs: easy course creation, scheduling, transparent earnings.
+
+Persona 4 - "Dean Sharma", Institution buyer
+  - Dean of Research at a private university.
+  - Needs: coursework / FDP delivery, reports on scholars' progress for
+    accreditation, a single invoice.
+
+Persona 5 - "Arjun", Pre-PhD aspirant / Master's student (Age 23)
+  - Preparing for a PhD entrance exam or interview; wants to write a proposal.
+  - Needs: low-cost starter courses and free content.
+
+
+================================================================================
+9. ASSUMPTIONS, CONSTRAINTS & DEPENDENCIES
+================================================================================
+Assumptions
+  A-01 Launch market is India; pricing in INR; English as the primary language.
+  A-02 The Domain Lead is the primary instructor at launch; external
+       instructors join later.
+  A-03 Learners have smartphone/laptop access and a moderate internet
+       connection.
+  A-04 Live sessions are delivered via Zoom / Google Meet (integrated), not
+       built in-house.
+  A-05 Videos are hosted on a third-party secure video platform.
+
+Constraints
+  C-01 Small founding team; limited budget - MVP must be lean.
+  C-02 Must comply with Indian GST, DPDP Act 2023, IT Act and consumer
+       protection rules.
+  C-03 Content must not facilitate academic misconduct.
+  C-04 Scholars are price-sensitive; affordable entry price points needed.
+
+Dependencies
+  DP-01 Payment gateway account (e.g. Razorpay) - requires business
+        registration, bank account, GSTIN.
+  DP-02 Video hosting / streaming provider.
+  DP-03 Email, SMS and WhatsApp Business API providers.
+  DP-04 Video conferencing API (Zoom / Google Meet).
+  DP-05 Legal documents: Terms, Privacy Policy, Refund Policy, Instructor
+        Agreement.
+  DP-06 Course content recorded and ready before launch.
+
+
+================================================================================
+10. KEY USER JOURNEYS
+================================================================================
+UJ-01 Discover & Buy a Course
+  Visitor lands from Google/Instagram -> browses catalogue or roadmap -> views
+  course page (preview, syllabus, instructor, reviews) -> adds to cart ->
+  registers/logs in -> applies coupon -> pays -> receives confirmation and
+  GST invoice -> course appears in "My Learning".
+
+UJ-02 Onboarding & Personalised Roadmap
+  New user registers -> answers onboarding questions (discipline, PhD stage,
+  university, goals, tools known) -> sees a personalised roadmap with
+  recommended courses/bundles -> optional free starter course.
+
+UJ-03 Learning a Course
+  Opens course -> watches lessons -> downloads resources -> takes quizzes ->
+  submits assignment -> receives feedback -> completes course -> earns
+  certificate.
+
+UJ-04 Attending a Live Session
+  Sees upcoming sessions -> registers (free / included / paid) -> gets
+  reminders -> joins from the platform -> attendance recorded -> watches
+  recording later -> gives feedback.
+
+UJ-05 Getting Support
+  Stuck on a concept -> posts a doubt in the lesson or support desk -> TA or
+  instructor answers within the SLA -> learner rates the answer. For deeper
+  help -> books a paid or included one-on-one mentor slot -> joins video call
+  -> receives session notes.
+
+UJ-06 Buying a Membership
+  Views pricing page -> compares plans -> subscribes (monthly/annual) ->
+  gets access to all included content -> auto-renewal with reminders ->
+  can upgrade, downgrade or cancel.
+
+UJ-07 Instructor Publishes a Course
+  Applies as instructor -> approved by admin -> signs agreement -> builds
+  course (sections, lessons, quizzes) -> submits for review -> admin reviews
+  and publishes -> instructor tracks enrolments and earnings -> receives
+  monthly payout.
+
+UJ-08 Institution Onboards Scholars
+  Institution contacts sales -> contract and seat licences created by admin ->
+  Institution Admin uploads scholar list (CSV) -> scholars get invites ->
+  institution tracks progress and downloads reports.
+
+
+================================================================================
+11. FUNCTIONAL REQUIREMENTS
+================================================================================
+
+--------------------------------------------------------------------------------
+11.1 PUBLIC WEBSITE & MARKETING
+--------------------------------------------------------------------------------
+FR-WEB-01 [P1] Home page: value proposition, PhD journey roadmap overview,
+               featured courses/bundles, upcoming live sessions,
+               testimonials, instructor highlights, calls to action.
+FR-WEB-02 [P1] Course catalogue page and individual course landing pages
+               (publicly visible, SEO-optimised).
+FR-WEB-03 [P1] Bundle / learning path landing pages.
+FR-WEB-04 [P1] Pricing page comparing individual courses, bundles and
+               memberships.
+FR-WEB-05 [P1] About Us, Instructors, Contact, FAQ pages.
+FR-WEB-06 [P1] Legal pages: Terms of Use, Privacy Policy, Refund &
+               Cancellation Policy, Academic Integrity Policy, Cookie Policy.
+FR-WEB-07 [P1] Upcoming live sessions / events listing with free webinar
+               registration (lead capture).
+FR-WEB-08 [P2] Blog with categories, tags, authors, search and social
+               sharing.
+FR-WEB-09 [P2] Free resources section (guides, templates, checklists) gated
+               behind email signup (lead magnet).
+FR-WEB-10 [P1] Newsletter subscription.
+FR-WEB-11 [P1] Contact / enquiry form, incl. a separate "Institutional
+               Enquiry" form.
+FR-WEB-12 [P1] SEO: editable meta titles/descriptions, clean URLs, sitemap
+               XML, robots.txt, schema markup (Course, Event, FAQ,
+               Organization), Open Graph tags.
+FR-WEB-13 [P1] Analytics and marketing pixels (Google Analytics, Meta Pixel,
+               LinkedIn Insight) - loaded only with cookie consent where
+               required.
+FR-WEB-14 [P2] Landing page builder / templates for marketing campaigns.
+FR-WEB-15 [P2] "Become an Instructor" page with application form.
+FR-WEB-16 [P2] Free self-assessment tool ("Which PhD stage are you in?" /
+               "Research readiness quiz") that generates leads.
+FR-WEB-17 [P1] WhatsApp chat button and/or chat widget for pre-sales queries.
+FR-WEB-18 [P3] Multi-language site (Hindi and other regional languages).
+
+--------------------------------------------------------------------------------
+11.2 REGISTRATION, LOGIN & ACCOUNT
+--------------------------------------------------------------------------------
+FR-AUTH-01 [P1] Sign up with email + password, with email verification.
+FR-AUTH-02 [P1] Sign up / log in with Google.
+FR-AUTH-03 [P1] Log in with mobile number + OTP.
+FR-AUTH-04 [P2] Log in with LinkedIn.
+FR-AUTH-05 [P1] Forgot / reset password via email link (time-limited).
+FR-AUTH-06 [P1] Consent checkboxes at signup: Terms, Privacy Policy, and a
+                separate opt-in for marketing communications.
+FR-AUTH-07 [P1] Account settings: change name, email, mobile (with
+                re-verification), password, profile photo.
+FR-AUTH-08 [P1] Notification preferences (email / WhatsApp / SMS / in-app by
+                category).
+FR-AUTH-09 [P2] Two-factor authentication (mandatory for admin, finance and
+                instructor roles; optional for learners).
+FR-AUTH-10 [P1] Session management: log out from all devices; limit on
+                concurrent sessions per account (configurable, to prevent
+                account sharing).
+FR-AUTH-11 [P1] Account deletion request and personal data download
+                (DPDP compliance).
+FR-AUTH-12 [P2] Single sign-on (SAML / OAuth) for institutional learners.
+FR-AUTH-13 [P1] Protection against brute force: rate limiting, CAPTCHA after
+                failed attempts, account lockout.
+
+--------------------------------------------------------------------------------
+11.3 SCHOLAR PROFILE & ONBOARDING
+--------------------------------------------------------------------------------
+FR-PROF-01 [P1] Onboarding questionnaire after first login:
+                - Discipline / subject area
+                - Current status (Aspirant / Year 1 / Year 2 / ... / Thesis
+                  writing / Submitted)
+                - Full-time or part-time
+                - University / institution
+                - Research topic (optional)
+                - Methodology type (quantitative / qualitative / mixed /
+                  not decided)
+                - Tools known (SPSS, R, AMOS, SmartPLS, NVivo, Excel...)
+                - Biggest current challenges (multi-select)
+                - Goals (complete coursework, publish paper, finish
+                  thesis...)
+FR-PROF-02 [P1] Profile page: name, photo, bio, institution, discipline,
+                research interests, PhD stage, social/academic links (ORCID,
+                Google Scholar, LinkedIn, ResearchGate).
+FR-PROF-03 [P1] Learner can update PhD stage at any time; roadmap and
+                recommendations update automatically.
+FR-PROF-04 [P2] Public profile toggle (for community visibility); private by
+                default.
+FR-PROF-05 [P2] Achievements: badges, certificates, learning streaks shown on
+                profile.
+FR-PROF-06 [P1] Learner dashboard ("My Learning"): enrolled courses with
+                progress, upcoming live sessions, pending assignments, open
+                doubts, recommended next step, active membership status.
+
+--------------------------------------------------------------------------------
+11.4 PHD JOURNEY ROADMAP (Core Differentiator)
+--------------------------------------------------------------------------------
+FR-ROAD-01 [P1] Visual roadmap of PhD stages, configurable by admin. Default
+                stages:
+                  Stage 0: Pre-PhD (entrance, proposal, interview)
+                  Stage 1: Getting Started (reading, reference management,
+                           topic selection)
+                  Stage 2: Literature Review (search, systematic review,
+                           research gap)
+                  Stage 3: Research Design (methodology, sampling,
+                           hypotheses, questionnaire)
+                  Stage 4: Coursework & Synopsis (UGC coursework, RPE,
+                           synopsis writing)
+                  Stage 5: Data Collection & Analysis (quantitative and
+                           qualitative tools)
+                  Stage 6: Writing & Publishing (papers, journals,
+                           conferences)
+                  Stage 7: Thesis & Viva (structuring, plagiarism check,
+                           submission, viva preparation)
+FR-ROAD-02 [P1] Each stage lists: learning outcomes, recommended courses,
+                bundles, live sessions, resources and checklists.
+FR-ROAD-03 [P1] Learner's current stage is highlighted; completed items are
+                shown with progress.
+FR-ROAD-04 [P2] Stage checklists (e.g. "Literature review: 50 papers read,
+                matrix prepared, gap identified") that learners tick off.
+FR-ROAD-05 [P2] Personal research plan / timeline: learner sets milestones
+                with target dates; reminders sent.
+FR-ROAD-06 [P2] Discipline-specific roadmaps (Management, Commerce,
+                Education, Social Sciences, Science & Engineering).
+FR-ROAD-07 [P3] AI-personalised roadmap based on onboarding answers and
+                activity.
+
+--------------------------------------------------------------------------------
+11.5 COURSE CATALOGUE & DISCOVERY
+--------------------------------------------------------------------------------
+FR-CAT-01 [P1] Catalogue with filters: PhD stage, topic, tool, discipline,
+               level (beginner/intermediate/advanced), format (recorded /
+               live / hybrid), price (free/paid), language, duration,
+               instructor, rating.
+FR-CAT-02 [P1] Sorting: popularity, newest, rating, price.
+FR-CAT-03 [P1] Keyword search across courses, bundles, sessions and
+               instructors (with typo tolerance).
+FR-CAT-04 [P1] Course card: thumbnail, title, instructor, rating, number of
+               learners, duration, price / discounted price, badges
+               ("Bestseller", "New", "Live").
+FR-CAT-05 [P1] Course detail page:
+                - Title, subtitle, promo video
+                - What you'll learn (outcomes)
+                - Who this course is for / prerequisites
+                - Syllabus (sections and lessons with durations; free
+                  preview lessons marked)
+                - Format and schedule (for live/cohort courses)
+                - Instructor profile(s)
+                - What's included (videos, live hours, resources,
+                  certificate, support)
+                - Access validity
+                - Reviews and ratings
+                - FAQs
+                - Price, offers, "Buy now", "Add to cart", "Add to wishlist"
+                - "Included in bundle / membership" indicator
+                - Related courses
+FR-CAT-06 [P1] Free preview lessons playable without purchase (login
+               optional, configurable).
+FR-CAT-07 [P2] Wishlist.
+FR-CAT-08 [P2] "Recommended for you" based on PhD stage and activity.
+FR-CAT-09 [P2] Course comparison (up to 3 courses).
+FR-CAT-10 [P2] "Notify me" for upcoming courses / next cohort.
+
+--------------------------------------------------------------------------------
+11.6 COURSE STRUCTURE & LEARNING EXPERIENCE
+--------------------------------------------------------------------------------
+Course Types
+FR-CRS-01 [P1] Supported course types:
+               a) Self-paced (recorded) instructor-led course
+               b) Cohort-based course (fixed start/end dates, live classes +
+                  recorded content, deadlines)
+               c) Live-only workshop / masterclass
+               d) Hybrid (recorded content + periodic live sessions)
+FR-CRS-02 [P1] Course hierarchy: Course -> Sections/Modules -> Lessons.
+FR-CRS-03 [P1] Lesson types: Video, Text/article, PDF, Downloadable file
+               (templates, datasets, syntax files), Quiz, Assignment, Live
+               session link, External link, Embedded content.
+FR-CRS-04 [P2] Additional lesson types: Audio, Slides, Interactive exercise,
+               Survey, Coding/analysis notebook.
+
+Learning Player
+FR-CRS-05 [P1] Video player with: playback speed (0.5x-2x), quality
+               selection, adaptive streaming, captions/subtitles, resume
+               from last position, full screen, keyboard shortcuts.
+FR-CRS-06 [P1] Course sidebar showing sections, lessons, completion ticks and
+               progress percentage.
+FR-CRS-07 [P1] Mark lesson complete (auto on video watch threshold, e.g.
+               90%; configurable).
+FR-CRS-08 [P1] Previous / next lesson navigation; "Continue where you left
+               off".
+FR-CRS-09 [P1] Downloadable resources per lesson.
+FR-CRS-10 [P1] Lesson-level Q&A / doubt thread (see 11.9).
+FR-CRS-11 [P2] Personal notes per lesson with timestamps; notes exportable
+               as PDF.
+FR-CRS-12 [P2] Bookmarks on lessons / video timestamps.
+FR-CRS-13 [P2] Transcripts for videos (searchable).
+FR-CRS-14 [P1] Drip content: unlock lessons by date, by enrolment day or on
+               completing the previous lesson (configurable per course).
+FR-CRS-15 [P1] Prerequisites: a course or lesson can require completion of
+               another.
+FR-CRS-16 [P1] Course announcements by instructor (shown in course and sent
+               by email).
+FR-CRS-17 [P1] Access validity per course (e.g. lifetime, 12 months, cohort
+               end + 3 months) - configurable.
+FR-CRS-18 [P2] Offline download of videos in the mobile app (encrypted, in
+               app only).
+FR-CRS-19 [P2] Gamification: points, badges, streaks, leaderboards (opt-in).
+FR-CRS-20 [P1] Course versioning: instructors can update content; enrolled
+               learners automatically get updated content.
+
+Content Protection
+FR-CRS-21 [P1] Videos served via a secure streaming provider with
+               signed/expiring URLs; no direct download links.
+FR-CRS-22 [P2] Dynamic watermark (learner's name/email) overlaid on videos.
+FR-CRS-23 [P2] DRM for premium content.
+FR-CRS-24 [P1] Downloadable PDFs stamped with learner's name/email
+               (configurable).
+
+--------------------------------------------------------------------------------
+11.7 BUNDLES & LEARNING PATHS
+--------------------------------------------------------------------------------
+FR-BUN-01 [P1] Admin can create bundles combining multiple courses (and
+               optionally live session packs, mentoring credits, resources).
+FR-BUN-02 [P1] Bundle page shows included items, total value, bundle price
+               and savings.
+FR-BUN-03 [P1] Bundle types:
+               a) Stage bundle (e.g. "Literature Review Mastery")
+               b) Tool bundle (e.g. "Quantitative Analysis: SPSS + AMOS +
+                  SmartPLS")
+               c) Journey bundle (complete PhD journey)
+               d) Custom institutional bundle
+FR-BUN-04 [P1] Learning path: an ordered sequence of courses with an overall
+               progress tracker and a path completion certificate.
+FR-BUN-05 [P2] Upgrade pricing: learners who already own some courses pay
+               only the difference ("complete the bundle" offer).
+FR-BUN-06 [P2] "Build your own bundle": pick any N courses at a fixed
+               discounted price.
+FR-BUN-07 [P1] A course bought individually and also included in a bundle is
+               not duplicated in "My Learning".
+
+--------------------------------------------------------------------------------
+11.8 LIVE SESSIONS
+--------------------------------------------------------------------------------
+Session Types
+FR-LIVE-01 [P1] Supported session types:
+               a) Live class (part of a cohort course)
+               b) Standalone workshop / masterclass (free or paid)
+               c) Webinar (free, lead generation)
+               d) Office hours / open doubt-clearing session
+               e) Clinic (e.g. "Bring your questionnaire", "Data analysis
+                  clinic") - small group, with work review
+               f) One-on-one mentoring (see 11.9)
+               g) Guest expert talk / panel
+               h) Group writing session ("write with us" accountability
+                  sessions)
+
+Scheduling & Registration
+FR-LIVE-02 [P1] Admin/instructor creates sessions with: title, description,
+                type, date/time, time zone, duration, host(s), capacity,
+                price/access rule, linked course/bundle, materials.
+FR-LIVE-03 [P1] Recurring sessions (weekly office hours etc.).
+FR-LIVE-04 [P1] Access rules: free for all, registered users only, included
+                in a course/bundle/membership, or paid separately.
+FR-LIVE-05 [P1] Registration with capacity limit and waitlist (auto-promote
+                when a seat frees up).
+FR-LIVE-06 [P1] Session calendar view (month/week/list) for learners,
+                showing their registered and available sessions.
+FR-LIVE-07 [P1] "Add to calendar" (Google, Outlook, iCal).
+FR-LIVE-08 [P1] Automated reminders: on registration, 24 hours before, 1 hour
+                before, at start (email + WhatsApp + in-app).
+FR-LIVE-09 [P1] Display in learner's local time zone.
+
+Delivery
+FR-LIVE-10 [P1] Integration with Zoom and/or Google Meet: meeting created
+                automatically; join link visible only to eligible users
+                shortly before the start.
+FR-LIVE-11 [P2] Join from inside the platform (embedded meeting) where the
+                provider supports it.
+FR-LIVE-12 [P1] Attendance captured automatically (from the
+                video-conferencing provider) or marked manually by host.
+FR-LIVE-13 [P1] Recording uploaded to the platform and attached to the session
+                / course; available to eligible learners within 24-48 hours.
+FR-LIVE-14 [P2] Questions submitted in advance; upvoting of questions.
+FR-LIVE-15 [P2] Live polls and Q&A (via provider or native).
+FR-LIVE-16 [P1] Session materials (slides, worksheets) attached before/after.
+FR-LIVE-17 [P1] Post-session feedback form (rating + comments).
+FR-LIVE-18 [P1] Reschedule / cancel session with automatic notification to
+                registrants; refund or credit if paid.
+FR-LIVE-19 [P2] Session pass / credit packs (e.g. "10 clinic sessions").
+FR-LIVE-20 [P3] Native live streaming to large audiences (YouTube Live
+                integration for free webinars).
+
+--------------------------------------------------------------------------------
+11.9 SUPPORT, DOUBT-SOLVING & MENTORING
+--------------------------------------------------------------------------------
+Doubt-Solving (Academic Support)
+FR-SUP-01 [P1] Learner can post a doubt from a lesson, a course, or the
+               general support page. Fields: title, description,
+               attachments (images, PDF, Word, Excel, SPSS output), related
+               course/lesson, category.
+FR-SUP-02 [P1] Doubts routed to the course's instructor/TAs; assignment
+               rules configurable (round-robin, by topic).
+FR-SUP-03 [P1] Doubt status: Open -> In Progress -> Answered -> Resolved /
+               Reopened.
+FR-SUP-04 [P1] Answer SLA per plan (e.g. 48 hrs standard, 24 hrs premium),
+               with escalation to admin when breached.
+FR-SUP-05 [P1] Learner rates the answer (helpful / not helpful).
+FR-SUP-06 [P2] Public course Q&A where answered doubts are visible to all
+               learners of the course (with learner's consent) and
+               searchable, reducing duplicate questions.
+FR-SUP-07 [P2] Answers can include text, images, video/screen recording,
+               files.
+FR-SUP-08 [P1] Doubt quota per plan (e.g. unlimited in course scope, N
+               per month for out-of-scope questions) - configurable.
+
+Review of Scholars' Work (Feedback, NOT Writing)
+FR-SUP-09 [P2] "Work review" service: learner submits a document
+               (questionnaire, synopsis draft, literature matrix, analysis
+               output, paper draft) for expert feedback.
+FR-SUP-10 [P2] Reviewer returns comments / annotated file and a feedback
+               summary using a standard rubric; no rewriting of content.
+FR-SUP-11 [P2] Review credits included in bundles/memberships or purchased
+               separately; turnaround time shown.
+
+One-on-One Mentoring
+FR-SUP-12 [P1] Mentor profiles: expertise, methods, tools, languages, rating,
+               price per session, availability.
+FR-SUP-13 [P1] Mentors set availability (weekly recurring slots, blocked
+               dates, buffer time, max sessions per day).
+FR-SUP-14 [P1] Learner books a slot (30/60 min), pays or uses credits, adds
+               an agenda and attachments.
+FR-SUP-15 [P1] Video meeting link created automatically; reminders sent.
+FR-SUP-16 [P1] Reschedule / cancel rules (e.g. free up to 24 hrs before;
+               no refund after) - configurable.
+FR-SUP-17 [P1] Mentor adds session notes and action items, visible to the
+               learner.
+FR-SUP-18 [P2] Mentorship packages (e.g. 4 sessions over 2 months) and
+               ongoing mentor assignment ("your dedicated mentor").
+FR-SUP-19 [P2] Two-way calendar sync for mentors (Google / Outlook).
+
+General / Technical Support
+FR-SUP-20 [P1] Help centre: searchable FAQ / knowledge base articles.
+FR-SUP-21 [P1] Support ticket system for non-academic issues (payments,
+               access, technical), with categories, priority, status,
+               internal notes, canned replies.
+FR-SUP-22 [P1] WhatsApp / email support channel linked to tickets.
+FR-SUP-23 [P2] Live chat during business hours.
+FR-SUP-24 [P3] AI chatbot for first-level support (FAQs, order status,
+               access issues) with handover to a human.
+
+--------------------------------------------------------------------------------
+11.10 ASSESSMENTS, ASSIGNMENTS & FEEDBACK
+--------------------------------------------------------------------------------
+FR-ASM-01 [P1] Quiz question types: single choice, multiple choice,
+               true/false, fill in the blank, short answer.
+FR-ASM-02 [P2] Additional types: matching, ordering, numeric, case-based
+               (passage + questions), file-upload answer.
+FR-ASM-03 [P1] Quiz settings: pass mark, attempts allowed, time limit,
+               randomise questions/options, show answers/explanations
+               after submission, question bank with random draw.
+FR-ASM-04 [P1] Assignments: instructions, attachments, due date, submission
+               (file/text/link), resubmission rules.
+FR-ASM-05 [P1] Grading by instructor/TA: marks, rubric, written feedback,
+               annotated file upload; learner notified.
+FR-ASM-06 [P2] Peer review assignments (learners review each other using a
+               rubric).
+FR-ASM-07 [P2] Plagiarism / AI-content check on assignment submissions via
+               third-party integration.
+FR-ASM-08 [P1] Gradebook per course for instructors (exportable).
+FR-ASM-09 [P2] Pre- and post-course assessment to measure learning gain.
+FR-ASM-10 [P2] Final exam with proctoring options (webcam snapshots, tab
+               switch detection) for certification courses.
+
+--------------------------------------------------------------------------------
+11.11 CERTIFICATES
+--------------------------------------------------------------------------------
+FR-CERT-01 [P1] Certificate auto-issued when completion criteria are met
+                (e.g. 100% lessons + quizzes passed + assignments submitted
+                + minimum live attendance) - configurable per course.
+FR-CERT-02 [P1] Certificate templates designed by admin: logo, signatures,
+                learner name, course name, hours, date, unique ID, QR code.
+FR-CERT-03 [P1] Public verification page (certificate ID / QR) confirming
+                authenticity.
+FR-CERT-04 [P1] Download as PDF; "Add to LinkedIn" button.
+FR-CERT-05 [P1] Certificate types: completion, participation (workshops /
+                FDP), learning path, merit/distinction.
+FR-CERT-06 [P1] Name correction request flow (one-time, admin approved).
+FR-CERT-07 [P2] Admin can revoke a certificate (e.g. misconduct), with
+                reason logged.
+FR-CERT-08 [P3] Blockchain / Open Badges-compliant digital credentials.
+
+--------------------------------------------------------------------------------
+11.12 COMMUNITY & PEER LEARNING
+--------------------------------------------------------------------------------
+FR-COM-01 [P2] Discussion forums: general, per course, per PhD stage, per
+               discipline, per tool.
+FR-COM-02 [P2] Post types: question, discussion, resource share, win/
+               celebration; with tags, attachments, upvotes, replies,
+               "best answer".
+FR-COM-03 [P2] Cohort groups: private space per cohort.
+FR-COM-04 [P2] Accountability groups / study circles (small groups of 4-6
+               scholars with weekly goals and check-ins).
+FR-COM-05 [P2] Writing challenges (e.g. "30-day writing challenge" with daily
+               word-count logging and streaks).
+FR-COM-06 [P2] Member directory (opt-in) searchable by discipline, topic,
+               method, institution - for finding collaborators.
+FR-COM-07 [P2] Direct messaging between members (with block/report).
+FR-COM-08 [P2] Moderation: report post, admin/TA moderation queue, keyword
+               filters, ban/suspend, community guidelines acceptance.
+FR-COM-09 [P2] Events within the community (meetups, AMAs).
+FR-COM-10 [P3] Collaboration board: post co-authorship / data collection
+               collaboration requests.
+FR-COM-11 [P2] Community notifications digest (daily/weekly).
+
+--------------------------------------------------------------------------------
+11.13 RESOURCE LIBRARY & RESEARCH TOOLKIT
+--------------------------------------------------------------------------------
+FR-RES-01 [P1] Resource library: templates (synopsis, literature review
+               matrix, questionnaire, consent form, research plan, thesis
+               chapter structure), checklists, guides, sample datasets,
+               SPSS/R syntax files.
+FR-RES-02 [P1] Access control per resource: free, registered, member-only,
+               course-only.
+FR-RES-03 [P1] Filter by PhD stage, type, discipline; search.
+FR-RES-04 [P2] Built-in calculators/tools: sample size calculator, "which
+               statistical test should I use" decision tool, reliability
+               (Cronbach's alpha) interpreter, citation style quick guide.
+FR-RES-05 [P2] Journal guidance: how to evaluate journals, links to official
+               indexing sources (e.g. UGC-CARE, Scopus, Web of Science
+               source lists), predatory journal red-flag checklist.
+FR-RES-06 [P2] Glossary of research terms.
+FR-RES-07 [P3] Curated reading lists by topic.
+
+--------------------------------------------------------------------------------
+11.14 CART, CHECKOUT & PAYMENTS
+--------------------------------------------------------------------------------
+FR-PAY-01 [P1] Cart supports courses, bundles, live session tickets, mentoring
+               sessions, review credits and memberships. "Buy now" skips the
+               cart.
+FR-PAY-02 [P1] Checkout: order summary, coupon field, GST breakdown, billing
+               details (name, address, state - needed for GST; optional
+               GSTIN for business invoice), terms acceptance.
+FR-PAY-03 [P1] Payment gateway integration (e.g. Razorpay): UPI, cards, net
+               banking, wallets.
+FR-PAY-04 [P2] EMI / pay later options through the gateway.
+FR-PAY-05 [P2] International payments in USD via the gateway or a second
+               provider (Stripe/PayPal); display prices in local currency.
+FR-PAY-06 [P1] Payment confirmation page + email + WhatsApp; access granted
+               instantly on successful payment (webhook based).
+FR-PAY-07 [P1] Handling of failed / pending payments: retry option, status
+               reconciliation via webhooks, no double charging.
+FR-PAY-08 [P1] Order history in learner account with invoice downloads.
+FR-PAY-09 [P2] Abandoned cart reminders (email/WhatsApp) after configurable
+               delay.
+FR-PAY-10 [P2] Gift a course / purchase for someone else.
+FR-PAY-11 [P2] Part payment / instalments for high-value programmes
+               (access tied to instalment status).
+FR-PAY-12 [P1] Admin can manually enrol a learner and record offline payment
+               (bank transfer, cheque) with reference number.
+FR-PAY-13 [P2] Wallet / platform credits (from refunds, referrals,
+               cancellations) usable at checkout.
+FR-PAY-14 [P1] Price display: inclusive of GST (as per consumer law
+               practice) with breakdown on invoice - TBD with CA.
+
+--------------------------------------------------------------------------------
+11.15 SUBSCRIPTIONS & MEMBERSHIPS
+--------------------------------------------------------------------------------
+FR-SUB-01 [P1] Membership plans (configurable by admin) with: name, price,
+               billing cycle (monthly/quarterly/annual), included courses/
+               categories, live session access, doubt quota, mentoring
+               credits, review credits, community access, discount on other
+               purchases.
+FR-SUB-02 [P1] Recurring billing via gateway subscriptions (UPI Autopay /
+               card mandates); one-time payment option for annual plans.
+FR-SUB-03 [P1] Renewal reminders (7 days and 1 day before), payment failure
+               retries (dunning) and grace period.
+FR-SUB-04 [P1] Learner can cancel auto-renewal anytime; access continues
+               until the end of the paid period.
+FR-SUB-05 [P2] Upgrade / downgrade with pro-rated charges or credits.
+FR-SUB-06 [P2] Free trial (e.g. 7 days) with or without payment method.
+FR-SUB-07 [P2] Pause membership (e.g. up to 1 month, for exams/fieldwork).
+FR-SUB-08 [P1] On expiry, access to membership-only content is removed;
+               progress data is retained and restored on renewal.
+FR-SUB-09 [P2] Student / institutional verification discounts.
+
+--------------------------------------------------------------------------------
+11.16 COUPONS, OFFERS, REFERRALS & AFFILIATES
+--------------------------------------------------------------------------------
+FR-PRO-01 [P1] Coupons: percentage or flat discount; applicable products;
+               validity dates; usage limit (total and per user); minimum
+               order value; first-purchase-only; stackable or not.
+FR-PRO-02 [P1] Automatic sale pricing (strike-through price) with start/end
+               dates and countdown timer.
+FR-PRO-03 [P2] Referral programme: learner shares a link; referrer and
+               referee both get credits/discount after a successful
+               purchase.
+FR-PRO-04 [P2] Affiliate programme for partners (faculty, research YouTubers,
+               coaching centres): unique links, cookie window, commission
+               rules, affiliate dashboard, payouts.
+FR-PRO-05 [P2] Early-bird pricing for cohorts.
+FR-PRO-06 [P2] Group discount (e.g. 3+ scholars from the same department).
+FR-PRO-07 [P3] Scholarships / need-based fee waivers with an application and
+               approval flow.
+
+--------------------------------------------------------------------------------
+11.17 REFUNDS, CANCELLATIONS & INVOICING
+--------------------------------------------------------------------------------
+FR-REF-01 [P1] Refund request by learner from order history, with reason.
+FR-REF-02 [P1] Eligibility checked automatically against the refund policy
+               (e.g. within N days and < X% consumed) - configurable.
+FR-REF-03 [P1] Admin/Finance approves or rejects; refund processed through
+               the gateway (full / partial) or as platform credit.
+FR-REF-04 [P1] Access revoked automatically on refund.
+FR-REF-05 [P1] GST-compliant tax invoice generated for every paid order:
+               sequential invoice number, GSTIN, SAC code, place of supply,
+               CGST/SGST or IGST split, learner's GSTIN if provided.
+FR-REF-06 [P1] Credit note generated for refunds.
+FR-REF-07 [P2] Bulk invoice / proforma invoice for institutional orders.
+FR-REF-08 [P2] Export of invoices and payments for accounting (CSV / Tally /
+               Zoho Books integration).
+
+--------------------------------------------------------------------------------
+11.18 NOTIFICATIONS & COMMUNICATION
+--------------------------------------------------------------------------------
+FR-NOT-01 [P1] Channels: email, in-app notification centre (bell icon),
+               WhatsApp (Business API, template messages), SMS (OTP and
+               critical alerts), browser push [P2].
+FR-NOT-02 [P1] Transactional notifications (minimum set):
+               - Welcome / email verification / OTP / password reset
+               - Order confirmation, invoice, payment failure, refund status
+               - Enrolment confirmation, course access expiring
+               - Live session registration, reminders, reschedule/cancel,
+                 recording available
+               - Mentoring booking, reminder, reschedule, notes added
+               - Doubt answered, assignment graded, certificate issued
+               - Membership renewal, payment failure, expiry
+               - Community replies and mentions [P2]
+FR-NOT-03 [P1] Engagement nudges: inactivity reminder ("You haven't learned
+               in 7 days"), next-lesson suggestion, milestone
+               congratulations, incomplete course reminders.
+FR-NOT-04 [P1] Admin-editable templates with variables (name, course, date,
+               link) for every notification and channel.
+FR-NOT-05 [P1] Respect user preferences and unsubscribe; marketing messages
+               only with opt-in.
+FR-NOT-06 [P2] Broadcast / campaign tool: send email/WhatsApp to segments
+               (by stage, course, membership, inactivity, institution).
+FR-NOT-07 [P2] Drip email sequences for leads (e.g. after free webinar).
+FR-NOT-08 [P1] Notification delivery log (sent, delivered, failed) for
+               support troubleshooting.
+
+--------------------------------------------------------------------------------
+11.19 INSTRUCTOR PORTAL
+--------------------------------------------------------------------------------
+Onboarding
+FR-INS-01 [P2] Instructor application form: qualifications, expertise,
+               sample video, proposed course; admin approval workflow.
+FR-INS-02 [P2] Digital acceptance of the Instructor Agreement (revenue share,
+               content ownership, conduct).
+FR-INS-03 [P2] Payout details: PAN, bank account, GSTIN (if applicable).
+
+Course Builder
+FR-INS-04 [P1] Create/edit course: details, pricing suggestion, thumbnail,
+               promo video, outcomes, prerequisites, FAQs, SEO fields.
+FR-INS-05 [P1] Curriculum builder with drag-and-drop sections and lessons.
+FR-INS-06 [P1] Bulk video upload with progress; automatic transcoding.
+FR-INS-07 [P2] Auto-generated captions/transcripts (with edit).
+FR-INS-08 [P1] Quiz and assignment builder; question bank import (CSV).
+FR-INS-09 [P1] Preview course as a learner.
+FR-INS-10 [P1] Submit for review -> admin approval -> publish (instructors
+               cannot publish directly unless granted permission).
+FR-INS-11 [P1] Draft / Published / Unlisted / Archived states.
+
+Teaching
+FR-INS-12 [P1] Manage live sessions for own courses; start meeting; mark
+               attendance; upload recording.
+FR-INS-13 [P1] Doubt inbox with filters (course, status, SLA due).
+FR-INS-14 [P1] Grade assignments; gradebook.
+FR-INS-15 [P1] Post course announcements.
+FR-INS-16 [P1] Mentor availability and booking management.
+
+Insights & Earnings
+FR-INS-17 [P1] Instructor dashboard: enrolments, revenue, ratings,
+               completion rates, lesson drop-off, quiz performance, live
+               attendance.
+FR-INS-18 [P2] Earnings statement per period with revenue-share calculation,
+               TDS deduction, and payout status.
+FR-INS-19 [P2] Reply publicly to reviews.
+
+--------------------------------------------------------------------------------
+11.20 INSTITUTIONAL (B2B) PORTAL
+--------------------------------------------------------------------------------
+FR-INST-01 [P2] Institution account with profile, logo, admins, contract
+                details (seats, courses/bundles, validity, price).
+FR-INST-02 [P2] Seat-based licensing: allocate, revoke and reassign seats.
+FR-INST-03 [P2] Bulk learner onboarding via CSV upload or invite link /
+                institutional email domain.
+FR-INST-04 [P2] Assign courses/bundles/paths to individuals or groups (e.g.
+                department, batch) with deadlines.
+FR-INST-05 [P2] Institution dashboard: enrolment, progress, completion, quiz
+                scores, live attendance, certificates - per learner and per
+                group.
+FR-INST-06 [P2] Downloadable reports (PDF/Excel) suitable for accreditation
+                and internal records (e.g. coursework completion, FDP
+                participation).
+FR-INST-07 [P2] Co-branded certificates and (optionally) co-branded learning
+                portal (logo, colours) - white-label lite.
+FR-INST-08 [P2] Private cohorts / live sessions exclusively for an
+                institution.
+FR-INST-09 [P2] Institutional invoicing, purchase orders, payment by bank
+                transfer.
+FR-INST-10 [P3] Custom course creation for an institution (e.g. their own
+                RPE coursework) hosted on the platform.
+FR-INST-11 [P3] SSO with institution identity provider; LMS integration
+                (LTI) for universities using Moodle etc.
+FR-INST-12 [P2] Faculty Development Programme (FDP) module: registration,
+                attendance, assessment and FDP certificates in bulk.
+
+--------------------------------------------------------------------------------
+11.21 ADMIN PORTAL (BACK OFFICE)
+--------------------------------------------------------------------------------
+Dashboard
+FR-ADM-01 [P1] Overview: revenue (today/week/month), orders, new signups,
+               active learners, active memberships, upcoming sessions,
+               open doubts/tickets with SLA breaches, refund requests.
+
+User Management
+FR-ADM-02 [P1] Search, view and edit users; view enrolments, orders,
+               activity, tickets and notes for each user (360 view).
+FR-ADM-03 [P1] Manually enrol / unenrol, extend access, grant credits,
+               reset password, block/suspend user.
+FR-ADM-04 [P1] Assign roles and permissions.
+FR-ADM-05 [P2] Impersonate user ("log in as") for troubleshooting, with
+               audit logging and consent policy.
+FR-ADM-06 [P1] Bulk import/export users (CSV).
+
+Catalogue & Content Management
+FR-ADM-07 [P1] Manage courses, bundles, learning paths, categories, tags,
+               PhD stages, disciplines.
+FR-ADM-08 [P1] Course review/approval workflow for instructor submissions,
+               with comments.
+FR-ADM-09 [P1] Manage pricing, sale prices, access validity.
+FR-ADM-10 [P1] Manage live sessions and mentors across the platform.
+FR-ADM-11 [P1] CMS: home page sections, banners, static pages, FAQs, help
+               articles, blog [P2], menus, footer, SEO settings.
+FR-ADM-12 [P1] Manage resource library.
+FR-ADM-13 [P1] Certificate template editor and completion criteria.
+
+Commerce & Finance
+FR-ADM-14 [P1] Orders: search/filter, view details, resend invoice, mark
+               offline payment, reconcile with gateway.
+FR-ADM-15 [P1] Refund management queue.
+FR-ADM-16 [P1] Coupons and offers management.
+FR-ADM-17 [P1] Membership plan management; subscriber list with status.
+FR-ADM-18 [P2] Instructor revenue share configuration and payout processing
+               (with TDS); payout reports.
+FR-ADM-19 [P2] Affiliate and referral management.
+FR-ADM-20 [P1] Tax settings: GSTIN, SAC code, tax rate, invoice series,
+               business address.
+
+Operations
+FR-ADM-21 [P1] Support ticket management with assignment, SLA, canned
+               responses.
+FR-ADM-22 [P1] Doubt monitoring across courses; reassign doubts; SLA reports.
+FR-ADM-23 [P2] Community moderation queue.
+FR-ADM-24 [P1] Notification template management; notification logs.
+FR-ADM-25 [P2] Review moderation (approve/hide abusive reviews).
+FR-ADM-26 [P2] Institution account and contract management.
+
+System
+FR-ADM-27 [P1] Global settings: branding, logo, colours, email sender,
+               time zone, currency, legal page links, maintenance mode.
+FR-ADM-28 [P1] Integration settings (payment, video, email, WhatsApp, SMS,
+               Zoom/Meet, analytics) with API keys stored securely.
+FR-ADM-29 [P1] Audit log of admin actions (who, what, when, before/after).
+FR-ADM-30 [P2] Feature flags to enable/disable modules.
+FR-ADM-31 [P2] Data export tools for all major entities.
+
+--------------------------------------------------------------------------------
+11.22 REVIEWS, RATINGS & TESTIMONIALS
+--------------------------------------------------------------------------------
+FR-REV-01 [P1] Enrolled learners can rate (1-5) and review a course after
+               completing a minimum percentage (e.g. 20%) - configurable.
+FR-REV-02 [P1] Rating summary and distribution on the course page.
+FR-REV-03 [P1] One review per learner per course; editable.
+FR-REV-04 [P2] Ratings for mentors (after each session) and live sessions.
+FR-REV-05 [P2] Report review; admin moderation; instructor public reply.
+FR-REV-06 [P1] Admin-curated testimonials (text/video) for the marketing site,
+               with learner consent recorded.
+FR-REV-07 [P2] Prompt for review at key moments (course completion,
+               certificate issue).
+
+--------------------------------------------------------------------------------
+11.23 AI RESEARCH ASSISTANT & SMART FEATURES
+--------------------------------------------------------------------------------
+All AI features must follow Section 13 (Academic Integrity): they guide,
+explain and give feedback - they do not produce submittable research content
+for the scholar.
+
+FR-AI-01 [P2] AI course tutor: answers learner questions grounded in the
+              platform's course content (retrieval over transcripts and
+              materials), with citations to the relevant lesson; escalates
+              to a human for unresolved doubts.
+FR-AI-02 [P2] Auto-generated lesson summaries, key points and flashcards.
+FR-AI-03 [P2] AI-assisted doubt triage: suggests similar answered questions
+              before a learner posts a new doubt; drafts answers for TAs
+              to review and edit.
+FR-AI-04 [P3] Topic exploration assistant: helps scholars brainstorm and
+              refine research questions through guided questioning (Socratic
+              approach), not by handing over a topic.
+FR-AI-05 [P3] Literature review helper: explains how to build search
+              strings, organise a literature matrix, and summarises papers
+              the scholar uploads (for the scholar's understanding).
+FR-AI-06 [P3] Methodology advisor: "Which test should I use?" guided flow
+              based on research question, variables and data type.
+FR-AI-07 [P3] Questionnaire feedback: reviews a scholar's draft items for
+              clarity, double-barrelled or leading questions, scale
+              consistency.
+FR-AI-08 [P3] Statistical output explainer: scholar uploads SPSS/AMOS/
+              SmartPLS output; AI explains what each value means and how to
+              interpret it.
+FR-AI-09 [P3] Writing feedback: comments on structure, clarity, argument
+              flow and citation consistency - feedback only, no rewriting
+              of full passages.
+FR-AI-10 [P3] Viva practice: AI examiner asks likely questions based on
+              the scholar's synopsis; gives feedback on answers.
+FR-AI-11 [P2] Personalised recommendations (courses, sessions, resources)
+              based on stage, activity and goals.
+FR-AI-12 [P2] Usage limits per plan (number of AI interactions per month);
+              cost monitoring dashboard for admin.
+FR-AI-13 [P2] AI interaction logging, content safety filters, and a
+              "report a wrong answer" button.
+FR-AI-14 [P2] Clear disclosure that answers are AI-generated and may
+              contain errors.
+
+--------------------------------------------------------------------------------
+11.24 REPORTS & ANALYTICS
+--------------------------------------------------------------------------------
+FR-RPT-01 [P1] Sales reports: revenue by period, product, product type,
+               coupon, payment method, state (for GST), new vs returning
+               buyers.
+FR-RPT-02 [P1] GST report: taxable value, CGST/SGST/IGST by period and state;
+               refunds/credit notes.
+FR-RPT-03 [P1] Learner reports: signups, activations, active users (DAU/
+               MAU), onboarding answers distribution (stage, discipline,
+               institution).
+FR-RPT-04 [P1] Course reports: enrolments, completion rate, average progress,
+               lesson-level drop-off, quiz performance, ratings.
+FR-RPT-05 [P1] Live session reports: registrations vs attendance, feedback
+               scores, no-shows.
+FR-RPT-06 [P1] Support reports: doubts/tickets volume, response and
+               resolution times, SLA compliance, satisfaction.
+FR-RPT-07 [P2] Membership reports: MRR, new, churned, renewal rate, plan mix,
+               failed payments.
+FR-RPT-08 [P2] Funnel reports: visitor -> signup -> first purchase ->
+               repeat purchase; conversion by traffic source (UTM).
+FR-RPT-09 [P2] Cohort retention analysis.
+FR-RPT-10 [P2] Instructor and mentor performance reports.
+FR-RPT-11 [P2] Institution reports (see 11.20).
+FR-RPT-12 [P1] All reports filterable by date range and exportable
+               (CSV/Excel/PDF).
+FR-RPT-13 [P2] Scheduled reports emailed to admins weekly/monthly.
+
+--------------------------------------------------------------------------------
+11.25 MOBILE EXPERIENCE
+--------------------------------------------------------------------------------
+FR-MOB-01 [P1] Fully responsive web app; all learner flows usable on a
+               360px-wide phone screen.
+FR-MOB-02 [P2] Progressive Web App: installable, app icon, push notifications,
+               offline shell.
+FR-MOB-03 [P3] Native Android app (priority) and iOS app with: learning,
+               offline downloads, live session join, doubts, notifications.
+               (Note: in-app purchase rules of app stores to be evaluated.)
+
+
+================================================================================
+12. BUSINESS RULES
+================================================================================
+BR-01  A learner gets access to a course only after successful payment,
+       manual enrolment by admin, institutional assignment, or an active
+       membership that includes it.
+BR-02  Access validity is defined per product (default TBD, e.g. 12 months
+       for individual courses, lifetime for bundles, membership period for
+       membership content).
+BR-03  Refund policy (proposed, TBD): full refund within 7 days of purchase
+       if less than 20% of the course is consumed and no certificate issued;
+       no refund on live workshops after the session starts; mentoring
+       cancellations with less than 24 hrs notice are non-refundable;
+       membership fees are non-refundable after 7 days.
+BR-04  A certificate is issued only when all completion criteria of the
+       course are met; certificates show the learner's verified name.
+BR-05  One account per person; account sharing is prohibited and may lead to
+       suspension. Concurrent session limit applies (FR-AUTH-10).
+BR-06  Coupons cannot be applied to already discounted bundles unless marked
+       stackable. Only one coupon per order.
+BR-07  Instructor revenue share (proposed, TBD): e.g. 50-70% of net revenue
+       (after GST, gateway fees, refunds) for instructor-owned courses;
+       lower share for platform-marketed sales. Payout monthly, with a
+       30-day hold to cover refunds; TDS deducted as per law.
+BR-08  Doubts must relate to course content; out-of-scope research help is
+       provided via mentoring or work review (paid / credits).
+BR-09  Live session recordings are available only to registered/eligible
+       learners and are not downloadable.
+BR-10  Prices are shown inclusive of GST unless decided otherwise (TBD with
+       CA); invoices show the tax breakup.
+BR-11  Institutional seats can be reassigned only if the original learner
+       has completed less than a set percentage (e.g. 10%) of assigned
+       content.
+BR-12  Reviews can be posted only by enrolled learners who meet the minimum
+       progress threshold.
+BR-13  Membership upgrades take effect immediately; downgrades take effect
+       at the next renewal.
+BR-14  Inactive unverified accounts are deleted after a set period (e.g. 90
+       days); verified inactive accounts are retained per the data retention
+       policy.
+
+
+================================================================================
+13. ACADEMIC INTEGRITY & ETHICS REQUIREMENTS
+================================================================================
+This is a core brand promise and a legal/reputational safeguard.
+
+ETH-01 [P1] Published Academic Integrity Policy: the platform teaches,
+            guides and reviews; it never writes theses, papers, synopses,
+            assignments or analyses on a scholar's behalf.
+ETH-02 [P1] Learners accept the Academic Integrity Policy at signup and when
+            booking mentoring / work review.
+ETH-03 [P1] Mentors, instructors and TAs sign a code of conduct prohibiting
+            ghost-writing, data fabrication and selling of research work.
+ETH-04 [P1] Work review outputs are comments and suggestions only; reviewers
+            may not return rewritten content.
+ETH-05 [P2] Mechanism to report misconduct (by learners or staff); admin
+            investigation workflow; penalties (removal, revocation of
+            certificates, termination of instructor).
+ETH-06 [P2] AI features are designed to explain and give feedback, with
+            guardrails that refuse requests such as "write my chapter";
+            AI usage guidance aligned with institutional policies.
+ETH-07 [P1] No guarantees of publication in specific journals; no
+            association with predatory journals; marketing claims reviewed
+            for accuracy.
+ETH-08 [P1] Content teaches proper citation, plagiarism avoidance and
+            Research & Publication Ethics.
+
+
+================================================================================
+14. NON-FUNCTIONAL REQUIREMENTS
+================================================================================
+Performance
+NFR-01  Pages load (Largest Contentful Paint) in < 2.5 s on a 4G mobile
+        connection for key pages (home, catalogue, course page, dashboard).
+NFR-02  API responses < 500 ms at the 95th percentile under normal load.
+NFR-03  Video start time < 3 s; adaptive bitrate for low-bandwidth users
+        (down to 240p/360p).
+
+Scalability
+NFR-04  Support 10,000 registered users and 500 concurrent users at launch;
+        architecture able to scale to 100,000+ users without redesign.
+NFR-05  Handle traffic spikes during launches/webinars (e.g. 10x normal)
+        via auto-scaling / CDN.
+
+Availability & Reliability
+NFR-06  99.5% uptime target (excluding planned maintenance, announced in
+        advance, scheduled at low-traffic hours).
+NFR-07  Automated daily database backups, retained for 30 days; point-in-time
+        recovery; backups stored in a separate location.
+NFR-08  Recovery Point Objective (RPO) <= 24 hrs; Recovery Time Objective
+        (RTO) <= 4 hrs.
+NFR-09  Payment and enrolment processing must be idempotent - no duplicate
+        charges or lost enrolments if a webhook repeats or fails.
+
+Usability & Accessibility
+NFR-10  Conform to WCAG 2.1 Level AA (keyboard navigation, screen-reader
+        labels, colour contrast, captions on videos).
+NFR-11  Simple, clean UI suitable for first-time online learners; key flows
+        (signup, purchase, start learning) completable in under 3 minutes.
+NFR-12  Consistent design system; light and dark mode [P2].
+
+Compatibility
+NFR-13  Supported browsers: latest 2 versions of Chrome, Edge, Firefox,
+        Safari; Android Chrome; iOS Safari.
+NFR-14  Responsive from 360px to large desktop screens.
+
+Localisation
+NFR-15  English at launch; architecture supports multiple languages (i18n)
+        and Indian number/date formats; Hindi in a later phase.
+NFR-16  Time zone aware scheduling (default IST).
+
+Maintainability
+NFR-17  Modular codebase with automated tests (unit + integration for
+        payments, enrolment, access control); CI/CD pipeline; staging
+        environment mirroring production.
+NFR-18  Centralised logging, error tracking and uptime monitoring with
+        alerts.
+NFR-19  Technical documentation: architecture, API, deployment, runbooks.
+
+SEO & Marketing
+NFR-20  Public pages server-side rendered (or pre-rendered) for SEO;
+        Core Web Vitals in the "good" range.
+
+
+================================================================================
+15. SECURITY REQUIREMENTS
+================================================================================
+SEC-01  HTTPS everywhere (TLS 1.2+); HSTS enabled.
+SEC-02  Passwords hashed with a strong adaptive algorithm (bcrypt/argon2);
+        never stored or logged in plain text.
+SEC-03  Role-based access checks enforced on the server for every request.
+SEC-04  Protection against OWASP Top 10 (SQL injection, XSS, CSRF, broken
+        access control, SSRF, etc.).
+SEC-05  No card data stored on our servers; all card handling by the
+        PCI-DSS compliant payment gateway.
+SEC-06  Payment webhooks verified using signatures.
+SEC-07  Secrets/API keys stored in a secrets manager or encrypted
+        environment variables, never in code.
+SEC-08  Personal data encrypted at rest (database and file storage) and in
+        transit.
+SEC-09  Uploaded files scanned for malware; file type and size limits
+        enforced.
+SEC-10  Rate limiting on login, OTP, signup, coupon and AI endpoints.
+SEC-11  Admin access with 2FA; optional IP allow-listing for admin panel.
+SEC-12  Audit logs for admin and financial actions, retained for at least
+        1 year (or as required by law).
+SEC-13  Regular dependency updates and vulnerability scanning; penetration
+        test before major launch [P2].
+SEC-14  Content protection measures as per FR-CRS-21 to FR-CRS-24.
+SEC-15  Security incident response plan, including breach notification
+        obligations under the DPDP Act.
+
+
+================================================================================
+16. DATA PRIVACY & LEGAL COMPLIANCE
+================================================================================
+LEG-01  Digital Personal Data Protection (DPDP) Act, 2023 (India):
+        - Clear privacy notice; purpose-specific consent; consent records.
+        - Rights: access, correction, erasure, grievance redressal,
+          nomination.
+        - Grievance Officer / contact published on site.
+        - Data retention and deletion policy.
+        - Parental consent mechanism if any user is under 18 (unlikely for
+          the target audience, but must be handled).
+LEG-02  Information Technology Act, 2000 and IT Rules (intermediary
+        obligations for user-generated content in community features,
+        grievance officer).
+LEG-03  GST: registration, GST-compliant invoices, correct tax rate and SAC
+        code for online education services, place-of-supply rules,
+        returns filing (with CA).
+LEG-04  TDS on payments to instructors / affiliates as applicable.
+LEG-05  Consumer Protection Act, 2019 and E-Commerce Rules, 2020: clear
+        pricing, refund policy, grievance redressal, seller details on
+        site, no misleading claims.
+LEG-06  Copyright: ownership/licensing of course content defined in
+        Instructor Agreement; DMCA-style takedown process for infringing
+        content; licensed music/images only.
+LEG-07  Cookie consent banner for non-essential cookies and tracking.
+LEG-08  If serving EU/UK learners: GDPR considerations [P3].
+LEG-09  Legal documents required before launch: Terms of Use, Privacy
+        Policy, Refund & Cancellation Policy, Academic Integrity Policy,
+        Community Guidelines, Instructor Agreement, Institutional Service
+        Agreement, Cookie Policy.
+LEG-10  Business entity registration (e.g. LLP / Pvt Ltd), bank account,
+        GSTIN, trademark search/registration for the brand name.
+
+
+================================================================================
+17. INTEGRATIONS
+================================================================================
+Area                    | Purpose                              | Example Providers (to evaluate)
+------------------------|--------------------------------------|---------------------------------
+Payment gateway         | Payments, subscriptions, refunds     | Razorpay, Cashfree, Stripe (intl)
+Video hosting/streaming | Secure video, adaptive streaming,    | Mux, Bunny Stream, VdoCipher (DRM),
+                        | DRM, analytics                       | Vimeo
+Video conferencing      | Live sessions, mentoring calls       | Zoom API, Google Meet (Calendar API)
+Email                   | Transactional & marketing emails     | Amazon SES, SendGrid, Postmark,
+                        |                                      | Brevo
+WhatsApp                | Notifications, support               | WhatsApp Business API via Gupshup,
+                        |                                      | Interakt, AiSensy, Twilio
+SMS / OTP               | OTP, critical alerts (DLT compliant) | MSG91, Twilio
+Calendar                | Add-to-calendar, mentor sync         | Google Calendar, Outlook
+Analytics               | Product and marketing analytics      | Google Analytics 4, PostHog,
+                        |                                      | Mixpanel
+Error monitoring        | Errors and performance               | Sentry
+Search                  | Fast catalogue search                | Database full-text, Meilisearch,
+                        |                                      | Algolia
+File storage / CDN      | Resources, uploads, images           | AWS S3 / Cloudflare R2 + CDN
+AI / LLM                | AI tutor and smart features          | Anthropic Claude API (or similar)
+Plagiarism check        | Assignment checks [P2]               | Third-party API (to evaluate)
+Accounting              | Invoice & payment export             | Zoho Books, Tally (export)
+Support desk            | Tickets and live chat (optional      | Freshdesk, Zoho Desk, or built-in
+                        | if not built in-house)               |
+Certificates            | LinkedIn add-to-profile              | LinkedIn certification URL
+Institution systems     | SSO, LMS [P3]                        | SAML/OAuth, LTI 1.3 (Moodle)
+
+
+================================================================================
+18. KEY DATA ENTITIES
+================================================================================
+(High-level; detailed data model to be produced during design.)
+
+- User (id, name, email, mobile, password hash, roles, status, consents,
+  created_at)
+- ScholarProfile (user_id, discipline, phd_stage, institution, mode,
+  research_topic, methodology, tools_known, goals, links)
+- Institution (name, type, address, GSTIN, admins, contract, branding)
+- InstitutionContract / SeatLicence (institution_id, products, seats,
+  validity, price)
+- Course (title, slug, type, description, outcomes, level, language,
+  price, validity, status, instructors, stage, category, tags)
+- Section, Lesson (type, content ref, duration, order, preview flag,
+  drip rule)
+- Bundle / LearningPath (items, price, order)
+- Product (generic sellable item: course, bundle, session, mentoring,
+  credit pack, membership)
+- MembershipPlan, Subscription (user, plan, status, period, gateway ref)
+- Enrolment (user, course, source: purchase/membership/institution/admin,
+  start, expiry, progress, completed_at)
+- LessonProgress (user, lesson, status, watch position, completed_at)
+- Quiz, Question, QuizAttempt, Assignment, Submission, Grade
+- Certificate (user, course/path, certificate_no, issued_at, status)
+- LiveSession (type, schedule, hosts, capacity, access rule, meeting
+  info, recording), SessionRegistration, Attendance
+- MentorProfile, AvailabilitySlot, Booking, SessionNote
+- Doubt / Question thread, Answer, Rating
+- WorkReviewRequest, ReviewFeedback
+- SupportTicket, TicketMessage
+- Cart, Order, OrderItem, Payment, Refund, Invoice, CreditNote
+- Coupon, CouponRedemption, Referral, Affiliate, Commission
+- InstructorPayout, RevenueShareRule
+- Review (rating, text, status)
+- CommunityPost, Comment, Group, Message, Report
+- Resource (type, file, access rule, stage)
+- Notification, NotificationTemplate, NotificationLog
+- AIInteraction (user, feature, prompt summary, tokens, feedback)
+- AuditLog, Consent, Setting
+
+
+================================================================================
+19. CONTENT REQUIREMENTS (Launch Curriculum)
+================================================================================
+Proposed initial catalogue (to be finalised by the Domain Lead):
+
+Stage 0-1: Getting Started
+  C-01  Starting Your PhD Right: Mindset, Planning & Supervisor Relationship
+  C-02  Finding a Researchable Topic & Writing Research Questions
+  C-03  Reference Management with Zotero / Mendeley
+
+Stage 2: Literature Review
+  C-04  Literature Search Strategies (Scopus, Web of Science, Google Scholar)
+  C-05  Writing a Literature Review & Identifying Research Gaps
+  C-06  Systematic Literature Review & Bibliometric Analysis (VOSviewer,
+        Biblioshiny)
+
+Stage 3-4: Research Design & Coursework
+  C-07  Research Methodology (aligned with UGC coursework)
+  C-08  Questionnaire Design, Scale Development & Pilot Testing
+  C-09  Sampling Techniques & Sample Size Determination
+  C-10  Research & Publication Ethics (RPE)
+  C-11  Writing a Synopsis / Research Proposal
+
+Stage 5: Data Analysis
+  C-12  SPSS for Researchers (Beginner to Intermediate)
+  C-13  Structural Equation Modelling with AMOS
+  C-14  PLS-SEM with SmartPLS
+  C-15  Qualitative Research & Thematic Analysis with NVivo
+  C-16  Data Analysis with R / Python for Social Science Researchers [P2]
+
+Stage 6: Writing & Publishing
+  C-17  Academic Writing: Structure, Clarity & Argument
+  C-18  How to Publish in Indexed Journals (Journal Selection, Avoiding
+        Predatory Journals, Responding to Reviewers)
+  C-19  Presenting at Conferences
+
+Stage 7: Thesis & Viva
+  C-20  Structuring & Writing Your Thesis
+  C-21  Plagiarism, Similarity Reports & Proper Citation
+  C-22  Viva Voce Preparation
+
+Proposed launch bundles:
+  B-01  PhD Starter Kit (C-01, C-02, C-03, C-04)
+  B-02  Literature Review Mastery (C-04, C-05, C-06 + 2 clinics)
+  B-03  Coursework Ready (C-07, C-09, C-10, C-11)
+  B-04  Quantitative Analysis Pro (C-08, C-12, C-13, C-14 + data clinics)
+  B-05  Publish Your Research (C-17, C-18 + 1 work review)
+  B-06  Complete PhD Journey (all courses + membership benefits)
+
+Content production standards:
+  - Video lessons 5-15 minutes each; HD; clear audio; captions.
+  - Each course: outcomes, downloadable resources, quizzes, at least one
+    practical assignment.
+  - Content reviewed annually for accuracy and regulatory changes.
+
+
+================================================================================
+20. REVENUE MODEL & PRICING STRUCTURE
+================================================================================
+(All prices TBD - to be validated through market testing.)
+
+Stream                   | Description
+-------------------------|-----------------------------------------------------
+Individual courses       | One-time purchase per course
+Bundles / learning paths | Discounted multi-course packages
+Live workshops & clinics | Paid tickets or session packs
+Memberships              | Monthly / annual all-access plans (tiered:
+                         | e.g. Basic, Pro, Premium)
+Mentoring                | Paid one-on-one sessions and packages
+Work review              | Paid expert feedback on documents (credits)
+Institutional licences   | Seat-based annual contracts; FDPs; private cohorts
+Certification programmes | Higher-priced, assessed programmes [P2]
+Affiliate / partnerships | Tool vendors, publishers (ethical, disclosed) [P3]
+
+Indicative membership tiers (illustrative):
+  Basic   : all recorded courses + community + monthly group Q&A
+  Pro     : Basic + all live clinics + priority doubt support + AI tutor
+  Premium : Pro + monthly one-on-one mentoring + work review credits
+
+
+================================================================================
+21. RELEASE PLAN / PHASING
+================================================================================
+Phase 0 - Validation (Weeks 0-6, before building)
+  - Run 1-2 paid live cohorts using Zoom + payment links + Google Forms.
+  - Interview 20+ scholars; validate pricing and top needs.
+  - Record launch content; prepare legal documents; register business.
+
+Phase 1 - MVP (approx. Months 1-4)  -> all [P1] requirements, notably:
+  - Marketing site, SEO basics, legal pages
+  - Registration/login, onboarding, profile, learner dashboard
+  - PhD roadmap (basic)
+  - Courses (self-paced + cohort), bundles, learning paths
+  - Video player with secure streaming, quizzes, assignments
+  - Live sessions with Zoom/Meet integration, reminders, recordings
+  - Doubt-solving, mentoring bookings, support tickets, help centre
+  - Certificates with verification
+  - Cart, checkout, Razorpay, GST invoices, coupons, refunds
+  - Basic memberships
+  - Email + WhatsApp + in-app notifications
+  - Admin portal (core), instructor tools (for founder/in-house instructors)
+  - Core reports
+
+Phase 2 - Growth (approx. Months 5-10)  -> [P2] requirements, notably:
+  - Community, accountability groups, writing challenges
+  - External instructor onboarding, revenue share, payouts
+  - Institutional portal, FDP module
+  - Work review service
+  - Referrals, affiliates, abandoned cart, campaigns
+  - AI tutor, summaries, recommendations
+  - PWA, advanced analytics, blog, research tools
+
+Phase 3 - Scale (Month 11+)  -> [P3] requirements, notably:
+  - Advanced AI research assistant suite
+  - Native mobile apps
+  - Regional languages, international payments at scale
+  - SSO/LMS integrations, white-label for institutions
+  - Scholarships, collaboration board, digital credentials
+
+
+================================================================================
+22. SUGGESTED TECHNOLOGY STACK (Recommendation - Tech Lead to decide)
+================================================================================
+Option A - Custom build (recommended for long-term differentiation)
+  Frontend   : Next.js (React, TypeScript), Tailwind CSS
+  Backend    : Node.js (NestJS) or Python (Django / FastAPI)
+  Database   : PostgreSQL; Redis (cache, queues, sessions)
+  Search     : PostgreSQL full-text initially; Meilisearch later
+  Storage    : AWS S3 / Cloudflare R2 + CDN
+  Video      : Mux / Bunny Stream / VdoCipher
+  Hosting    : AWS / GCP / Vercel + managed DB
+  Jobs       : Background job queue (BullMQ / Celery) for emails, webhooks,
+               certificates, reports
+  Auth       : Auth library with OAuth + OTP support
+  Monitoring : Sentry, uptime monitor, structured logs
+
+Option B - Faster launch using an existing LMS / course platform
+  Use a hosted course platform for Phase 0-1 to validate quickly, then
+  migrate to a custom build once demand is proven. Trade-offs: faster and
+  cheaper start, but less control over the roadmap, community, AI features
+  and branding; possible migration effort later.
+
+Recommendation: validate with Option B or a minimal custom MVP; invest in
+the full custom platform (Option A) once paying demand is confirmed.
+
+
+================================================================================
+23. RISKS & MITIGATIONS
+================================================================================
+ID   | Risk                                    | Impact | Mitigation
+-----|-----------------------------------------|--------|---------------------------------
+R-01 | Low willingness to pay (free YouTube)   | High   | Emphasise live support, community,
+     |                                         |        | structure; affordable entry price;
+     |                                         | free starter content
+R-02 | Founder's time becomes the bottleneck   | High   | Cohorts over 1:1; TAs; AI doubt
+     |                                         |        | triage; recruit instructors
+R-03 | Association with unethical "PhD help"   | High   | Strong integrity policy (Sec. 13),
+     | market                                  |        | transparent positioning
+R-04 | Content piracy / account sharing        | Medium | Secure streaming, watermarking,
+     |                                         |        | session limits
+R-05 | Seasonality (admission/coursework       | Medium | Memberships, institutional
+     | cycles)                                 |        | contracts, evergreen courses
+R-06 | Long sales cycles with institutions     | Medium | Start B2C; pilot with 1-2
+     |                                         |        | friendly institutions
+R-07 | Scope creep delays launch               | High   | Strict MVP = [P1] only; phase plan
+R-08 | AI giving wrong or unethical answers    | Medium | Grounding in course content,
+     |                                         |        | guardrails, human escalation,
+     |                                         |        | disclaimers
+R-09 | Regulatory/tax non-compliance           | Medium | Engage a CA and legal advisor
+     |                                         |        | before launch
+R-10 | Low completion rates                    | Medium | Short lessons, cohorts, nudges,
+     |                                         |        | gamification, accountability groups
+R-11 | Competitors copy the model              | Low-Med| Brand trust, community,
+     |                                         |        | institutional relationships,
+     |                                         |        | proprietary content
+
+
+================================================================================
+24. OPEN QUESTIONS / DECISIONS PENDING
+================================================================================
+Q-01  Final brand name, domain and trademark availability.
+Q-02  Disciplines at launch: Management/Commerce only, or broader social
+      sciences?
+Q-03  Price points for courses, bundles and membership tiers.
+Q-04  Access validity per product type.
+Q-05  Final refund policy.
+Q-06  GST-inclusive vs exclusive price display; applicable SAC code and rate
+      (confirm with CA).
+Q-07  Build custom MVP vs launch on an existing platform first.
+Q-08  Video provider (DRM needed at launch or not?).
+Q-09  Zoom vs Google Meet for live sessions.
+Q-10  Instructor revenue share percentages and payout terms.
+Q-11  Doubt SLA and quotas per plan.
+Q-12  Should learners be able to use the platform in Hindi at launch?
+Q-13  Will institutional sales start in Phase 1 (manually) or wait for the
+      Phase 2 portal?
+Q-14  Business entity type and registration timeline.
+Q-15  Budget and timeline for MVP development.
+
+
+================================================================================
+25. GLOSSARY
+================================================================================
+BRD      : Business Requirements Document
+MVP      : Minimum Viable Product - smallest version that delivers value
+Cohort   : A group of learners progressing through a course together on a
+           fixed schedule
+Bundle   : A package of multiple products sold together at a discount
+Learning : An ordered sequence of courses leading to a defined outcome
+Path
+Drip     : Releasing content gradually over time
+SLA      : Service Level Agreement - committed response/resolution time
+TA       : Teaching Assistant
+FDP      : Faculty Development Programme
+RPE      : Research & Publication Ethics (UGC-prescribed coursework)
+UGC      : University Grants Commission (India)
+UGC-CARE : UGC Consortium for Academic and Research Ethics (journal list)
+SEM      : Structural Equation Modelling
+PLS-SEM  : Partial Least Squares SEM
+DPDP Act : Digital Personal Data Protection Act, 2023 (India)
+GST      : Goods and Services Tax; SAC = Services Accounting Code
+TDS      : Tax Deducted at Source
+MRR      : Monthly Recurring Revenue
+NPS      : Net Promoter Score
+LTV/CAC  : Customer Lifetime Value / Customer Acquisition Cost
+RBAC     : Role-Based Access Control
+SSO      : Single Sign-On
+LTI      : Learning Tools Interoperability (LMS integration standard)
+PWA      : Progressive Web App
+DRM      : Digital Rights Management
+WCAG     : Web Content Accessibility Guidelines
+RPO/RTO  : Recovery Point Objective / Recovery Time Objective
+
+
+================================================================================
+26. APPROVAL & SIGN-OFF
+================================================================================
+Name                         | Role                        | Signature | Date
+-----------------------------|-----------------------------|-----------|------
+                             | Founder - Domain Lead       |           |
+                             | Founder - Technology Lead   |           |
+
+================================================================================
+                               END OF DOCUMENT
+================================================================================

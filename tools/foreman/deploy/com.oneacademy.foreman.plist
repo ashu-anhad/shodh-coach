@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- macOS: keeps Foreman running and the Mac awake while it works.
+     1. Replace /Users/YOU and the uv path (run `which uv`).
+     2. cp to ~/Library/LaunchAgents/ and run: launchctl load ~/Library/LaunchAgents/com.oneacademy.foreman.plist
+     3. Stop with: launchctl unload ~/Library/LaunchAgents/com.oneacademy.foreman.plist
+     The Mac must stay plugged in with the lid open (or an external display); sleep still stops it. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>com.oneacademy.foreman</string>
+  <key>WorkingDirectory</key>
+  <string>/Users/YOU/Desktop/one-academy/tools/foreman</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>/usr/bin/caffeinate</string>
+    <string>-is</string>
+    <string>/opt/homebrew/bin/uv</string>
+    <string>run</string>
+    <string>foreman.py</string>
+    <string>run</string>
+  </array>
+  <key>EnvironmentVariables</key>
+  <dict>
+    <key>PATH</key>
+    <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
+  <key>KeepAlive</key>
+  <dict>
+    <key>SuccessfulExit</key>
+    <false/>
+  </dict>
+  <key>RunAtLoad</key>
+  <true/>
+  <key>StandardOutPath</key>
+  <string>/Users/YOU/Desktop/one-academy/tools/foreman/runs/launchd.out.log</string>
+  <key>StandardErrorPath</key>
+  <string>/Users/YOU/Desktop/one-academy/tools/foreman/runs/launchd.err.log</string>
+</dict>
+</plist>

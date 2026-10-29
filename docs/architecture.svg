@@ -1,0 +1,154 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" width="1200" height="700" role="img" aria-label="Architecture: browsers load a pre-built React app from S3 and CloudFront, and the app calls a FastAPI service on AWS. The API stores data in PostgreSQL and Redis and queues jobs in Redis for Celery workers. Video, payments and sign-in go straight from the browser to Mux, Razorpay and Google. Providers report back to the API through signed webhooks.">
+      <style>
+text{font-family:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+.band{fill:#eceff3}.frame{fill:none;stroke:#c9d0da;stroke-dasharray:2 4}
+.box{fill:#fff;stroke:#c9d0da;stroke-width:1.2}.box.core{stroke:#0f6b5a;stroke-width:1.6}
+.box.p2{stroke:#9a5b00;stroke-dasharray:5 4}
+.t{font-size:12.5px;font-weight:600;fill:#17202b}.s{font-size:11px;fill:#4a5666}
+.lbl{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;fill:#4a5666}
+.al{font-size:11px;font-weight:500;fill:#17202b;paint-order:stroke;stroke:#fff;stroke-width:5px;stroke-linejoin:round}
+.al.on-band{stroke:#eceff3}.al.acc{fill:#0f6b5a}.al.p2t{fill:#9a5b00}
+.ln{fill:none;stroke:#4a5666;stroke-width:1.4}.ln.acc{stroke:#0f6b5a;stroke-width:2}
+.ln.dash{stroke:#9a5b00;stroke-dasharray:5 4}
+.mk{fill:#4a5666}.mk-acc{fill:#0f6b5a}.mk-p2{fill:#9a5b00}
+</style>
+<rect width="1200" height="700" fill="#f6f7f9"/>
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk"/></marker>
+        <marker id="ah-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-acc"/></marker>
+        <marker id="ah-p2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-p2"/></marker>
+      </defs>
+
+      <!-- Clients -->
+      <rect class="band" x="20" y="16" width="850" height="88" rx="8"/>
+      <text class="lbl" x="36" y="38">Clients</text>
+      <rect class="box" x="200" y="32" width="460" height="56" rx="6"/>
+      <text class="t" x="430" y="56" text-anchor="middle">Browser / installable PWA</text>
+      <text class="s" x="430" y="74" text-anchor="middle">scholars · instructors · TAs · admins · institutions · 360px to desktop</text>
+
+      <!-- Frontend & edge -->
+      <rect class="band" x="20" y="124" width="850" height="104" rx="8"/>
+      <text class="lbl" x="36" y="144">Frontend &amp; edge</text>
+      <rect class="box core" x="60" y="152" width="360" height="60" rx="6"/>
+      <text class="t" x="240" y="176" text-anchor="middle">React app (Vite) · S3 + CloudFront</text>
+      <text class="s" x="240" y="194" text-anchor="middle">pre-rendered public pages · all portals · Tailwind</text>
+      <rect class="box" x="480" y="152" width="220" height="60" rx="6"/>
+      <text class="t" x="590" y="176" text-anchor="middle">CloudFront CDN (files)</text>
+      <text class="s" x="590" y="194" text-anchor="middle">S3 origin · signed file URLs</text>
+
+      <!-- Application -->
+      <rect class="band" x="20" y="304" width="850" height="122" rx="8"/>
+      <text class="lbl" x="36" y="324">Application · AWS Mumbai</text>
+      <rect class="box core" x="60" y="332" width="400" height="80" rx="6"/>
+      <text class="t" x="260" y="355" text-anchor="middle">FastAPI · modular monolith</text>
+      <text class="s" x="260" y="373" text-anchor="middle">Uvicorn on ECS Fargate · RBAC check on every route</text>
+      <text class="s" x="260" y="389" text-anchor="middle">identity · catalogue · learning · live · support</text>
+      <text class="s" x="260" y="404" text-anchor="middle">commerce · notifications · admin · reports</text>
+      <rect class="box core" x="520" y="332" width="280" height="80" rx="6"/>
+      <text class="t" x="660" y="355" text-anchor="middle">Celery workers + beat</text>
+      <text class="s" x="660" y="373" text-anchor="middle">ECS Fargate · beat runs schedules</text>
+      <text class="s" x="660" y="389" text-anchor="middle">emails · reminders · webhooks</text>
+      <text class="s" x="660" y="404" text-anchor="middle">certificates · invoices · reports</text>
+
+      <!-- Data -->
+      <rect class="band" x="20" y="444" width="850" height="116" rx="8"/>
+      <text class="lbl" x="36" y="462">Data</text>
+      <rect class="box" x="60" y="470" width="190" height="70" rx="6"/>
+      <text class="t" x="155" y="494" text-anchor="middle">PostgreSQL · RDS</text>
+      <text class="s" x="155" y="511" text-anchor="middle">point-in-time recovery</text>
+      <text class="s" x="155" y="527" text-anchor="middle">full-text + pg_trgm search</text>
+      <rect class="box" x="280" y="470" width="180" height="70" rx="6"/>
+      <text class="t" x="370" y="494" text-anchor="middle">Redis · ElastiCache</text>
+      <text class="s" x="370" y="511" text-anchor="middle">sessions · rate limits</text>
+      <text class="s" x="370" y="527" text-anchor="middle">cache · Celery broker</text>
+      <rect class="box" x="490" y="470" width="170" height="70" rx="6"/>
+      <text class="t" x="575" y="494" text-anchor="middle">S3 · private bucket</text>
+      <text class="s" x="575" y="511" text-anchor="middle">uploads · resources</text>
+      <text class="s" x="575" y="527" text-anchor="middle">certificates · invoices</text>
+      <rect class="box p2" x="690" y="470" width="150" height="70" rx="6"/>
+      <text class="t" x="765" y="494" text-anchor="middle">Meilisearch (P2)</text>
+      <text class="s" x="765" y="511" text-anchor="middle">typo-tolerant</text>
+      <text class="s" x="765" y="527" text-anchor="middle">catalogue search</text>
+
+      <!-- Observability -->
+      <rect class="band" x="20" y="580" width="850" height="100" rx="8"/>
+      <text class="lbl" x="36" y="598">Observability &amp; delivery</text>
+      <rect class="box" x="60" y="608" width="146" height="56" rx="6"/>
+      <text class="t" x="133" y="632" text-anchor="middle">Sentry</text>
+      <text class="s" x="133" y="650" text-anchor="middle">errors · performance</text>
+      <rect class="box" x="220" y="608" width="146" height="56" rx="6"/>
+      <text class="t" x="293" y="632" text-anchor="middle">Structured logs</text>
+      <text class="s" x="293" y="650" text-anchor="middle">structlog to CloudWatch</text>
+      <rect class="box" x="380" y="608" width="146" height="56" rx="6"/>
+      <text class="t" x="453" y="632" text-anchor="middle">Uptime monitor</text>
+      <text class="s" x="453" y="650" text-anchor="middle">alerts on 99.5% target</text>
+      <rect class="box" x="540" y="608" width="146" height="56" rx="6"/>
+      <text class="t" x="613" y="632" text-anchor="middle">Secrets Manager</text>
+      <text class="s" x="613" y="650" text-anchor="middle">API keys · DB creds</text>
+      <rect class="box" x="700" y="608" width="146" height="56" rx="6"/>
+      <text class="t" x="773" y="632" text-anchor="middle">GitHub Actions</text>
+      <text class="s" x="773" y="650" text-anchor="middle">CI · staging, then prod</text>
+
+      <!-- Third-party services -->
+      <rect class="frame" x="890" y="124" width="290" height="520" rx="8"/>
+      <text class="lbl" x="906" y="146">Third-party services</text>
+      <rect class="box" x="904" y="158" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="177">Razorpay</text>
+      <text class="s" x="918" y="193">UPI · cards · subscriptions · refunds</text>
+      <rect class="box" x="904" y="210" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="229">Mux</text>
+      <text class="s" x="918" y="245">upload · transcode · HLS · signed playback</text>
+      <rect class="box" x="904" y="262" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="281">Zoom / Google Meet</text>
+      <text class="s" x="918" y="297">meetings · attendance · recordings</text>
+      <rect class="box" x="904" y="314" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="333">Google OAuth</text>
+      <text class="s" x="918" y="349">sign up and log in with Google</text>
+      <rect class="box" x="904" y="366" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="385">MSG91</text>
+      <text class="s" x="918" y="401">SMS OTP · DLT-registered templates</text>
+      <rect class="box" x="904" y="418" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="437">Amazon SES</text>
+      <text class="s" x="918" y="453">transactional and marketing email</text>
+      <rect class="box" x="904" y="470" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="489">WhatsApp Business API</text>
+      <text class="s" x="918" y="505">via Gupshup · template reminders</text>
+      <rect class="box p2" x="904" y="522" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="541">Claude API (P2)</text>
+      <text class="s" x="918" y="557">AI tutor grounded in course content</text>
+      <rect class="box" x="904" y="574" width="262" height="44" rx="6"/>
+      <text class="t" x="918" y="593">GA4 · PostHog</text>
+      <text class="s" x="918" y="609">analytics, loaded after cookie consent</text>
+
+      <!-- Arrows: clients to edge -->
+      <line class="ln" x1="300" y1="88" x2="300" y2="152" marker-end="url(#ah)"/>
+      <text class="al" x="308" y="116">HTML + JS bundle</text>
+      <line class="ln" x1="590" y1="88" x2="590" y2="152" marker-end="url(#ah)"/>
+      <text class="al" x="598" y="116">images · downloads</text>
+      <polyline class="ln" points="660,60 1035,60 1035,124" marker-end="url(#ah)"/>
+      <text class="al" x="848" y="52" text-anchor="middle">video stream · checkout · Google sign-in (direct)</text>
+
+      <!-- Edge to API, API to providers -->
+      <line class="ln" x1="240" y1="212" x2="240" y2="332" marker-end="url(#ah)"/>
+      <text class="al" x="248" y="270">REST · JSON</text>
+      <text class="al" x="248" y="284">(TanStack Query)</text>
+      <polyline class="ln" points="400,332 400,256 890,256" marker-end="url(#ah)"/>
+      <text class="al" x="645" y="250" text-anchor="middle">create order · send OTP · sign playback token · create meeting</text>
+      <polyline class="ln acc" points="890,282 440,282 440,332" marker-end="url(#ah-acc)"/>
+      <text class="al acc" x="665" y="297" text-anchor="middle">signed webhooks: payment captured · video ready · attendance</text>
+      <line class="ln" x1="800" y1="372" x2="890" y2="372" marker-end="url(#ah)"/>
+      <text class="al on-band" x="845" y="365" text-anchor="middle">notify</text>
+
+      <!-- Application to data -->
+      <line class="ln" x1="150" y1="412" x2="150" y2="470" marker-end="url(#ah)"/>
+      <text class="al" x="158" y="438">SQL · SQLAlchemy</text>
+      <line class="ln" x1="370" y1="412" x2="370" y2="470" marker-end="url(#ah)"/>
+      <text class="al" x="378" y="438">cache · sessions · jobs</text>
+      <polyline class="ln" points="540,412 540,454 450,454 450,470" marker-end="url(#ah)"/>
+      <text class="al" x="548" y="438">pull jobs</text>
+      <line class="ln" x1="620" y1="412" x2="620" y2="470" marker-end="url(#ah)"/>
+      <text class="al" x="628" y="438">PDFs</text>
+      <line class="ln dash" x1="760" y1="412" x2="760" y2="470" marker-end="url(#ah-p2)"/>
+      <text class="al p2t" x="768" y="438">index (P2)</text>
+    </svg>
