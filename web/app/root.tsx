@@ -1,16 +1,19 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
-import {
-  isRouteErrorResponse,
-  Links,
-  Meta,
-  Outlet,
-  Scripts,
-  ScrollRestoration,
-} from "react-router";
+import "~/lib/i18n";
+
+import { QueryClientProvider } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { Links, Meta, Outlet, Scripts, ScrollRestoration, useNavigate } from "react-router";
 
 import type { Route } from "./+types/root";
 import "./app.css";
+import { RouteErrorPage } from "~/components/layout/ErrorPages";
+import { SkipLink } from "~/components/layout/SkipLink";
+import { Toaster } from "~/components/ui/Toast";
+import { isProtectedPath, loginUrl } from "~/lib/auth";
+import { queryClient, setUnauthorizedHandler } from "~/lib/query";
+import { initSentry } from "~/lib/sentry";
+
+initSentry();
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
@@ -22,7 +25,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body>
+        <SkipLink />
         {children}
+        <Toaster />
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -31,8 +36,15 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  // Module 01 moves this into app/lib/query.ts with the shared defaults.
-  const [queryClient] = useState(() => new QueryClient());
+  const navigate = useNavigate();
+  // A 401 from any query on a protected route sends the user to login with a `next` back here.
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      const { pathname, search } = window.location;
+      if (isProtectedPath(pathname)) navigate(loginUrl(pathname + search));
+    });
+  }, [navigate]);
+
   return (
     <QueryClientProvider client={queryClient}>
       <Outlet />
@@ -41,30 +53,7 @@ export default function App() {
 }
 
 export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
-  let message = "Something went wrong";
-  let details = "An unexpected error occurred.";
-  let stack: string | undefined;
-
-  if (isRouteErrorResponse(error)) {
-    message = error.status === 404 ? "Page not found" : "Error";
-    details =
-      error.status === 404 ? "The page you asked for doesn't exist." : error.statusText || details;
-  } else if (import.meta.env.DEV && error instanceof Error) {
-    details = error.message;
-    stack = error.stack;
-  }
-
-  return (
-    <main className="container mx-auto p-4 pt-16">
-      <h1 className="text-2xl font-semibold">{message}</h1>
-      <p>{details}</p>
-      {stack && (
-        <pre className="w-full overflow-x-auto p-4">
-          <code>{stack}</code>
-        </pre>
-      )}
-    </main>
-  );
+  return <RouteErrorPage error={error} />;
 }
 
 export function HydrateFallback() {

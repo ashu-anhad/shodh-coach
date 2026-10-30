@@ -9,7 +9,6 @@ export function initSentry() {
   Sentry.init({
     dsn,
     environment: (import.meta.env.VITE_ENV as string | undefined) ?? import.meta.env.MODE,
-    sendDefaultPii: false,
   });
   started = true;
 }

@@ -13,9 +13,25 @@ export const APP_NAV = [
 
 export const BOTTOM_NAV_COUNT = 4;
 
+/** Admin nav i18n keys — literal union so the typed `t()` accepts them (all exist in admin.json). */
+export type AdminNavKey =
+  | "nav.dashboard"
+  | "nav.users"
+  | "nav.courses"
+  | "nav.bundles"
+  | "nav.sessions"
+  | "nav.orders"
+  | "nav.coupons"
+  | "nav.leads"
+  | "nav.testimonials"
+  | "nav.stages"
+  | "nav.settings"
+  | "nav.auditLog"
+  | "nav.accountRequests";
+
 export interface AdminNavItem {
   to: string;
-  key: `nav.${string}`;
+  key: AdminNavKey;
   /** Shown if the user has any of these; empty = any staff member (module 11 permission table). */
   permissions: string[];
 }
