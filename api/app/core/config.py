@@ -40,6 +40,19 @@ class Settings(BaseSettings):
     SCAN_UPLOADS: bool = True
     MAINTENANCE_MODE: bool = False
 
+    # Sessions and accounts (module 02)
+    MAX_CONCURRENT_SESSIONS: int = 2
+    SESSION_TTL_DAYS: int = 30
+    # Version stamped on consent rows; bump when a policy's text changes.
+    POLICY_VERSION: str = "2026-10-30"
+    # First super admin, created by `make seed` (password printed once).
+    SEED_ADMIN_EMAIL: str = ""
+    SEED_ADMIN_NAME: str = "Super Admin"
+
+    # Local mail: until module 10 (notifications), local mail goes to Mailpit over SMTP.
+    SMTP_HOST: str = "localhost"
+    SMTP_PORT: int = 1025
+
     @model_validator(mode="after")
     def _require_real_secret(self) -> "Settings":
         if self.ENV in ("staging", "production") and self.SECRET_KEY in ("", "change-me"):

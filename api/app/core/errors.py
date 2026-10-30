@@ -14,11 +14,14 @@ log = structlog.get_logger()
 class AppError(Exception):
     """Raise from services or routers; rendered as `{"error": {"code", "message"}}`."""
 
-    def __init__(self, code: str, message: str, status: int = 400) -> None:
+    def __init__(
+        self, code: str, message: str, status: int = 400, headers: dict[str, str] | None = None
+    ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.status = status
+        self.headers = headers
 
 
 class ErrorBody(BaseModel):
@@ -32,12 +35,18 @@ class ErrorResponse(BaseModel):
 
 
 def error_response(
-    status: int, code: str, message: str, details: list[dict[str, Any]] | None = None
+    status: int,
+    code: str,
+    message: str,
+    details: list[dict[str, Any]] | None = None,
+    headers: dict[str, str] | None = None,
 ) -> JSONResponse:
     body: dict[str, Any] = {"code": code, "message": message}
     if details is not None:
         body["details"] = details
-    return JSONResponse(status_code=status, content={"error": jsonable_encoder(body)})
+    return JSONResponse(
+        status_code=status, content={"error": jsonable_encoder(body)}, headers=headers
+    )
 
 
 HTTP_STATUS_CODES = {
@@ -54,7 +63,7 @@ HTTP_STATUS_CODES = {
 
 async def app_error_handler(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, AppError)
-    return error_response(exc.status, exc.code, exc.message)
+    return error_response(exc.status, exc.code, exc.message, headers=exc.headers)
 
 
 async def validation_error_handler(_: Request, exc: Exception) -> JSONResponse:
