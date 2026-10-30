@@ -74,7 +74,6 @@ No new guides: P3 work extends Phase 2 modules. See [`phase-3-scale/README.md`](
 |---|---|
 | [`/CLAUDE.md`](../../CLAUDE.md) | stack, commands and rules loaded by every Claude Code session |
 | [`../software-requirements.md`](../software-requirements.md) | software, accounts and setup for local development |
-| [`../agent/foreman-sop.md`](../agent/foreman-sop.md) | how Foreman builds these modules unattended: gates, approvals, limits |
 | [`../timeline.md`](../timeline.md) | the 4-week MVP schedule and post-launch roadmap |
 | [`../decisions.md`](../decisions.md) | dated log of decisions that change the plan |
 | [`../qa/payment-matrix.md`](../qa/payment-matrix.md) | payment test cases to run and sign off in week 3 |

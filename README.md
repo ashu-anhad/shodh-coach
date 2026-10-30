@@ -35,7 +35,6 @@ one-academy/
 ├── api/            FastAPI app, Celery worker, Alembic migrations, tests
 ├── web/            React app (public site, learner app, admin)
 ├── infra/          docker-compose (local, staging), Terraform (production)
-├── tools/foreman/  autonomous build agent (Claude Agent SDK)
 ├── docs/
 │   ├── brd.txt                 business requirements
 │   ├── software-requirements.md  local dev setup
@@ -48,7 +47,6 @@ one-academy/
 │   │   ├── phase-1b-complete-p1/   14–20  rest of P1 (months 2–3)
 │   │   ├── phase-2-growth/         21–27  growth (months 4–10)
 │   │   └── phase-3-scale/          P3 index (month 11+)
-│   ├── agent/                  Foreman SOP
 │   ├── qa/                     payment test matrix
 │   └── runbooks/               deploy, rollback, restore, secrets, reconciliation
 ├── README.md
@@ -84,8 +82,6 @@ Other commands: `make test`, `make lint`, `make migration name=...`, `make api-c
 |---|---|
 | [`docs/brd.txt`](docs/brd.txt) | business requirements document (source of all requirement IDs) |
 | [`docs/software-requirements.md`](docs/software-requirements.md) | software, accounts and setup needed for local development |
-| [`docs/agent/foreman-sop.md`](docs/agent/foreman-sop.md) | SOP for Foreman, the autonomous agent that builds the modules phase by phase |
-| [`tools/foreman/README.md`](tools/foreman/README.md) | Foreman setup, commands and safety summary |
 | [`docs/timeline.md`](docs/timeline.md) | 4-week MVP schedule, what's manual at launch, post-launch roadmap, prerequisites, open decisions |
 | [`docs/modules/README.md`](docs/modules/README.md) | index of 28 module guides grouped by phase, plus shared conventions |
 | [`docs/modules/phase-1a-mvp/`](docs/modules/phase-1a-mvp/README.md) | Phase 1a, MVP launch (weeks 1–4): modules 00–13 |

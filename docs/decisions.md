@@ -4,6 +4,7 @@ Record every decision that changes the plan: date, decision, reason, and who dec
 
 | Date | Decision | Reason | Status |
 |---|---|---|---|
+| 2026-10-30 | Foreman retired: `tools/` and `docs/agent/` removed. Modules are built in interactive Claude Code sessions instead | Founder prefers not to build with an unattended agent | Agreed (supersedes the two Foreman rows below) |
 | 2026-10-30 | Foreman (Claude Agent SDK) builds modules unattended per `docs/agent/foreman-sop.md`: Builder → gates → read-only Reviewer → merge to `develop`; founder approves each phase via Telegram | Progress continues while the founder is away, with guardrails, budgets and approval gates | Agreed |
 | 2026-10-30 | Foreman authenticates with the founder's Claude Pro/Max subscription (`auth: subscription`), never an API key; pauses on plan usage limits | No separate per-token bill | Agreed |
 | 2026-10-30 | Razorpay integrated last: checkout built against a `PaymentProvider` interface with a mock provider in weeks 1–2; Razorpay test mode at the start of week 3; live keys in week 4 after KYC | KYC has the longest lead time; keeps payment code tested before production week | Agreed |

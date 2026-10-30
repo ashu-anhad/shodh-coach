@@ -43,5 +43,5 @@ Local URLs: web http://localhost:5173, API http://localhost:8000/api, API docs h
 - Scope is the 4-week MVP in `docs/timeline.md`. Features marked deferred in a module guide are out of scope unless the user says otherwise; flag scope creep.
 - Build modules in the order in `docs/modules/README.md`; tick the module's "Done when" list before moving on.
 - Payments, enrolment, access control and auth need integration tests in the same PR.
-- Work on feature branches; commit or push only when asked. Exception: a session started by Foreman (`tools/foreman/`, procedure in `docs/agent/foreman-sop.md`) is authorized to commit on its own `module/*` branch, never to push, merge or switch branches.
+- Work on feature branches; commit or push only when asked.
 - Record decisions that change the plan in `docs/decisions.md` (date, decision, reason).
