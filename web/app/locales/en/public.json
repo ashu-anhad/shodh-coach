@@ -1,0 +1,21 @@
+{
+  "home": {
+    "title": "One Academy",
+    "heading": "Finish your PhD with clarity",
+    "intro": "Courses, live sessions and a step-by-step roadmap for PhD scholars in India.",
+    "browseCourses": "Browse courses",
+    "seeRoadmap": "See the PhD roadmap"
+  },
+  "roadmap": { "title": "PhD roadmap" },
+  "courses": { "title": "Courses" },
+  "course": { "title": "Course" },
+  "bundle": { "title": "Bundle" },
+  "pricing": { "title": "Pricing" },
+  "live": { "title": "Live sessions" },
+  "liveSession": { "title": "Live session" },
+  "about": { "title": "About us" },
+  "contact": { "title": "Contact us" },
+  "legal": { "title": "Legal" },
+  "verify": { "title": "Verify a certificate" },
+  "cart": { "title": "Your cart" }
+}

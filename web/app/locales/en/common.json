@@ -1,0 +1,55 @@
+{
+  "siteName": "One Academy",
+  "tagline": "Learning and support for PhD scholars in India.",
+  "skipToContent": "Skip to main content",
+  "loading": "Loading",
+  "close": "Close",
+  "menu": "Menu",
+  "openMenu": "Open menu",
+  "comingSoon": "This page is being built.",
+  "nav": {
+    "roadmap": "Roadmap",
+    "courses": "Courses",
+    "live": "Live",
+    "pricing": "Pricing",
+    "about": "About",
+    "contact": "Contact",
+    "main": "Main"
+  },
+  "auth": {
+    "login": "Log in",
+    "signup": "Sign up",
+    "logout": "Log out",
+    "accountMenu": "Account menu",
+    "dashboard": "Dashboard",
+    "account": "Account",
+    "admin": "Admin"
+  },
+  "cart": {
+    "label": "Cart",
+    "labelWithCount_one": "Cart, {{count}} item",
+    "labelWithCount_other": "Cart, {{count}} items"
+  },
+  "footer": {
+    "legal": "Legal",
+    "company": "Company",
+    "terms": "Terms of use",
+    "privacy": "Privacy policy",
+    "refund": "Refund policy",
+    "academicIntegrity": "Academic integrity",
+    "cookies": "Cookie policy",
+    "grievance": "Grievance officer",
+    "grievanceText": "For complaints about your data or our services, contact {{name}}:",
+    "copyright": "© {{year}} One Academy. All rights reserved."
+  },
+  "whatsapp": {
+    "label": "Chat with us on WhatsApp"
+  },
+  "cookies": {
+    "title": "Cookies",
+    "message": "We use essential cookies to run the site. With your permission we also use analytics cookies to improve it.",
+    "accept": "Accept",
+    "reject": "Reject",
+    "policy": "Cookie policy"
+  }
+}

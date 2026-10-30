@@ -1,0 +1,21 @@
+{
+  "title": "Admin",
+  "nav": {
+    "label": "Admin",
+    "dashboard": "Dashboard",
+    "users": "Users",
+    "courses": "Courses",
+    "bundles": "Bundles",
+    "sessions": "Live sessions",
+    "orders": "Orders",
+    "coupons": "Coupons",
+    "leads": "Leads",
+    "testimonials": "Testimonials",
+    "stages": "Roadmap stages",
+    "settings": "Settings",
+    "auditLog": "Audit log",
+    "accountRequests": "Account requests"
+  },
+  "backToSite": "Back to site",
+  "openNav": "Open admin menu"
+}
