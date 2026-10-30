@@ -85,6 +85,7 @@ Other commands: `make test`, `make lint`, `make migration name=...`, `make api-c
 | [`docs/brd.txt`](docs/brd.txt) | business requirements document (source of all requirement IDs) |
 | [`docs/software-requirements.md`](docs/software-requirements.md) | software, accounts and setup needed for local development |
 | [`docs/running-locally.md`](docs/running-locally.md) | start the DB, backend and frontend locally, verify each, and troubleshoot |
+| [`docs/progress.md`](docs/progress.md) | build status per module and exactly how to resume the current one |
 | [`docs/timeline.md`](docs/timeline.md) | 4-week MVP schedule, what's manual at launch, post-launch roadmap, prerequisites, open decisions |
 | [`docs/modules/README.md`](docs/modules/README.md) | index of 28 module guides grouped by phase, plus shared conventions |
 | [`docs/modules/phase-1a-mvp/`](docs/modules/phase-1a-mvp/README.md) | Phase 1a, MVP launch (weeks 1–4): modules 00–13 |

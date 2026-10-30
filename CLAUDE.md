@@ -24,6 +24,8 @@ Learning and support platform for PhD scholars (India). Requirements: `docs/brd.
 
 Local URLs: web http://localhost:5173, API http://localhost:8000/api, API docs http://localhost:8000/docs, Mailpit http://localhost:8025.
 
+**Where the build stands and how to resume: [`docs/progress.md`](docs/progress.md). Read it first in a new session. Whenever you stop, pause or hand back work, update it first by following the "Update SOP" section in that file.**
+
 ## Conventions (do not break these)
 
 - All API routes under `/api`; web and API share one origin (Vite proxy locally, Caddy/CloudFront in deployed environments). No CORS.
