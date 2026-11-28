@@ -95,7 +95,7 @@
 ## 14. SSO and LMS (FR-AUTH-12, FR-INST-11)
 
 - **SSO:** per-institution SAML 2.0 (python3-saml) or OIDC configuration; JIT provisioning into the institution (module 23); domain-based routing on the login page.
-- **LTI 1.3:** act as an LTI tool so Moodle and other LMSs can launch One Academy courses with grade passback (Assignment and Grade Services). Use a maintained LTI 1.3 library for Python.
+- **LTI 1.3:** act as an LTI tool so Moodle and other LMSs can launch ShodhCoach courses with grade passback (Assignment and Grade Services). Use a maintained LTI 1.3 library for Python.
 
 ## 15. International (FR-PAY-05, LEG-08)
 

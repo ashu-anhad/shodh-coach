@@ -11,7 +11,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
       <main id={MAIN_ID} className="flex flex-1 items-start justify-center px-4 pb-12">
         <div className="w-full max-w-md rounded-xl border border-neutral-200 bg-white p-6 shadow-sm sm:p-8">{children}</div>
       </main>
-      <p className="pb-8 text-center text-sm text-muted"><Link href="/" className="underline">Back to One Academy</Link></p>
+      <p className="pb-8 text-center text-sm text-muted"><Link href="/" className="underline">Back to ShodhCoach</Link></p>
     </div>
   );
 }

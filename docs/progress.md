@@ -6,6 +6,8 @@
 
 ## Resume here
 
+**Name change (28 Nov 2026): the product is now ShodhCoach, not One Academy.** The repo folder and GitHub repo are still `one-academy`. Old order, invoice and certificate numbers use the `SC-` prefix; saved browser data was reset (`SEED_VERSION` r4-2).
+
 **Step 1: the full frontend with no backend, in Next.js. Rounds 0 to 4 are done (foundation, public site, accounts and learner home, learning, commerce and credentials). Next: Round 5 (my sessions, mentoring, doubts, tickets).**
 
 The stack changed on 28 Nov 2026 to **Next.js + PostgreSQL only** (BRD v2.0, `docs/brd-v2.txt`). The old Python/FastAPI and React/Vite code is removed. Scope chosen by the founder: **P1 screens for every portal**, as a **working prototype** (sample data saved in the browser), old code **removed without a tag**.
@@ -117,7 +119,7 @@ The old Python and React code is in git history, not deleted from it. `b885c74` 
 
 ## Stale docs (written for the old stack)
 
-`docs/timeline.md`, `docs/modules/` (28 guides), `docs/runbooks/`, `docs/qa/payment-matrix.md`, `docs/one-academy-plan.html`, `docs/architecture.svg`, and the whole `infra/` folder (Docker Compose with Redis and MinIO, staging setup). The Markdown ones carry a STALE banner. Rewrite them for Step 2 (backend). Their requirements and business rules are still valid.
+`docs/timeline.md`, `docs/modules/` (28 guides), `docs/runbooks/`, `docs/qa/payment-matrix.md`, `docs/shodhcoach-plan.html`, `docs/architecture.svg`, and the whole `infra/` folder (Docker Compose with Redis and MinIO, staging setup). The Markdown ones carry a STALE banner. Rewrite them for Step 2 (backend). Their requirements and business rules are still valid.
 
 ## Environment notes
 

@@ -14,7 +14,7 @@
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `notification_logs` | `id`, `user_id` (nullable), `to_email`, `template_key`, `category` (`transactional` / `marketing`), `subject`, `status` (`queued` / `sent` / `delivered` / `bounced` / `complained` / `failed` / `suppressed`), `provider_message_id`, `error`, `context_ref` (e.g. `order:OA-26-000123`), `created_at`, `sent_at` | FR-NOT-08; index on `to_email`, `context_ref` |
+| `notification_logs` | `id`, `user_id` (nullable), `to_email`, `template_key`, `category` (`transactional` / `marketing`), `subject`, `status` (`queued` / `sent` / `delivered` / `bounced` / `complained` / `failed` / `suppressed`), `provider_message_id`, `error`, `context_ref` (e.g. `order:SC-26-000123`), `created_at`, `sent_at` | FR-NOT-08; index on `to_email`, `context_ref` |
 | `email_suppressions` | `email` (citext PK), `reason` (`hard_bounce` / `complaint` / `manual`), `created_at` | never send to these |
 
 ## Template catalogue (MVP)
@@ -55,7 +55,7 @@
    - Verify the domain in SES and publish the DKIM CNAMEs.
    - Add SPF (`include:amazonses.com`) and DMARC (`p=none` to start, then tighten).
    - Use a custom MAIL FROM subdomain.
-   - From: `One Academy <hello@<domain>>`, Reply-To: support address.
+   - From: `ShodhCoach <hello@<domain>>`, Reply-To: support address.
    - Request SES **production access** (leaves the sandbox) in week 2, describing transactional use, bounce handling and opt-in. Approval can take about a day.
 6. **Links in emails:** absolute URLs from `APP_BASE_URL`, with UTM `utm_source=email&utm_medium=transactional&utm_campaign=<template_key>`.
 7. **Preview tooling:** a dev-only route `GET /api/dev/emails/{key}` renders each template with sample context, so templates can be checked in a browser.

@@ -16,7 +16,7 @@ function questions(quizId: string, topic: string): QuizQuestion[] {
     },
     {
       id: `${quizId}-q2`, type: "true_false",
-      text: "At One Academy you are expected to do your own research work, with guidance and feedback.",
+      text: "At ShodhCoach you are expected to do your own research work, with guidance and feedback.",
       options: [o(1, "True"), o(2, "False")], correct: [`${quizId}-o1`], explanation: "We teach and review. We never write your research for you.",
     },
     {

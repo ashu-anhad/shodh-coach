@@ -1,4 +1,4 @@
-# One Academy
+# ShodhCoach
 
 Learning and support platform for PhD scholars (India). Requirements: `docs/brd-v2.txt` (BRD v2.0, stack Next.js + PostgreSQL; `docs/brd.txt` is the superseded v1.0).
 

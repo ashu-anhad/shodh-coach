@@ -1,4 +1,4 @@
-# One Academy developer commands. Run `make help` for the list.
+# ShodhCoach developer commands. Run `make help` for the list.
 .DEFAULT_GOAL := help
 .PHONY: help install dev build start lint typecheck test e2e check
 

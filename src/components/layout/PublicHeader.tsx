@@ -72,7 +72,7 @@ function AuthArea() {
   if (user) return <UserMenu user={user} />;
   return (
     <div className="flex items-center gap-2">
-      <Button href="/login" variant="ghost" size="sm" className="hidden sm:inline-flex">Log in</Button>
+      <Button href="/login" variant="ghost" size="sm" className="max-sm:hidden">Log in</Button>
       <Button href="/signup" size="sm">Sign up</Button>
     </div>
   );

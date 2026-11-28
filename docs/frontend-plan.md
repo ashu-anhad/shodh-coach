@@ -1,6 +1,6 @@
 # Frontend plan (Step 1: the full app with no backend)
 
-**Goal.** A complete, clickable One Academy built in Next.js, running on sample data kept in the browser, so the founders can walk through every P1 journey before any backend exists. Step 2 (later) replaces the sample-data layer with a real API and PostgreSQL; the screens do not change.
+**Goal.** A complete, clickable ShodhCoach built in Next.js, running on sample data kept in the browser, so the founders can walk through every P1 journey before any backend exists. Step 2 (later) replaces the sample-data layer with a real API and PostgreSQL; the screens do not change.
 
 **Scope.** Every **P1** screen of the public site, the auth flows, the learner app, the instructor studio and the admin back office (BRD v2.0, `docs/brd-v2.txt`). P2 and P3 screens (community, institution portal, AI tutor, blog, affiliates and so on) are out of scope for this step.
 
@@ -44,13 +44,13 @@ Password for all: `Demo@12345`. Switch from the gear button at the bottom-left o
 
 | Account | Email | Lands on |
 |---|---|---|
-| Learner, Year 1 | priya@demo.oneacademy.in | /dashboard |
-| Learner, part-time | rajesh@demo.oneacademy.in | /dashboard |
-| Instructor and mentor (lead) | ananya@demo.oneacademy.in | /studio |
-| Content manager | content@demo.oneacademy.in | /admin |
-| Support agent | support@demo.oneacademy.in | /admin |
-| Finance manager | finance@demo.oneacademy.in | /admin |
-| Super admin | admin@demo.oneacademy.in | /admin |
+| Learner, Year 1 | priya@demo.shodhcoach.in | /dashboard |
+| Learner, part-time | rajesh@demo.shodhcoach.in | /dashboard |
+| Instructor and mentor (lead) | ananya@demo.shodhcoach.in | /studio |
+| Content manager | content@demo.shodhcoach.in | /admin |
+| Support agent | support@demo.shodhcoach.in | /admin |
+| Finance manager | finance@demo.shodhcoach.in | /admin |
+| Super admin | admin@demo.shodhcoach.in | /admin |
 
 Mobile OTP login works for Priya (9820012345) and Rajesh (9811098765); the code appears in the mock mailbox (`/dev/mailbox`).
 

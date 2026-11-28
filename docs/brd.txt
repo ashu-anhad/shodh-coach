@@ -1,13 +1,13 @@
 ================================================================================
                     BUSINESS REQUIREMENTS DOCUMENT (BRD)
-          ONE ACADEMY - Learning & Support Platform for Research Scholars
+          SHODHCOACH - Learning & Support Platform for Research Scholars
 ================================================================================
 
 Document Version : 1.0 (Draft)
 Date             : 29 October 2026
 Prepared for     : Founders - Domain Lead (PhD, Management) & Technology Lead
 Status           : Draft for review
-Product Name     : "One Academy" (working name - to be confirmed)
+Product Name     : "ShodhCoach" (working name - to be confirmed)
 
 --------------------------------------------------------------------------------
 REVISION HISTORY
@@ -86,7 +86,7 @@ TABLE OF CONTENTS
 ================================================================================
 1. EXECUTIVE SUMMARY
 ================================================================================
-One Academy is a web-based learning and support platform for research scholars
+ShodhCoach is a web-based learning and support platform for research scholars
 (primarily PhD, M.Phil and early-career researchers) in management, commerce
 and the social sciences, with scope to expand to other disciplines.
 

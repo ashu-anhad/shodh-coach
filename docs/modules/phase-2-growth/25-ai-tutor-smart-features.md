@@ -1,7 +1,7 @@
 # 25 · AI tutor and smart features
 
 **Phase:** P2 for the course tutor, summaries, doubt triage and recommendations (month 5–8); P3 for the research assistant suite (month 11+).
-**Goal:** AI that speeds up learning without doing the scholar's work: a course tutor grounded in One Academy's own content with citations, lesson summaries, doubt triage and draft answers for TAs, recommendations, and later Socratic research helpers, all with usage limits, logging, safety filters and integrity guardrails.
+**Goal:** AI that speeds up learning without doing the scholar's work: a course tutor grounded in ShodhCoach's own content with citations, lesson summaries, doubt triage and draft answers for TAs, recommendations, and later Socratic research helpers, all with usage limits, logging, safety filters and integrity guardrails.
 **BRD:** FR-AI-01 to -14; ETH-06; §13 Academic Integrity; R-08; SEC-10 (rate limits on AI endpoints); FR-SUP-24 (AI support chatbot, P3); FR-ROAD-07 (AI-personalised roadmap, P3)
 
 ## Scope

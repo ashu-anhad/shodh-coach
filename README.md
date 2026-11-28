@@ -1,4 +1,4 @@
-# One Academy
+# ShodhCoach
 
 A learning and support platform for research scholars (PhD, M.Phil and early-career researchers) in India. It organises learning around the PhD journey, from choosing a topic to the viva. It combines instructor-led courses, bundles, live sessions and human support, and positions itself as the ethical, skill-building alternative to "PhD assistance" services.
 
@@ -51,7 +51,7 @@ one-academy/
 | [`docs/running-locally.md`](docs/running-locally.md) | run, check and troubleshoot |
 | [`docs/software-requirements.md`](docs/software-requirements.md) | what to install |
 | [`docs/brd.txt`](docs/brd.txt) | BRD v1.0 (superseded) |
-| `docs/timeline.md`, `docs/modules/`, `docs/runbooks/`, `docs/qa/`, `docs/one-academy-plan.html`, `docs/architecture.svg` | **stale:** written for the earlier Python/React stack; to be rewritten for Step 2 |
+| `docs/timeline.md`, `docs/modules/`, `docs/runbooks/`, `docs/qa/`, `docs/shodhcoach-plan.html`, `docs/architecture.svg` | **stale:** written for the earlier Python/React stack; to be rewritten for Step 2 |
 
 ## Principles
 

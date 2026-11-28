@@ -1,5 +1,5 @@
 # Local services for development. The API, worker, beat and web run natively (`make dev`).
-name: one-academy
+name: shodhcoach
 
 services:
   postgres:
@@ -7,14 +7,14 @@ services:
     environment:
       POSTGRES_USER: oa
       POSTGRES_PASSWORD: oa
-      POSTGRES_DB: one_academy
+      POSTGRES_DB: shodhcoach
     # Host port 5433 so a natively installed Postgres on 5432 doesn't shadow this one.
     ports:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U oa -d one_academy"]
+      test: ["CMD-SHELL", "pg_isready -U oa -d shodhcoach"]
       interval: 2s
       timeout: 3s
       retries: 30

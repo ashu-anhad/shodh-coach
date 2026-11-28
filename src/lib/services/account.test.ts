@@ -20,14 +20,14 @@ describe("account service", () => {
   });
 
   it("changes the password only with the right current one", async () => {
-    await login("priya@demo.oneacademy.in", "Demo@12345");
+    await login("priya@demo.shodhcoach.in", "Demo@12345");
     await expect(changePassword("nope", "Better-pass-77")).rejects.toMatchObject({ code: "wrong_password" });
     await changePassword("Demo@12345", "Better-pass-77");
     expect(store.getState().users.find((u) => u.id === "u-priya")?.password).toBe("Better-pass-77");
   });
 
   it("completes onboarding and validates the mobile number", async () => {
-    await login("priya@demo.oneacademy.in", "Demo@12345");
+    await login("priya@demo.shodhcoach.in", "Demo@12345");
     await expect(completeOnboarding({ mobile: "123", profile })).rejects.toMatchObject({ code: "invalid_mobile" });
     await completeOnboarding({ mobile: "98765 43210", profile });
     const u = store.getState().users.find((x) => x.id === "u-priya")!;
@@ -36,14 +36,14 @@ describe("account service", () => {
   });
 
   it("exports data without the password", async () => {
-    await login("priya@demo.oneacademy.in", "Demo@12345");
+    await login("priya@demo.shodhcoach.in", "Demo@12345");
     const { json } = await exportMyData();
-    expect(json).toContain("priya@demo.oneacademy.in");
+    expect(json).toContain("priya@demo.shodhcoach.in");
     expect(json).not.toContain("Demo@12345");
   });
 
   it("requests and cancels deletion", async () => {
-    await login("priya@demo.oneacademy.in", "Demo@12345");
+    await login("priya@demo.shodhcoach.in", "Demo@12345");
     await requestDeletion();
     expect(store.getState().users.find((u) => u.id === "u-priya")?.deletionRequestedAt).toBeTruthy();
     await cancelDeletion();
@@ -54,7 +54,7 @@ describe("account service", () => {
     mutate((d) => {
       d.notifications.push({ id: "n-other", userId: "u-rajesh", category: "account", title: "Hello", body: "Hi", createdAt: "2026-11-01T00:00:00.000Z", read: false });
     });
-    await login("priya@demo.oneacademy.in", "Demo@12345");
+    await login("priya@demo.shodhcoach.in", "Demo@12345");
     markAllNotificationsRead();
     const { notifications } = store.getState();
     expect(notifications.filter((n) => n.userId === "u-priya").every((n) => n.read)).toBe(true);

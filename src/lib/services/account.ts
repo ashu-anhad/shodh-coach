@@ -73,7 +73,7 @@ export async function changePassword(current: string, next: string): Promise<voi
   mutate((d) => {
     const u = d.users.find((x) => x.id === user.id);
     if (u) u.password = next;
-    d.mailbox.unshift({ id: uid("m"), to: user.email, createdAt: nowIso(), subject: "Your One Academy password was changed", body: "If this wasn't you, reset your password straight away and contact support." });
+    d.mailbox.unshift({ id: uid("m"), to: user.email, createdAt: nowIso(), subject: "Your ShodhCoach password was changed", body: "If this wasn't you, reset your password straight away and contact support." });
   });
 }
 
@@ -119,7 +119,7 @@ export async function exportMyData(): Promise<{ filename: string; json: string }
     sessionRegistrations: s.registrations.filter((r) => r.userId === user.id),
     notifications: s.notifications.filter((n) => n.userId === user.id),
   };
-  return { filename: "my-one-academy-data.json", json: JSON.stringify(data, null, 2) };
+  return { filename: "my-shodhcoach-data.json", json: JSON.stringify(data, null, 2) };
 }
 
 /** Deletion request (FR-AUTH-11): a 30-day grace period during which it can be cancelled. */

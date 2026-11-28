@@ -19,7 +19,7 @@
 | `quiz_options` | `id`, `question_id`, `text`, `is_correct`, `sort_order` | |
 | `quiz_attempts` | `id`, `quiz_id`, `user_id`, `started_at`, `deadline_at`, `submitted_at`, `score_points`, `max_points`, `score_pct`, `passed`, `question_order` (uuid[]), `option_orders` (jsonb) | |
 | `quiz_answers` | `attempt_id`, `question_id` (composite PK), `selected_option_ids` (uuid[]), `text_answer`, `is_correct`, `points_awarded` | |
-| `certificates` | `id`, `certificate_no` (unique, e.g. `OA-C-7K3M9Q2X`), `user_id`, `course_id` or `bundle_id`, `type` (`completion` / `learning_path` / `participation`), `recipient_name`, `course_title_snapshot`, `hours`, `issued_at`, `status` (`valid` / `revoked`), `revoked_reason`, `pdf_s3_key`, `name_corrections_used` (0 or 1) | unique (`user_id`, `course_id`) where `course_id` is set |
+| `certificates` | `id`, `certificate_no` (unique, e.g. `SC-C-7K3M9Q2X`), `user_id`, `course_id` or `bundle_id`, `type` (`completion` / `learning_path` / `participation`), `recipient_name`, `course_title_snapshot`, `hours`, `issued_at`, `status` (`valid` / `revoked`), `revoked_reason`, `pdf_s3_key`, `name_corrections_used` (0 or 1) | unique (`user_id`, `course_id`) where `course_id` is set |
 
 ## Completion criteria (BR-04)
 
@@ -62,13 +62,13 @@ A learning-path certificate is issued when the learner holds valid certificates 
 5. **CSV import:** columns `type, prompt, option_1..option_6, correct (e.g. "1" or "1;3"), explanation, points`. Validate every row and report all errors at once with row numbers. Import in one transaction.
 6. **Certificate issuance** (Celery `check_and_issue(user_id, course_id)`, idempotent):
    - Return if `is_complete` is false or a certificate already exists.
-   - Generate `certificate_no`: `OA-C-` plus 8 characters of Crockford base32 from a random value. Retry on collision.
+   - Generate `certificate_no`: `SC-C-` plus 8 characters of Crockford base32 from a random value. Retry on collision.
    - `recipient_name` comes from `users.full_name` at issue time.
    - `hours` = `ceil(total_duration_s / 3600)`, or an admin override on the course.
    - Render the PDF: Jinja2 HTML → WeasyPrint, A4 landscape. Include the logo, recipient name, course title, hours, issue date, certificate number, signature image(s), and a QR code (`qrcode` library, embedded as a PNG data URI) linking to `https://<domain>/verify/<certificate_no>`.
    - Upload to S3, save the row, and enqueue a "certificate issued" email (module 10).
    - Then check whether any learning path containing this course is now complete.
-7. **LinkedIn "Add to profile" URL:** `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=<course>&organizationName=One%20Academy&issueYear=<y>&issueMonth=<m>&certUrl=<verify url>&certId=<no>` (FR-CERT-04).
+7. **LinkedIn "Add to profile" URL:** `https://www.linkedin.com/profile/add?startTask=CERTIFICATION_NAME&name=<course>&organizationName=ShodhCoach&issueYear=<y>&issueMonth=<m>&certUrl=<verify url>&certId=<no>` (FR-CERT-04).
 
 ## Frontend steps
 
@@ -79,7 +79,7 @@ A learning-path certificate is issued when the learner holds valid certificates 
 2. **Quiz builder (studio):** quiz settings form, question list with drag ordering, a question editor per type (options with "correct" toggles), CSV import with an error table, and a preview.
 3. **Certificates (`/certificates`):** cards with course, date, Download PDF, Add to LinkedIn, Copy verification link.
 4. **Course completion moment:** when progress hits 100% in the player, show a celebration panel with "Your certificate is being prepared" and poll until it's issued.
-5. **Verify page (`/verify/:certificateNo`, public, client-rendered):** valid state (name, course, date, hours, a "Verified by One Academy" mark), revoked state, or not found. Also a manual lookup form at `/verify`.
+5. **Verify page (`/verify/:certificateNo`, public, client-rendered):** valid state (name, course, date, hours, a "Verified by ShodhCoach" mark), revoked state, or not found. Also a manual lookup form at `/verify`.
 
 ## Tests
 

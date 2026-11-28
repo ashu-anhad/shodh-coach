@@ -16,7 +16,7 @@ export default function VerifyPage() {
       <PageTitle>Verify a certificate</PageTitle>
       <PageHeader title="Verify a certificate" description="Enter the certificate number printed on the certificate." />
       <form className="grid gap-3" onSubmit={(e) => { e.preventDefault(); if (no.trim()) router.push(`/verify/${encodeURIComponent(no.trim().toUpperCase())}`); }}>
-        <Input label="Certificate number" placeholder="OA-C-XXXXXXXX" value={no} onChange={(e) => setNo(e.target.value)} />
+        <Input label="Certificate number" placeholder="SC-C-XXXXXXXX" value={no} onChange={(e) => setNo(e.target.value)} />
         <Button type="submit">Verify</Button>
       </form>
     </div>

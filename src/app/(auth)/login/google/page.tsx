@@ -12,8 +12,8 @@ import { loginWithGoogle } from "~/lib/services/auth";
 import { errorMessage } from "~/lib/services/base";
 
 const ACCOUNTS = [
-  { sub: "g-priya", name: "Priya Menon", email: "priya@demo.oneacademy.in", note: "Existing learner" },
-  { sub: "g-new", name: "Neha Kulkarni", email: "neha.kulkarni@example.in", note: "New to One Academy" },
+  { sub: "g-priya", name: "Priya Menon", email: "priya@demo.shodhcoach.in", note: "Existing learner" },
+  { sub: "g-new", name: "Neha Kulkarni", email: "neha.kulkarni@example.in", note: "New to ShodhCoach" },
 ];
 
 /** Stand-in for the Google account chooser. The real button redirects to Google. */

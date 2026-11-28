@@ -32,7 +32,7 @@ Bundles: consumption = completed lessons across all bundle courses ÷ total less
 |---|---|---|
 | `refund_requests` | `id`, `order_id`, `user_id`, `items` (jsonb: order item IDs + requested amounts), `reason_code` (`not_as_expected`, `bought_by_mistake`, `technical_issue`, `duplicate`, `other`), `reason_text`, `eligibility` (jsonb: result per rule), `status` (`requested` / `approved` / `rejected` / `processing` / `completed` / `failed`), `method` (`original` / `credit`), `decided_by`, `decided_at`, `decision_note` | |
 | `refunds` (exists from module 11) | add `refund_request_id`, `provider_refund_id`, `status` (`pending` / `processed` / `failed`), `method`, `amount_paise` | one request may produce one refund per payment |
-| `credit_notes` | `id`, `credit_note_no` (sequential per FY, e.g. `OA/CN/2026-27/000012`), `invoice_id`, `refund_id`, `issued_at`, `taxable_paise`, `cgst_paise`, `sgst_paise`, `igst_paise`, `total_paise`, `lines` (jsonb), `pdf_s3_key` | FR-REF-06 |
+| `credit_notes` | `id`, `credit_note_no` (sequential per FY, e.g. `SC/CN/2026-27/000012`), `invoice_id`, `refund_id`, `issued_at`, `taxable_paise`, `cgst_paise`, `sgst_paise`, `igst_paise`, `total_paise`, `lines` (jsonb), `pdf_s3_key` | FR-REF-06 |
 | `credit_note_series` | `financial_year`, `next_number` | locked like `invoice_series` |
 | `wallet_accounts` | `user_id` (PK), `balance_paise` | |
 | `wallet_transactions` | `id`, `user_id`, `amount_paise` (+/-), `type` (`refund_credit`, `order_payment`, `admin_adjustment`, `referral_reward`), `ref_id`, `created_at`, `expires_at` | balance is the sum; ledger is append-only |
@@ -70,7 +70,7 @@ Bundles: consumption = completed lessons across all bundle courses ÷ total less
 
 ## Frontend steps
 
-1. **Order detail:** "Request refund" button when any item is eligible (or "Not eligible: reason" with a contact-support link). Dialog: select items, reason, method (original payment / One Academy credit), summary of amount and the access-removal warning.
+1. **Order detail:** "Request refund" button when any item is eligible (or "Not eligible: reason" with a contact-support link). Dialog: select items, reason, method (original payment / ShodhCoach credit), summary of amount and the access-removal warning.
 2. **`/orders`:** refund status pill per order; credit note download.
 3. **`/account` → Wallet:** balance and history.
 4. **Admin refund queue:** table (age, learner, amount, eligibility badges, reason); detail drawer with order, consumption details per course, eligibility rules passed/failed; Approve (with optional amount override and method) / Reject (note required). SLA highlight when older than 3 days.

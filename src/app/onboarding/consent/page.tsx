@@ -22,7 +22,7 @@ export default function ConsentPage() {
     <>
       <PageTitle>Accept policies</PageTitle>
       <h1 className="text-2xl font-semibold">Before you start</h1>
-      <p className="mt-1 text-muted">Please read and accept our policies to use One Academy.</p>
+      <p className="mt-1 text-muted">Please read and accept our policies to use ShodhCoach.</p>
       <form className="mt-6 grid gap-3" onSubmit={async (e) => {
         e.preventDefault();
         setBusy(true);

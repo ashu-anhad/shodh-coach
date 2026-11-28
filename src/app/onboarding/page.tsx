@@ -59,7 +59,7 @@ export default function OnboardingPage() {
 
   return (
     <>
-      <PageTitle>Welcome to One Academy</PageTitle>
+      <PageTitle>Welcome to ShodhCoach</PageTitle>
       <h1 className="text-2xl font-semibold">Tell us about your PhD</h1>
       <p className="mt-1 text-muted">Four short steps so we can show what helps at your stage. You can change everything later.</p>
       <p className="mt-4 text-sm font-medium" aria-live="polite">Step {step + 1} of {STEPS.length}: {STEPS[step]}</p>

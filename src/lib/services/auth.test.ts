@@ -37,11 +37,11 @@ describe("signup", () => {
 
 describe("login", () => {
   it("accepts a demo account and starts a session", async () => {
-    const user = await login("PRIYA@demo.oneacademy.in", "Demo@12345");
+    const user = await login("PRIYA@demo.shodhcoach.in", "Demo@12345");
     expect(state().sessionUserId).toBe(user.id);
   });
   it("gives the same error for a wrong password and an unknown email", async () => {
-    const wrong = await login("priya@demo.oneacademy.in", "nope").catch((e) => e);
+    const wrong = await login("priya@demo.shodhcoach.in", "nope").catch((e) => e);
     const unknown = await login("nobody@example.in", "nope").catch((e) => e);
     expect(wrong.message).toBe(unknown.message);
     expect(wrong.code).toBe("invalid_credentials");
@@ -49,12 +49,12 @@ describe("login", () => {
   it("refuses a blocked account", async () => {
     const mutate = (await import("../store")).mutate;
     mutate((d) => { d.users.find((u) => u.id === "u-priya")!.status = "blocked"; });
-    await expect(login("priya@demo.oneacademy.in", "Demo@12345")).rejects.toMatchObject({ code: "account_blocked" });
+    await expect(login("priya@demo.shodhcoach.in", "Demo@12345")).rejects.toMatchObject({ code: "account_blocked" });
   });
   it("moves the anonymous cart into the user's cart", async () => {
     const { mutate } = await import("../store");
     mutate((d) => { d.carts.anon = [{ type: "course", id: "c01" }]; });
-    const user = await login("priya@demo.oneacademy.in", "Demo@12345");
+    const user = await login("priya@demo.shodhcoach.in", "Demo@12345");
     expect(state().carts[user.id]).toContainEqual({ type: "course", id: "c01" });
     expect(state().carts.anon).toBeUndefined();
   });
@@ -74,14 +74,14 @@ describe("email verification", () => {
 
 describe("password reset", () => {
   it("sets a new password and spends the link", async () => {
-    await forgotPassword("priya@demo.oneacademy.in");
+    await forgotPassword("priya@demo.shodhcoach.in");
     const token = state().tokens.find((t) => t.kind === "reset_password")!.token;
     await resetPassword(token, "a-brand-new-passphrase");
-    await expect(login("priya@demo.oneacademy.in", "a-brand-new-passphrase")).resolves.toBeTruthy();
+    await expect(login("priya@demo.shodhcoach.in", "a-brand-new-passphrase")).resolves.toBeTruthy();
     await expect(resetPassword(token, "another-new-passphrase")).rejects.toMatchObject({ code: "invalid_token" });
   });
   it("keeps the link usable after a weak password", async () => {
-    await forgotPassword("priya@demo.oneacademy.in");
+    await forgotPassword("priya@demo.shodhcoach.in");
     const token = state().tokens.find((t) => t.kind === "reset_password")!.token;
     await expect(resetPassword(token, "weak")).rejects.toMatchObject({ code: "weak_password" });
     await expect(resetPassword(token, "a-strong-enough-passphrase")).resolves.toBeUndefined();
@@ -107,7 +107,7 @@ describe("mobile OTP", () => {
 
 describe("google sign-in", () => {
   it("links an existing account by email", async () => {
-    const { user, isNew } = await loginWithGoogle({ sub: "g1", email: "priya@demo.oneacademy.in", name: "Priya Menon" });
+    const { user, isNew } = await loginWithGoogle({ sub: "g1", email: "priya@demo.shodhcoach.in", name: "Priya Menon" });
     expect(isNew).toBe(false);
     expect(user.id).toBe("u-priya");
   });

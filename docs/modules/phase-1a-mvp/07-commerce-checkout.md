@@ -14,13 +14,13 @@
 
 | Table | Key columns | Notes |
 |---|---|---|
-| `orders` | `id`, `order_no` (unique, e.g. `OA-26-000123`), `user_id`, `status` (`pending` / `paid` / `failed` / `expired` / `cancelled` / `refunded` / `partially_refunded`), `subtotal_paise` (sum of effective prices), `discount_paise`, `total_paise`, `currency` (`INR`), `coupon_id`, `billing_name`, `billing_email`, `billing_state_code`, `billing_address`, `billing_gstin` (nullable), `provider` (`mock` / `razorpay` / `offline`), `provider_order_id`, `paid_at`, `expires_at` | |
+| `orders` | `id`, `order_no` (unique, e.g. `SC-26-000123`), `user_id`, `status` (`pending` / `paid` / `failed` / `expired` / `cancelled` / `refunded` / `partially_refunded`), `subtotal_paise` (sum of effective prices), `discount_paise`, `total_paise`, `currency` (`INR`), `coupon_id`, `billing_name`, `billing_email`, `billing_state_code`, `billing_address`, `billing_gstin` (nullable), `provider` (`mock` / `razorpay` / `offline`), `provider_order_id`, `paid_at`, `expires_at` | |
 | `order_items` | `id`, `order_id`, `product_type` (`course` / `bundle`), `product_id`, `title_snapshot`, `unit_price_paise` (effective price at purchase), `discount_paise` (allocated), `total_paise`, `gst_rate_bp`, `access_days_snapshot` | prices are snapshots; later price changes don't affect old orders |
 | `payments` | `id`, `order_id`, `provider`, `provider_payment_id` (unique per provider), `status` (`created` / `authorized` / `captured` / `failed` / `refunded`), `amount_paise`, `method` (upi / card / netbanking / wallet), `error_code`, `error_description`, `raw` (jsonb) | one order may have several attempts |
 | `webhook_events` | `id`, `provider` (`razorpay` / `mux` / `mock`), `event_id` (**unique with provider**), `event_type`, `payload` (jsonb), `received_at`, `processed_at`, `error` | dedupe store for all webhooks |
 | `coupons` | `id`, `code` (citext, unique), `type` (`percent` / `flat`), `value` (percent × 100 or paise), `max_discount_paise`, `applies_to` (`all` / `courses` / `bundles` / `specific`), `product_ids` (uuid[]), `min_order_paise`, `starts_at`, `ends_at`, `usage_limit_total`, `usage_limit_per_user`, `first_purchase_only`, `allow_on_sale_items` (BR-06 stackable flag), `is_active`, `times_used` | |
 | `coupon_redemptions` | `id`, `coupon_id`, `user_id`, `order_id` (unique), `discount_paise`, `created_at` | written when the order is paid |
-| `invoices` | `id`, `invoice_no` (unique, sequential per financial year, e.g. `OA/2026-27/000045`), `order_id` (unique), `issued_at`, `seller_gstin`, `seller_state_code`, `buyer_name`, `buyer_gstin`, `place_of_supply_state_code`, `sac_code`, `taxable_paise`, `cgst_paise`, `sgst_paise`, `igst_paise`, `total_paise`, `lines` (jsonb), `pdf_s3_key` | |
+| `invoices` | `id`, `invoice_no` (unique, sequential per financial year, e.g. `SC/2026-27/000045`), `order_id` (unique), `issued_at`, `seller_gstin`, `seller_state_code`, `buyer_name`, `buyer_gstin`, `place_of_supply_state_code`, `sac_code`, `taxable_paise`, `cgst_paise`, `sgst_paise`, `igst_paise`, `total_paise`, `lines` (jsonb), `pdf_s3_key` | |
 | `invoice_series` | `financial_year` (PK, e.g. `2026-27`), `prefix`, `next_number` | locked `FOR UPDATE` when numbering |
 | `business_settings` | single row: `legal_name`, `trade_name`, `gstin`, `state_code`, `address`, `sac_code` (default `999293`, to confirm with CA), `invoice_prefix`, `support_email`, `grievance_officer` | edited in admin (FR-ADM-20) |
 
@@ -78,7 +78,7 @@ class PaymentProvider(Protocol):
 2. **Pricing service:** a pure function implementing the rules above, unit-tested heavily. Both endpoints call it so the quote always matches the charge.
 3. **Order creation:**
    1. Recompute the price. Reject if any item is unavailable.
-   2. Create `orders` (`pending`, `expires_at = now + 30 min`) and `order_items` in one transaction. The order number comes from a Postgres sequence formatted `OA-{yy}-{seq:06d}`.
+   2. Create `orders` (`pending`, `expires_at = now + 30 min`) and `order_items` in one transaction. The order number comes from a Postgres sequence formatted `SC-{yy}-{seq:06d}`.
    3. Call `provider.create_order(order)` and store `provider_order_id`.
    4. Return checkout params. For mock: `{mock: true}`. For Razorpay: `{key_id, razorpay_order_id, amount, currency, name, description, prefill: {name, email}, notes: {order_no}}`.
 4. **Webhook handler** (`POST /api/webhooks/payments/{provider}`):

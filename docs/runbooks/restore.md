@@ -20,8 +20,8 @@
    ```bash
    export AWS_REGION=ap-south-1
    aws rds restore-db-instance-to-point-in-time \
-     --source-db-instance-identifier one-academy-prod \
-     --target-db-instance-identifier one-academy-restore-$(date +%Y%m%d%H%M) \
+     --source-db-instance-identifier shodhcoach-prod \
+     --target-db-instance-identifier shodhcoach-restore-$(date +%Y%m%d%H%M) \
      --restore-time 2026-11-20T08:15:00Z \
      --db-instance-class db.t4g.medium \
      --db-subnet-group-name <subnet-group> \
@@ -40,7 +40,7 @@
 
 ## Option B: from the cross-region snapshot (region outage or local backups unusable)
 
-1. `aws rds describe-db-snapshots --region ap-southeast-1 --db-instance-identifier one-academy-prod` and pick the latest.
+1. `aws rds describe-db-snapshots --region ap-southeast-1 --db-instance-identifier shodhcoach-prod` and pick the latest.
 2. Copy it back to ap-south-1 (`aws rds copy-db-snapshot`) or restore in ap-southeast-1 if ap-south-1 is down. The latter also needs the app stack in that region, which isn't pre-built at MVP: expect several hours.
 3. `aws rds restore-db-instance-from-db-snapshot ...`, then continue from Option A step 3.
 

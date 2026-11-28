@@ -24,7 +24,7 @@ const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 export function newCertificateNo(random: () => number = Math.random): string {
   let id = "";
   for (let i = 0; i < 8; i++) id += ALPHABET[Math.floor(random() * ALPHABET.length)];
-  return `OA-C-${id}`;
+  return `SC-C-${id}`;
 }
 
 export const VIDEO_COMPLETE_AT = 0.9;

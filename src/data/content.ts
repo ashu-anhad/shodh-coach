@@ -1,6 +1,6 @@
 import type { Coupon, HelpArticle, LiveSession, MembershipPlan, Testimonial } from "~/lib/types";
 
-const join = (id: string) => `https://meet.example.com/oneacademy-${id}`;
+const join = (id: string) => `https://meet.example.com/shodhcoach-${id}`;
 
 export const SESSIONS: LiveSession[] = [
   { id: "s01", stageId: 1, slug: "choose-a-researchable-topic", title: "How to choose a researchable PhD topic", type: "webinar",

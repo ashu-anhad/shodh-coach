@@ -44,7 +44,7 @@ export default function HomePage() {
 
   return (
     <>
-      <PageTitle>One Academy</PageTitle>
+      <PageTitle>ShodhCoach</PageTitle>
 
       <section className="bg-accent-50">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-5 md:py-16">
@@ -138,7 +138,7 @@ export default function HomePage() {
       </section>
 
       <section className="mx-auto w-full max-w-6xl px-4 py-12" aria-labelledby="why-heading">
-        <h2 id="why-heading" className="text-2xl font-semibold sm:text-3xl">Why scholars choose One Academy</h2>
+        <h2 id="why-heading" className="text-2xl font-semibold sm:text-3xl">Why scholars choose ShodhCoach</h2>
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {WHY.map((w) => (
             <div key={w.title} className="rounded-lg border border-neutral-200 bg-white p-5">
@@ -185,7 +185,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-4 py-12 text-center">
           <h2 id="integrity-heading" className="text-2xl font-semibold text-white sm:text-3xl">We teach. We never write it for you.</h2>
           <p className="mx-auto mt-3 max-w-2xl text-accent-100">
-            One Academy is the ethical alternative to &ldquo;PhD assistance&rdquo; services. Our courses, mentors and tools build your skills and review your work. They never write your thesis, paper or analysis on your behalf.
+            ShodhCoach is the ethical alternative to &ldquo;PhD assistance&rdquo; services. Our courses, mentors and tools build your skills and review your work. They never write your thesis, paper or analysis on your behalf.
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button href="/legal/academic-integrity" variant="secondary">Read our integrity promise</Button>

@@ -10,8 +10,8 @@ Every successful CI run on `main` triggers `.github/workflows/deploy-staging.yml
 2. **Instance role** with S3 access to the staging private bucket and SES send rights. Leave `S3_ENDPOINT_URL` empty on staging.
 3. **DNS.** Point `staging.<domain>` (A record) at the Elastic IP.
 4. **Docker.** Install Docker Engine and the compose plugin. Create a `deploy` user in the `docker` group and add the deploy public key to its `~/.ssh/authorized_keys`.
-5. **Directory.** `sudo install -d -o deploy -g deploy /opt/one-academy`.
-6. **Secrets.** Copy `.env.example` to `/opt/one-academy/.env`, fill it in, then `chmod 600` it (owner `deploy`). Generate the basic-auth hash with `docker run --rm caddy:2 caddy hash-password` and wrap it in single quotes.
+5. **Directory.** `sudo install -d -o deploy -g deploy /opt/shodhcoach`.
+6. **Secrets.** Copy `.env.example` to `/opt/shodhcoach/.env`, fill it in, then `chmod 600` it (owner `deploy`). Generate the basic-auth hash with `docker run --rm caddy:2 caddy hash-password` and wrap it in single quotes.
 7. **GitHub.** Create an environment called `staging` with:
    - secrets `STAGING_HOST` (Elastic IP or hostname), `STAGING_USER` (`deploy`), `STAGING_SSH_KEY` (private key), `STAGING_KNOWN_HOSTS` (output of `ssh-keyscan <host>`)
    - variable `STAGING_DOMAIN` (e.g. `staging.example.com`)
@@ -21,7 +21,7 @@ Every successful CI run on `main` triggers `.github/workflows/deploy-staging.yml
 ## Day to day
 
 ```bash
-cd /opt/one-academy
+cd /opt/shodhcoach
 docker compose ps
 docker compose logs -f api worker
 docker compose run --rm api alembic current

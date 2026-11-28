@@ -6,8 +6,8 @@ const endOf = (s: LiveSession) => new Date(new Date(s.startsAt).getTime() + s.du
 /** Calendar file for "Add to calendar" (FR-LIVE-07). The join link is not included. */
 export function buildIcs(session: LiveSession, pageUrl: string): string {
   return [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//One Academy//Live sessions//EN", "BEGIN:VEVENT",
-    `UID:${session.id}@oneacademy.in`, `DTSTAMP:${stamp(new Date().toISOString())}`,
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ShodhCoach//Live sessions//EN", "BEGIN:VEVENT",
+    `UID:${session.id}@shodhcoach.in`, `DTSTAMP:${stamp(new Date().toISOString())}`,
     `DTSTART:${stamp(session.startsAt)}`, `DTEND:${stamp(endOf(session))}`,
     `SUMMARY:${session.title}`, `DESCRIPTION:Details and join link: ${pageUrl}`, `URL:${pageUrl}`,
     "END:VEVENT", "END:VCALENDAR",

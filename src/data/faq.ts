@@ -2,7 +2,7 @@ export const FAQ: { group: string; items: { q: string; a: string }[] }[] = [
   {
     group: "Getting started",
     items: [
-      { q: "Who is One Academy for?", a: "PhD scholars in India, from entrance preparation to the viva. We also run programmes for universities and research institutions." },
+      { q: "Who is ShodhCoach for?", a: "PhD scholars in India, from entrance preparation to the viva. We also run programmes for universities and research institutions." },
       { q: "Do I need an account to browse?", a: "No. You can browse courses, read the help centre and register for public webinars without an account. You need one to buy or learn." },
       { q: "Is there anything free?", a: "Yes. There is a free starter course, free resources and free public webinars." },
     ],

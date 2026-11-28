@@ -57,7 +57,7 @@ Learning (dashboard, player, quizzes), **offline downloads** (encrypted, in-app 
 | **Offline downloads (FR-CRS-18)** | needs DRM-protected offline playback: Widevine on Android, FairPlay on iOS. Mux and VdoCipher both offer DRM; VdoCipher has mature offline-download SDKs for mobile. Decide the provider here (ties to Q-08). Downloads expire when access ends and require a periodic online licence check (e.g. every 7 days) |
 | Push | Expo push / FCM / APNs through module 18 `MobilePushAdapter`; device tokens table |
 | Live sessions | open join link in the Zoom app or browser at reveal time |
-| Deep links | `oneacademy://` and universal/app links for lessons, sessions, doubts |
+| Deep links | `shodhcoach://` and universal/app links for lessons, sessions, doubts |
 | Analytics and crashes | PostHog mobile SDK (consent), Sentry React Native |
 | OTA updates | Expo updates for JS-only fixes; store releases for native changes |
 

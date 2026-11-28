@@ -9,7 +9,7 @@ import { Toaster } from "~/components/ui/Toast";
 import { SkipLink } from "~/components/layout/SkipLink";
 
 export const metadata: Metadata = {
-  title: { default: "One Academy", template: "%s | One Academy" },
+  title: { default: "ShodhCoach", template: "%s | ShodhCoach" },
   description: "Learning and support for PhD scholars in India.",
 };
 

@@ -1,8 +1,8 @@
-# Staging: one EC2 host. Lives in /opt/one-academy on the server next to its `.env`
+# Staging: one EC2 host. Lives in /opt/shodhcoach on the server next to its `.env`
 # (from `.env.example`, readable only by the deploy user) and the built web app in `./web`.
 # The deploy workflow uploads this file, the Caddyfile and `web/build/client`, then runs
 # `docker compose pull`, `alembic upgrade head` and `docker compose up -d`.
-name: one-academy-staging
+name: shodhcoach-staging
 
 x-api: &api
   image: ${API_IMAGE:?set API_IMAGE in .env}:${API_TAG:-latest}
@@ -22,12 +22,12 @@ services:
     environment:
       POSTGRES_USER: oa
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: one_academy
+      POSTGRES_DB: shodhcoach
     volumes:
       - pgdata:/var/lib/postgresql/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U oa -d one_academy"]
+      test: ["CMD-SHELL", "pg_isready -U oa -d shodhcoach"]
       interval: 5s
       timeout: 3s
       retries: 30

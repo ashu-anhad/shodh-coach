@@ -89,7 +89,7 @@ export function PublicFooter() {
         </div>
       </div>
       <div className="border-t border-neutral-700">
-        <p className="mx-auto max-w-6xl px-4 py-4 text-sm text-neutral-200">© {new Date().getFullYear()} One Academy. All rights reserved. We teach research skills; we never write your thesis.</p>
+        <p className="mx-auto max-w-6xl px-4 py-4 text-sm text-neutral-200">© {new Date().getFullYear()} ShodhCoach. All rights reserved. We teach research skills; we never write your thesis.</p>
       </div>
     </footer>
   );

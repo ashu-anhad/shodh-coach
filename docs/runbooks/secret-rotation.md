@@ -3,19 +3,19 @@
 # Runbook: rotate a secret
 
 **Use when:** a secret may have leaked (committed, pasted, laptop lost, ex-team member), on a schedule (every 12 months), or when a provider forces it.
-**Where secrets live:** AWS Secrets Manager `one-academy/prod/*`, injected into ECS tasks as environment variables. Staging uses the `.env` file on the staging server. GitHub only holds the OIDC role, no AWS keys.
+**Where secrets live:** AWS Secrets Manager `shodhcoach/prod/*`, injected into ECS tasks as environment variables. Staging uses the `.env` file on the staging server. GitHub only holds the OIDC role, no AWS keys.
 
 ## General steps
 
 1. Create the new value at the provider (keep the old one working if the provider allows two at once).
 2. Update Secrets Manager:
    ```bash
-   aws secretsmanager put-secret-value --secret-id one-academy/prod/<NAME> --secret-string '<new>'
+   aws secretsmanager put-secret-value --secret-id shodhcoach/prod/<NAME> --secret-string '<new>'
    ```
 3. Force new tasks so they read it:
    ```bash
    for svc in api worker beat; do
-     aws ecs update-service --cluster one-academy --service $svc --force-new-deployment
+     aws ecs update-service --cluster shodhcoach --service $svc --force-new-deployment
    done
    ```
 4. Verify the feature that uses the secret (table below).

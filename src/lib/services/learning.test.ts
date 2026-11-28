@@ -10,7 +10,7 @@ vi.mock("./base", async (importOriginal) => ({ ...(await importOriginal<typeof i
 
 beforeEach(async () => {
   resetDemo();
-  await login("priya@demo.oneacademy.in", "Demo@12345");
+  await login("priya@demo.shodhcoach.in", "Demo@12345");
 });
 const state = () => store.getState();
 const course = (id: string) => state().courses.find((c) => c.id === id)!;
@@ -80,7 +80,7 @@ describe("completion and certificate", () => {
     expect(state().enrolments.find((e) => e.courseId === "c03" && e.userId === "u-priya")?.completedAt).toBeTruthy();
   });
   it("builds readable certificate numbers", () => {
-    expect(newCertificateNo()).toMatch(/^OA-C-[A-HJKMNP-Z2-9]{8}$/);
+    expect(newCertificateNo()).toMatch(/^SC-C-[A-HJKMNP-Z2-9]{8}$/);
   });
 });
 

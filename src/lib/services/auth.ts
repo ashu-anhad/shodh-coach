@@ -67,7 +67,7 @@ export async function signup(input: SignupInput): Promise<User> {
     d.users.push(user);
     const token = uid("verify");
     d.tokens.push({ token, userId: user.id, kind: "verify_email", expiresAt: new Date(Date.now() + 24 * 3600e3).toISOString() });
-    sendMail(d, user.email, "Verify your email for One Academy",
+    sendMail(d, user.email, "Verify your email for ShodhCoach",
       `Hi ${user.fullName},\n\nConfirm your email address to start buying courses. This link works for 24 hours.`, `/verify-email?token=${token}`);
     startSession(d, user.id);
   });
@@ -103,7 +103,7 @@ export async function resendVerification(email: string): Promise<void> {
     if (!user || user.emailVerified) return;
     const token = uid("verify");
     d.tokens.push({ token, userId: user.id, kind: "verify_email", expiresAt: new Date(Date.now() + 24 * 3600e3).toISOString() });
-    sendMail(d, user.email, "Verify your email for One Academy", `Hi ${user.fullName},\n\nConfirm your email address.`, `/verify-email?token=${token}`);
+    sendMail(d, user.email, "Verify your email for ShodhCoach", `Hi ${user.fullName},\n\nConfirm your email address.`, `/verify-email?token=${token}`);
   });
 }
 
@@ -114,7 +114,7 @@ export async function forgotPassword(email: string): Promise<void> {
     if (!user) return;
     const token = uid("reset");
     d.tokens.push({ token, userId: user.id, kind: "reset_password", expiresAt: new Date(Date.now() + 3600e3).toISOString() });
-    sendMail(d, user.email, "Reset your One Academy password",
+    sendMail(d, user.email, "Reset your ShodhCoach password",
       `Hi ${user.fullName},\n\nChoose a new password. This link works for 1 hour. If you didn't ask for it, ignore this email.`, `/reset-password?token=${token}`);
   });
 }
@@ -145,7 +145,7 @@ export async function requestOtp(mobile: string): Promise<void> {
   const code = String(100000 + Math.floor(Math.random() * 900000));
   mutate((d) => {
     d.tokens.push({ token: `${digits}:${code}`, userId: user.id, kind: "otp", expiresAt: new Date(Date.now() + 5 * 60e3).toISOString() });
-    sendMail(d, `SMS to +91 ${digits}`, "Your One Academy OTP", `Your OTP is ${code}. It is valid for 5 minutes. Do not share it.`);
+    sendMail(d, `SMS to +91 ${digits}`, "Your ShodhCoach OTP", `Your OTP is ${code}. It is valid for 5 minutes. Do not share it.`);
   });
 }
 

@@ -64,14 +64,14 @@ docker push $REPO:$SHA
 # `aws ecs register-task-definition --cli-input-json file://td.json`
 
 # Run migrations
-aws ecs run-task --cluster one-academy --launch-type FARGATE \
+aws ecs run-task --cluster shodhcoach --launch-type FARGATE \
   --task-definition migrate:<rev> \
   --network-configuration "awsvpcConfiguration={subnets=[<private-subnet-ids>],securityGroups=[<ecs-sg>],assignPublicIp=DISABLED}"
 # wait for exit code 0 in the ECS console or logs
 
 # Update services
 for svc in api worker beat; do
-  aws ecs update-service --cluster one-academy --service $svc --task-definition $svc:<rev>
+  aws ecs update-service --cluster shodhcoach --service $svc --task-definition $svc:<rev>
 done
 
 # Web

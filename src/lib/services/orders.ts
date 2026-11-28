@@ -32,7 +32,7 @@ export function validateBilling(b: BillingInput): string | null {
 
 function nextOrderNo(d: AppState, at: string) {
   d.counters.order += 1;
-  return `OA-${at.slice(2, 4)}-${pad(d.counters.order)}`;
+  return `SC-${at.slice(2, 4)}-${pad(d.counters.order)}`;
 }
 
 function toItems(lines: ReturnType<typeof quote>["lines"]): OrderItem[] {
@@ -46,7 +46,7 @@ export function recordPaidOrder(d: AppState, user: User, items: OrderItem[], met
   const total = items.reduce((s, i) => s + i.totalPaise, 0);
   const order: Order = {
     id: uid("o"), orderNo: nextOrderNo(d, at), userId: user.id, items, subtotalPaise: items.reduce((s, i) => s + i.unitPaise, 0), discountPaise: items.reduce((s, i) => s + i.discountPaise, 0), totalPaise: total,
-    status: "paid", method, paymentRef: `pay_demo_${Math.random().toString(36).slice(2, 10)}`, invoiceNo: `OA/${financialYear(at)}/${pad(d.counters.invoice)}`,
+    status: "paid", method, paymentRef: `pay_demo_${Math.random().toString(36).slice(2, 10)}`, invoiceNo: `SC/${financialYear(at)}/${pad(d.counters.invoice)}`,
     billing: d.orders.filter((o) => o.userId === user.id).at(-1)?.billing ?? { name: user.fullName, email: user.email, stateCode: "27", address: user.profile?.institution ?? "India" }, createdAt: at, paidAt: at,
   };
   d.orders.push(order);
@@ -87,7 +87,7 @@ function markPaid(d: AppState, order: Order, user: User, method: Order["method"]
   order.paymentRef = order.paymentRef ?? `pay_demo_${Math.random().toString(36).slice(2, 10)}`;
   if (order.totalPaise > 0) {
     d.counters.invoice += 1;
-    order.invoiceNo = `OA/${financialYear(order.paidAt)}/${pad(d.counters.invoice)}`;
+    order.invoiceNo = `SC/${financialYear(order.paidAt)}/${pad(d.counters.invoice)}`;
   }
   if (order.couponCode) {
     const c = d.coupons.find((x) => x.code === order.couponCode);

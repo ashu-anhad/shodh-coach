@@ -11,7 +11,7 @@ Find the previous task definition revision for each service (the one that was ru
 
 ```bash
 export AWS_REGION=ap-south-1
-aws ecs describe-services --cluster one-academy --services api \
+aws ecs describe-services --cluster shodhcoach --services api \
   --query "services[0].deployments[*].[status,taskDefinition]"
 aws ecs list-task-definitions --family-prefix api --sort DESC --max-items 5
 ```
@@ -19,9 +19,9 @@ aws ecs list-task-definitions --family-prefix api --sort DESC --max-items 5
 Point each service back at it:
 
 ```bash
-aws ecs update-service --cluster one-academy --service api    --task-definition api:<previous-rev>
-aws ecs update-service --cluster one-academy --service worker --task-definition worker:<previous-rev>
-aws ecs update-service --cluster one-academy --service beat   --task-definition beat:<previous-rev>
+aws ecs update-service --cluster shodhcoach --service api    --task-definition api:<previous-rev>
+aws ecs update-service --cluster shodhcoach --service worker --task-definition worker:<previous-rev>
+aws ecs update-service --cluster shodhcoach --service beat   --task-definition beat:<previous-rev>
 ```
 
 Wait until each service shows one `PRIMARY` deployment and running count equals desired.

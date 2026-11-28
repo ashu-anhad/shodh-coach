@@ -31,7 +31,7 @@
 2. **Re-send failed webhooks:** in the Razorpay dashboard, view failed webhook deliveries for the outage window and retry them. Duplicates are safe (deduplicated by event ID).
 3. **Run reconciliation for the window** from a one-off task:
    ```bash
-   aws ecs run-task --cluster one-academy --launch-type FARGATE --task-definition worker:<rev> \
+   aws ecs run-task --cluster shodhcoach --launch-type FARGATE --task-definition worker:<rev> \
      --overrides '{"containerOverrides":[{"name":"worker","command":["python","-m","app.cli","reconcile-payments","--since","2026-11-20T06:00:00Z","--until","2026-11-20T09:00:00Z"]}]}' \
      --network-configuration "awsvpcConfiguration={subnets=[<private-subnets>],securityGroups=[<ecs-sg>],assignPublicIp=DISABLED}"
    ```

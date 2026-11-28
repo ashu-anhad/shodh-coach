@@ -12,8 +12,8 @@ export const LEGAL: LegalPage[] = [
     title: "Terms of use",
     updated: "2026-11-28",
     sections: [
-      { heading: "Using One Academy", body: "You may use One Academy for your own learning. You must give accurate details, keep your password private and not share your account." },
-      { heading: "Content and licence", body: "Courses, videos and resources belong to One Academy or its instructors. Your purchase gives you a personal, non-transferable licence to view them. You may not copy, resell or publish them." },
+      { heading: "Using ShodhCoach", body: "You may use ShodhCoach for your own learning. You must give accurate details, keep your password private and not share your account." },
+      { heading: "Content and licence", body: "Courses, videos and resources belong to ShodhCoach or its instructors. Your purchase gives you a personal, non-transferable licence to view them. You may not copy, resell or publish them." },
       { heading: "Conduct", body: "Be respectful in live sessions, doubts and reviews. We may remove content or suspend accounts that break these rules." },
       { heading: "Liability", body: "Courses are educational. We do not guarantee admission, publication or any examination result." },
     ],

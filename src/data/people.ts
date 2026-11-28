@@ -68,24 +68,24 @@ function syntheticLearners(): User[] {
 }
 
 export const USERS: User[] = [
-  user("u-priya", "Priya Menon", "priya@demo.oneacademy.in", ["learner"], {
+  user("u-priya", "Priya Menon", "priya@demo.shodhcoach.in", ["learner"], {
     mobile: "9820012345", profile: priyaProfile, marketingOptIn: true, createdAt: "2026-10-04T08:30:00.000Z",
   }),
-  user("u-rajesh", "Rajesh Kumar", "rajesh@demo.oneacademy.in", ["learner"], {
+  user("u-rajesh", "Rajesh Kumar", "rajesh@demo.shodhcoach.in", ["learner"], {
     mobile: "9811098765", profile: rajeshProfile, createdAt: "2026-09-18T12:10:00.000Z",
   }),
-  user("u-arjun", "Arjun Nambiar", "arjun@demo.oneacademy.in", ["learner"], {
+  user("u-arjun", "Arjun Nambiar", "arjun@demo.shodhcoach.in", ["learner"], {
     onboarded: false, emailVerified: false, createdAt: "2026-11-24T16:45:00.000Z",
   }),
-  user("u-ananya", "Dr. Ananya Rao", "ananya@demo.oneacademy.in", ["instructor", "mentor"], { createdAt: "2026-08-15T09:00:00.000Z" }),
-  user("u-meena", "Dr. Meena Iyer", "meena@demo.oneacademy.in", ["instructor", "mentor"], { createdAt: "2026-08-20T09:00:00.000Z" }),
-  user("u-vikram", "Prof. Vikram Sethi", "vikram@demo.oneacademy.in", ["instructor", "mentor"], { createdAt: "2026-08-22T09:00:00.000Z" }),
-  user("u-kavita", "Dr. Kavita Nair", "kavita@demo.oneacademy.in", ["mentor"], { createdAt: "2026-09-02T09:00:00.000Z" }),
-  user("u-sana", "Sana Qureshi", "sana@demo.oneacademy.in", ["ta"], { createdAt: "2026-09-05T09:00:00.000Z" }),
-  user("u-content", "Content Manager", "content@demo.oneacademy.in", ["content_manager"]),
-  user("u-support", "Support Agent", "support@demo.oneacademy.in", ["support"]),
-  user("u-finance", "Finance Manager", "finance@demo.oneacademy.in", ["finance"]),
-  user("u-admin", "Super Admin", "admin@demo.oneacademy.in", ["super_admin"]),
+  user("u-ananya", "Dr. Ananya Rao", "ananya@demo.shodhcoach.in", ["instructor", "mentor"], { createdAt: "2026-08-15T09:00:00.000Z" }),
+  user("u-meena", "Dr. Meena Iyer", "meena@demo.shodhcoach.in", ["instructor", "mentor"], { createdAt: "2026-08-20T09:00:00.000Z" }),
+  user("u-vikram", "Prof. Vikram Sethi", "vikram@demo.shodhcoach.in", ["instructor", "mentor"], { createdAt: "2026-08-22T09:00:00.000Z" }),
+  user("u-kavita", "Dr. Kavita Nair", "kavita@demo.shodhcoach.in", ["mentor"], { createdAt: "2026-09-02T09:00:00.000Z" }),
+  user("u-sana", "Sana Qureshi", "sana@demo.shodhcoach.in", ["ta"], { createdAt: "2026-09-05T09:00:00.000Z" }),
+  user("u-content", "Content Manager", "content@demo.shodhcoach.in", ["content_manager"]),
+  user("u-support", "Support Agent", "support@demo.shodhcoach.in", ["support"]),
+  user("u-finance", "Finance Manager", "finance@demo.shodhcoach.in", ["finance"]),
+  user("u-admin", "Super Admin", "admin@demo.shodhcoach.in", ["super_admin"]),
   ...syntheticLearners(),
 ];
 

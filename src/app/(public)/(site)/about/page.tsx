@@ -6,7 +6,7 @@ export default function AboutPage() {
   return (
     <div className="max-w-3xl">
       <PageTitle>About</PageTitle>
-      <PageHeader title="About One Academy" description="Learning and support for PhD scholars in India." />
+      <PageHeader title="About ShodhCoach" description="Learning and support for PhD scholars in India." />
       <section aria-labelledby="mission"><h2 id="mission" className="text-xl font-semibold">Why we exist</h2>
         <p className="mt-2">A PhD is lonely and the path is rarely explained. We organise learning by the stage you are in, add live help when you are stuck, and teach you to do your own research.</p></section>
       <section aria-labelledby="how" className="mt-6"><h2 id="how" className="text-xl font-semibold">How we work</h2>

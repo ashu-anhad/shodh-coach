@@ -2,7 +2,7 @@
 const COMMON = new Set([
   "password12", "password123", "password1234", "password12345", "passw0rd123", "admin12345", "welcome123",
   "welcome1234", "letmein123", "changeme123", "iloveyou123", "qwerty12345", "qwertyuiop", "1234567890",
-  "0123456789", "abcd123456", "oneacademy", "oneacademy123", "test123456", "123456789a",
+  "0123456789", "abcd123456", "shodhcoach", "shodhcoach123", "test123456", "123456789a",
 ]);
 
 export const PASSWORD_MIN = 10;

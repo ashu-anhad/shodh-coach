@@ -29,7 +29,7 @@ export default function CertificatePage() {
 
   const verifyUrl = `${origin}/verify/${cert.certificateNo}`;
   const issued = new Date(cert.issuedAt);
-  const linkedin = `https://www.linkedin.com/profile/add?${new URLSearchParams({ startTask: "CERTIFICATION_NAME", name: cert.title, organizationName: "One Academy", issueYear: String(issued.getUTCFullYear()), issueMonth: String(issued.getUTCMonth() + 1), certId: cert.certificateNo, certUrl: verifyUrl })}`;
+  const linkedin = `https://www.linkedin.com/profile/add?${new URLSearchParams({ startTask: "CERTIFICATION_NAME", name: cert.title, organizationName: "ShodhCoach", issueYear: String(issued.getUTCFullYear()), issueMonth: String(issued.getUTCMonth() + 1), certId: cert.certificateNo, certUrl: verifyUrl })}`;
 
   return (
     <>
@@ -40,7 +40,7 @@ export default function CertificatePage() {
         <Link href="/certificates" className="text-sm underline">All certificates</Link>
       </div>
       <article aria-label="Certificate" className="mx-auto max-w-3xl rounded-lg border-4 border-double border-accent-700 bg-white p-8 text-center">
-        <p className="font-display text-lg tracking-wide text-accent-800 uppercase">One Academy</p>
+        <p className="font-display text-lg tracking-wide text-accent-800 uppercase">ShodhCoach</p>
         <h1 className="mt-4 font-display text-3xl font-semibold">{CERT_TYPE[cert.type]}</h1>
         <p className="mt-6 text-muted">This is to certify that</p>
         <p className="mt-2 font-display text-4xl font-semibold">{cert.recipientName}</p>
@@ -48,7 +48,7 @@ export default function CertificatePage() {
         <p className="mx-auto mt-2 max-w-xl text-xl font-medium">{cert.title}</p>
         <p className="mt-2 text-muted">{cert.hours} hours of learning · issued {formatDateTime(cert.issuedAt, "date")}</p>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4 text-left">
-          <div className="text-sm"><p className="font-semibold">Dr. Ananya Rao</p><p className="text-muted">Domain lead, One Academy</p><p className="mt-3 text-muted">Certificate no.</p><p className="font-mono">{cert.certificateNo}</p></div>
+          <div className="text-sm"><p className="font-semibold">Dr. Ananya Rao</p><p className="text-muted">Domain lead, ShodhCoach</p><p className="mt-3 text-muted">Certificate no.</p><p className="font-mono">{cert.certificateNo}</p></div>
           <div className="text-center">{origin && <QRCode value={verifyUrl} size={96} />}<p className="mt-1 text-xs text-muted">Scan to verify</p></div>
         </div>
         {cert.status === "revoked" && <p className="mt-4 font-semibold text-danger">Revoked: {cert.revokedReason}</p>}

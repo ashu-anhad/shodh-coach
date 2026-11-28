@@ -67,7 +67,7 @@ export async function decideRefund(refundId: string, approve: boolean, note?: st
     const user = d.users.find((u) => u.id === r.userId);
     if (approve) {
       d.counters.invoice += 1;
-      r.creditNoteNo = `OA/CN/${financialYear(r.decidedAt)}/${String(d.counters.invoice).padStart(6, "0")}`;
+      r.creditNoteNo = `SC/CN/${financialYear(r.decidedAt)}/${String(d.counters.invoice).padStart(6, "0")}`;
       order.refundedPaise = (order.refundedPaise ?? 0) + r.amountPaise;
       order.status = order.refundedPaise >= order.totalPaise ? "refunded" : "partially_refunded";
       r.itemIds.forEach((k) => revokeAccess(d, order, k));

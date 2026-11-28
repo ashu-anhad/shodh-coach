@@ -10,12 +10,12 @@ import { decideRefund, requestRefund } from "./refunds";
 
 vi.mock("./base", async (importOriginal) => ({ ...(await importOriginal<typeof import("./base")>()), delay: async () => {} }));
 
-const billing: BillingInput = { name: "Priya Test", email: "priya@demo.oneacademy.in", stateCode: "27", address: "12 MG Road, Pune", acceptTerms: true };
+const billing: BillingInput = { name: "Priya Test", email: "priya@demo.shodhcoach.in", stateCode: "27", address: "12 MG Road, Pune", acceptTerms: true };
 const state = () => store.getState();
 
 beforeEach(async () => {
   resetDemo();
-  await login("priya@demo.oneacademy.in", "Demo@12345");
+  await login("priya@demo.shodhcoach.in", "Demo@12345");
 });
 
 describe("checkout", () => {
@@ -25,7 +25,7 @@ describe("checkout", () => {
     expect(activeEnrolment(state().enrolments, "u-priya", "c05")).toBeUndefined();
     await payOrder(order.id, "success");
     expect(state().orders.find((o) => o.id === order.id)).toMatchObject({ status: "paid" });
-    expect(state().orders.find((o) => o.id === order.id)?.invoiceNo).toMatch(/^OA\/2026-27\/\d{6}$/);
+    expect(state().orders.find((o) => o.id === order.id)?.invoiceNo).toMatch(/^SC\/2026-27\/\d{6}$/);
     expect(activeEnrolment(state().enrolments, "u-priya", "c05")).toBeTruthy();
   });
 
@@ -88,7 +88,7 @@ describe("refunds", () => {
     expect(refund.amountPaise).toBe(order.totalPaise);
     await decideRefund(refund.id, true);
     expect(state().refunds[0]).toMatchObject({ status: "approved" });
-    expect(state().refunds[0].creditNoteNo).toMatch(/^OA\/CN\//);
+    expect(state().refunds[0].creditNoteNo).toMatch(/^SC\/CN\//);
     expect(state().orders.find((o) => o.id === order.id)?.status).toBe("refunded");
     expect(activeEnrolment(state().enrolments, "u-priya", "c05")).toBeUndefined();
   });
@@ -133,7 +133,7 @@ describe("membership", () => {
 
 describe("certificate name correction", () => {
   it("is allowed once", async () => {
-    await login("priya@demo.oneacademy.in", "Demo@12345");
+    await login("priya@demo.shodhcoach.in", "Demo@12345");
     await requestNameCorrection("ct1", "Priya M. Menon");
     expect(state().certificates.find((c) => c.id === "ct1")?.nameCorrection?.status).toBe("pending");
     await expect(requestNameCorrection("ct1", "Another Name")).rejects.toMatchObject({ code: "already_used" });

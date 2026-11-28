@@ -10,25 +10,25 @@ import { buildReviews } from "./reviews";
 import { CATEGORIES } from "./taxonomy";
 
 /** Bump when seed data changes in a way that should reset every browser's saved demo data. */
-export const SEED_VERSION = "r4-1";
+export const SEED_VERSION = "r4-2";
 
 const billing = (name: string, email: string) => ({ name, email, stateCode: "27", address: "Pune, Maharashtra" });
 
 const ORDERS: Order[] = [
-  { id: "o1", orderNo: "OA-26-000012", userId: "u-priya", status: "paid", method: "upi", paymentRef: "pay_demo_001", invoiceNo: "OA/2026-27/000012",
+  { id: "o1", orderNo: "SC-26-000012", userId: "u-priya", status: "paid", method: "upi", paymentRef: "pay_demo_001", invoiceNo: "SC/2026-27/000012",
     items: [
       { type: "course", id: "c01", title: "Starting Your PhD Right", unitPaise: 149900, discountPaise: 0, totalPaise: 149900 },
       { type: "course", id: "c03", title: "Reference Management with Zotero / Mendeley", unitPaise: 99900, discountPaise: 0, totalPaise: 99900 },
     ],
-    subtotalPaise: 249800, discountPaise: 0, totalPaise: 249800, billing: billing("Priya Menon", "priya@demo.oneacademy.in"),
+    subtotalPaise: 249800, discountPaise: 0, totalPaise: 249800, billing: billing("Priya Menon", "priya@demo.shodhcoach.in"),
     createdAt: "2026-10-10T07:10:00.000Z", paidAt: "2026-10-10T07:11:00.000Z" },
-  { id: "o2", orderNo: "OA-26-000031", userId: "u-priya", status: "paid", method: "card", paymentRef: "pay_demo_002", invoiceNo: "OA/2026-27/000031", couponCode: "WELCOME10",
+  { id: "o2", orderNo: "SC-26-000031", userId: "u-priya", status: "paid", method: "card", paymentRef: "pay_demo_002", invoiceNo: "SC/2026-27/000031", couponCode: "WELCOME10",
     items: [{ type: "course", id: "c04", title: "Literature Search Strategies", unitPaise: 179900, discountPaise: 17990, totalPaise: 161910 }],
-    subtotalPaise: 179900, discountPaise: 17990, totalPaise: 161910, billing: billing("Priya Menon", "priya@demo.oneacademy.in"),
+    subtotalPaise: 179900, discountPaise: 17990, totalPaise: 161910, billing: billing("Priya Menon", "priya@demo.shodhcoach.in"),
     createdAt: "2026-11-02T10:20:00.000Z", paidAt: "2026-11-02T10:21:00.000Z" },
-  { id: "o3", orderNo: "OA-26-000018", userId: "u-rajesh", status: "paid", method: "netbanking", paymentRef: "pay_demo_003", invoiceNo: "OA/2026-27/000018",
+  { id: "o3", orderNo: "SC-26-000018", userId: "u-rajesh", status: "paid", method: "netbanking", paymentRef: "pay_demo_003", invoiceNo: "SC/2026-27/000018",
     items: [{ type: "course", id: "c12", title: "SPSS for Researchers", unitPaise: 349900, discountPaise: 0, totalPaise: 349900 }],
-    subtotalPaise: 349900, discountPaise: 0, totalPaise: 349900, billing: { ...billing("Rajesh Kumar", "rajesh@demo.oneacademy.in"), stateCode: "07", address: "New Delhi" },
+    subtotalPaise: 349900, discountPaise: 0, totalPaise: 349900, billing: { ...billing("Rajesh Kumar", "rajesh@demo.shodhcoach.in"), stateCode: "07", address: "New Delhi" },
     createdAt: "2026-10-18T13:40:00.000Z", paidAt: "2026-10-18T13:41:00.000Z" },
 ];
 
@@ -97,16 +97,16 @@ const reg = (id: string, sessionId: string, userId: string, name: string, email:
   id, sessionId, userId, name, email, status: "registered", createdAt: "2026-11-25T10:00:00.000Z",
 });
 const REGISTRATIONS: SessionRegistration[] = [
-  reg("rg1", "s01", "u-priya", "Priya Menon", "priya@demo.oneacademy.in"),
-  reg("rg2", "s02", "u-priya", "Priya Menon", "priya@demo.oneacademy.in"),
-  reg("rg3", "s02", "u-rajesh", "Rajesh Kumar", "rajesh@demo.oneacademy.in"),
-  reg("rg4", "s04", "u-rajesh", "Rajesh Kumar", "rajesh@demo.oneacademy.in"),
-  { ...reg("rg5", "s09", "u-priya", "Priya Menon", "priya@demo.oneacademy.in"), status: "attended" },
+  reg("rg1", "s01", "u-priya", "Priya Menon", "priya@demo.shodhcoach.in"),
+  reg("rg2", "s02", "u-priya", "Priya Menon", "priya@demo.shodhcoach.in"),
+  reg("rg3", "s02", "u-rajesh", "Rajesh Kumar", "rajesh@demo.shodhcoach.in"),
+  reg("rg4", "s04", "u-rajesh", "Rajesh Kumar", "rajesh@demo.shodhcoach.in"),
+  { ...reg("rg5", "s09", "u-priya", "Priya Menon", "priya@demo.shodhcoach.in"), status: "attended" },
 ];
 
 const CERTIFICATES: Certificate[] = [
-  { id: "ct1", certificateNo: "OA-C-7K3M9Q2X", userId: "u-priya", courseId: "c01", recipientName: "Priya Menon", title: "Starting Your PhD Right: Mindset, Planning & Supervisor Relationship", hours: 2, type: "completion", issuedAt: "2026-10-28T11:01:00.000Z", status: "valid" },
-  { id: "ct2", certificateNo: "OA-C-4H8N2R6D", userId: "u-s03", courseId: "c01", recipientName: "Kabir Reddy", title: "Starting Your PhD Right: Mindset, Planning & Supervisor Relationship", hours: 2, type: "completion", issuedAt: "2026-10-30T08:00:00.000Z", status: "revoked", revokedReason: "Issued in error" },
+  { id: "ct1", certificateNo: "SC-C-7K3M9Q2X", userId: "u-priya", courseId: "c01", recipientName: "Priya Menon", title: "Starting Your PhD Right: Mindset, Planning & Supervisor Relationship", hours: 2, type: "completion", issuedAt: "2026-10-28T11:01:00.000Z", status: "valid" },
+  { id: "ct2", certificateNo: "SC-C-4H8N2R6D", userId: "u-s03", courseId: "c01", recipientName: "Kabir Reddy", title: "Starting Your PhD Right: Mindset, Planning & Supervisor Relationship", hours: 2, type: "completion", issuedAt: "2026-10-30T08:00:00.000Z", status: "revoked", revokedReason: "Issued in error" },
 ];
 
 const NOTIFICATIONS: AppNotification[] = [

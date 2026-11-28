@@ -96,7 +96,7 @@ export default function SignupPage() {
             {(f) => <Checkbox name={f.name} label={<>I accept the <Link href="/legal/privacy" target="_blank" className="text-accent-800 underline">Privacy Policy</Link></>} error={f.error} checked={f.value} onChange={(e) => f.onChange(e.target.checked)} onBlur={f.onBlur} />}
           </FormField>
           <FormField control={form.control} name="acceptIntegrity" label="Integrity">
-            {(f) => <Checkbox name={f.name} label={<>I accept the <Link href="/legal/academic-integrity" target="_blank" className="text-accent-800 underline">Academic Integrity Policy</Link>: I will use One Academy to learn, not to have my work written for me</>} error={f.error} checked={f.value} onChange={(e) => f.onChange(e.target.checked)} onBlur={f.onBlur} />}
+            {(f) => <Checkbox name={f.name} label={<>I accept the <Link href="/legal/academic-integrity" target="_blank" className="text-accent-800 underline">Academic Integrity Policy</Link>: I will use ShodhCoach to learn, not to have my work written for me</>} error={f.error} checked={f.value} onChange={(e) => f.onChange(e.target.checked)} onBlur={f.onBlur} />}
           </FormField>
         </fieldset>
         <FormField control={form.control} name="marketingOptIn" label="Marketing">

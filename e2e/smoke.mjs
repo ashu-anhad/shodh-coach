@@ -44,7 +44,7 @@ await settle(page, 900);
 ok("guard: /dashboard redirects visitor to login with next", page.url().includes("/login?next=/dashboard"), page.url());
 
 // C. Wrong password
-await page.type("input[type=email]", "priya@demo.oneacademy.in");
+await page.type("input[type=email]", "priya@demo.shodhcoach.in");
 await page.type("input[type=password]", "wrong-password-1");
 await page.click("button[type=submit]");
 await settle(page, 900);
@@ -101,7 +101,7 @@ await settle(page, 1200);
 ok("signup: success screen asks to verify email", (await text(page)).includes("Check your email to verify your account"));
 await page.goto(`${BASE}/dev/mailbox`, { waitUntil: "networkidle0" });
 await settle(page, 700);
-ok("signup: verification email is in the mock mailbox", (await text(page)).includes("Verify your email for One Academy"));
+ok("signup: verification email is in the mock mailbox", (await text(page)).includes("Verify your email for ShodhCoach"));
 await page.screenshot({ path: SHOTS + "05-mailbox.png" });
 
 // J. Round 1: public site
@@ -123,7 +123,7 @@ await settle(page, 600);
 await page.goto(`${BASE}/cart`, { waitUntil: "networkidle0" });
 await settle(page, 700);
 ok("cart: added course appears", (await text(page)).includes("Your cart") && !(await text(page)).includes("Your cart is empty"), before);
-for (const [path, needle] of [["/roadmap", "Your PhD roadmap"], ["/bundles", "Learning paths"], ["/pricing", "Membership plans"], ["/live", "Live sessions"], ["/mentors", "1:1 mentoring"], ["/instructors", "Our instructors"], ["/resources", "Resources"], ["/faq", "Frequently asked questions"], ["/help", "Help centre"], ["/about", "About One Academy"], ["/contact", "Contact us"], ["/legal/privacy", "pending legal review"], ["/verify/OA-C-7K3M9Q2X", "Valid certificate"], ["/verify/OA-C-4H8N2R6D", "revoked"], ["/verify/NOPE", "not found"]]) {
+for (const [path, needle] of [["/roadmap", "Your PhD roadmap"], ["/bundles", "Learning paths"], ["/pricing", "Membership plans"], ["/live", "Live sessions"], ["/mentors", "1:1 mentoring"], ["/instructors", "Our instructors"], ["/resources", "Resources"], ["/faq", "Frequently asked questions"], ["/help", "Help centre"], ["/about", "About ShodhCoach"], ["/contact", "Contact us"], ["/legal/privacy", "pending legal review"], ["/verify/SC-C-7K3M9Q2X", "Valid certificate"], ["/verify/SC-C-4H8N2R6D", "revoked"], ["/verify/NOPE", "not found"]]) {
   await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
   await settle(page, 400);
   ok(`public: ${path}`, (await text(page)).includes(needle));
@@ -150,13 +150,13 @@ for (const path of ["/courses", "/pricing", "/roadmap"]) {
 // K. Round 2: accounts, onboarding, learner home
 page = await fresh();
 await page.goto(`${BASE}/forgot-password`, { waitUntil: "networkidle0" });
-await page.type("input[type=email]", "priya@demo.oneacademy.in");
+await page.type("input[type=email]", "priya@demo.shodhcoach.in");
 await page.click("button[type=submit]");
 await settle(page, 900);
 ok("forgot password: neutral confirmation", (await text(page)).includes("If an account uses that email"));
 await page.goto(`${BASE}/dev/mailbox`, { waitUntil: "networkidle0" });
 await settle(page, 600);
-ok("forgot password: reset email in mailbox", (await text(page)).includes("Reset your One Academy password"));
+ok("forgot password: reset email in mailbox", (await text(page)).includes("Reset your ShodhCoach password"));
 await page.goto(`${BASE}/reset-password?token=nope`, { waitUntil: "networkidle0" });
 await page.type("input[autocomplete=new-password]", "brand-new-passphrase-1");
 const pw = await page.$$("input[type=password]");
@@ -333,7 +333,7 @@ await page.goto(`${BASE}/orders`, { waitUntil: "networkidle0" });
 await settle(page, 600);
 ok("orders: the new order is listed as paid", (await text(page)).includes("Writing a Literature Review") && (await text(page)).includes("Paid"));
 await page.click("::-p-text(Writing a Literature Review)").catch(() => {});
-const href = await page.evaluate(() => [...document.querySelectorAll("a")].map((a) => a.getAttribute("href")).filter((h) => /^\/orders\/OA-/.test(h) && !h.includes("invoice"))[0]);
+const href = await page.evaluate(() => [...document.querySelectorAll("a")].map((a) => a.getAttribute("href")).filter((h) => /^\/orders\/SC-/.test(h) && !h.includes("invoice"))[0]);
 await page.goto(`${BASE}${href}/invoice`, { waitUntil: "networkidle0" });
 await settle(page, 600);
 ok("invoice: GST tax invoice with CGST, SGST and SAC", (await text(page)).includes("Tax invoice") && (await text(page)).includes("CGST 9%"));
@@ -348,7 +348,7 @@ ok("refund: request is recorded as requested", (await text(page)).toLowerCase().
 await page.click("summary");
 await page.click("::-p-text(Approve refund)");
 await settle(page, 900);
-ok("refund: approval issues a credit note", (await text(page)).includes("Credit note OA/CN/"));
+ok("refund: approval issues a credit note", (await text(page)).includes("Credit note SC/CN/"));
 await page.goto(`${BASE}/learn/writing-a-literature-review`, { waitUntil: "networkidle0" });
 await settle(page, 900);
 ok("refund: access is revoked", (await text(page)).includes("have access"));
@@ -390,8 +390,8 @@ page = await fresh();
 await demoLogin(page, "Learner (Priya");
 await page.goto(`${BASE}/certificates`, { waitUntil: "networkidle0" });
 await settle(page, 600);
-ok("certificates: the earned certificate is listed", (await text(page)).includes("Starting Your PhD Right") && (await text(page)).includes("OA-C-7K3M9Q2X"));
-await page.goto(`${BASE}/certificates/OA-C-7K3M9Q2X`, { waitUntil: "networkidle0" });
+ok("certificates: the earned certificate is listed", (await text(page)).includes("Starting Your PhD Right") && (await text(page)).includes("SC-C-7K3M9Q2X"));
+await page.goto(`${BASE}/certificates/SC-C-7K3M9Q2X`, { waitUntil: "networkidle0" });
 await settle(page, 800);
 ok("certificate: has a QR code, PDF and LinkedIn actions", (await page.$("article svg")) !== null && (await text(page)).includes("Download PDF") && (await text(page)).includes("Add to LinkedIn"));
 await page.screenshot({ path: SHOTS + "12-certificate.png" });

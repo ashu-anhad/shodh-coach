@@ -6,7 +6,7 @@
 import { createSeedState, SEED_VERSION } from "~/data/seed";
 import type { AppState } from "./types";
 
-export const STORAGE_KEY = "oa.demo";
+export const STORAGE_KEY = "shodhcoach.demo";
 
 // Same object on the server and on the client's first render, so hydration always matches.
 const seedSnapshot: AppState = createSeedState();

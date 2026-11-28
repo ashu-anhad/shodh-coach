@@ -1,5 +1,5 @@
 /*
- * One Academy design tokens (NFR-12). The single source for colour, radius, spacing and type.
+ * ShodhCoach design tokens (NFR-12). The single source for colour, radius, spacing and type.
  * `app.css` maps these into the Tailwind theme, so components use classes like `bg-accent`.
  * Colours are hex so `tokens.test.ts` can check AA contrast for every text/background pair.
  */

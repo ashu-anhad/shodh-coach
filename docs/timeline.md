@@ -1,13 +1,13 @@
 > **STALE (28 Nov 2026):** this document was written for the earlier Python/FastAPI + React stack, which has been replaced by Next.js + PostgreSQL only (BRD v2.0). Use it for requirements and business rules only. It will be rewritten for Step 2. Current plan: [`docs/frontend-plan.md`](frontend-plan.md).
 
-# One Academy: Build Timeline
+# ShodhCoach: Build Timeline
 
 Agreed: 30 October 2026
 Team: founder + Claude Code
 Launch scope: a narrow "sell and stream courses" MVP in 4 weeks. The rest of the BRD's [P1] list follows in months 2–3, then P2 and P3.
 
 Related docs:
-- Architecture diagram: [`architecture.svg`](architecture.svg); full plan page: [`one-academy-plan.html`](one-academy-plan.html)
+- Architecture diagram: [`architecture.svg`](architecture.svg); full plan page: [`shodhcoach-plan.html`](shodhcoach-plan.html)
 - Step-by-step module guides: [`modules/README.md`](modules/README.md)
 - Decisions log: [`decisions.md`](decisions.md)
 
