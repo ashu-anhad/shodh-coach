@@ -19,10 +19,14 @@
   --color-neutral-900: var(--oa-neutral-900);
   --color-accent-50: var(--oa-accent-50);
   --color-accent-100: var(--oa-accent-100);
+  --color-accent-200: var(--oa-accent-200);
   --color-accent: var(--oa-accent-600);
   --color-accent-700: var(--oa-accent-700);
   --color-accent-800: var(--oa-accent-800);
   --color-accent-fg: var(--oa-accent-fg);
+  --color-brand-light: var(--oa-brand-light);
+  --color-highlight: var(--oa-highlight);
+  --color-highlight-fg: var(--oa-highlight-fg);
   --color-success-50: var(--oa-success-50);
   --color-success: var(--oa-success-600);
   --color-success-800: var(--oa-success-800);
@@ -50,7 +54,7 @@
 
   --font-display: var(--oa-font-display);
   --font-brand: "Sora Variable", "Sora", system-ui, sans-serif;
-  --color-brand: #0b4f5c; /* logo teal */
+  --color-brand: var(--oa-accent-600); /* logo teal */
   --font-sans: var(--oa-font-body);
   --text-xs: var(--oa-text-xs);
   --text-sm: var(--oa-text-sm);

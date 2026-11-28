@@ -15,7 +15,7 @@ export function CoverArt({ hue, label, className }: { hue: number; label?: strin
     <div
       aria-hidden="true"
       className={cn("relative flex aspect-video items-end overflow-hidden rounded-md p-3 text-white", className)}
-      style={{ background: `linear-gradient(135deg, hsl(${hue} 55% 24%), hsl(${(hue + 40) % 360} 60% 36%))` }}
+      style={{ background: `linear-gradient(135deg, var(--oa-accent-700), hsl(${hue} 42% 34%))` }}
     >
       <span className="absolute -top-8 -right-8 size-32 rounded-full bg-white/10" />
       <span className="absolute right-6 bottom-2 size-16 rounded-full bg-white/10" />
@@ -27,7 +27,7 @@ export function CoverArt({ hue, label, className }: { hue: number; label?: strin
 export function Stars({ rating, count }: { rating: number; count?: number }) {
   return (
     <span className="inline-flex items-center gap-1 text-sm">
-      <Icon name="star" className="size-4 fill-warning text-warning" />
+      <Icon name="star" className="size-4 fill-highlight text-warning" />
       <span className="font-semibold">{rating.toFixed(1)}</span>
       {count !== undefined && <span className="text-muted">({count})</span>}
     </span>

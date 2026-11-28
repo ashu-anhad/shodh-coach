@@ -6,24 +6,28 @@
 :root {
   /* Neutral scale */
   --oa-neutral-0: #ffffff;
-  --oa-neutral-50: #f8fafc;
-  --oa-neutral-100: #f1f5f9;
-  --oa-neutral-200: #e2e8f0;
-  --oa-neutral-300: #cbd5e1;
-  --oa-neutral-400: #94a3b8;
-  --oa-neutral-500: #64748b;
-  --oa-neutral-600: #475569;
-  --oa-neutral-700: #334155;
-  --oa-neutral-800: #1e293b;
-  --oa-neutral-900: #0f172a;
+  --oa-neutral-50: #f6f9f9;
+  --oa-neutral-100: #edf2f3;
+  --oa-neutral-200: #dce5e7;
+  --oa-neutral-300: #c3d0d3;
+  --oa-neutral-400: #8ea2a7;
+  --oa-neutral-500: #5a7177;
+  --oa-neutral-600: #43575c;
+  --oa-neutral-700: #304146;
+  --oa-neutral-800: #1d2c31;
+  --oa-neutral-900: #0c1b1f;
 
-  /* One accent colour */
-  --oa-accent-50: #f0fdfa;
-  --oa-accent-100: #ccfbf1;
-  --oa-accent-600: #0f766e;
-  --oa-accent-700: #115e59;
-  --oa-accent-800: #134e4a;
+  /* Brand colours from the logo: deep teal (primary), light teal and amber (highlight) */
+  --oa-accent-50: #eef6f7;
+  --oa-accent-100: #d6e9ea;
+  --oa-accent-200: #b0d5d7;
+  --oa-accent-600: #0b4f5c; /* logo teal */
+  --oa-accent-700: #083f4a;
+  --oa-accent-800: #06303a;
   --oa-accent-fg: #ffffff;
+  --oa-brand-light: #8fc1c3; /* logo light teal: decorative only */
+  --oa-highlight: #f2a93b; /* logo amber: fills and decoration, never body text */
+  --oa-highlight-fg: #3b2704; /* text on the amber */
 
   /* Semantic colours: solid (`-600`, white text) and subtle (`-50` background, `-800` text) */
   --oa-success-50: #f0fdf4;

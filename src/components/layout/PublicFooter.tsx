@@ -70,7 +70,7 @@ function Newsletter() {
 
 export function PublicFooter() {
   return (
-    <footer className="mt-auto bg-neutral-900 text-white">
+    <footer className="mt-auto bg-neutral-900 text-white border-t-4 border-highlight">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-5">
         <div className="lg:col-span-1">
           <p className="font-display text-xl font-semibold">{site.name}</p>
