@@ -1,14 +1,14 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (backend B6 done and committed in `0a45c54`, migration not yet applied)
+**Last updated:** 28 Nov 2026 (backend B6 done, committed in `0a45c54` and migrated)
 **Working branch:** `develop`. Nothing is uncommitted (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
 
-**Backend B6 (studio, admin and video) is built, tested, committed in `0a45c54` and pushed to `origin/develop`; migration `0005_studio_video` is not applied to Supabase yet.** Checks on 28 Nov: `npm run check` passes (lint clean, typecheck clean, 374 unit and integration tests in 30 files, production build). Also checked over HTTP and in a headless browser on a real `next dev` server in API mode with the in-memory database and the sample data (`PGLITE_SEED=sample`): admin dashboard, users (server paging and search), user 360 view, audit log, reports with CSV, support desk, templates, certificates, sessions and mentors, roles, orders, leads, coupons; learners and visitors refused on admin routes; a mock video uploaded, processed and played; a forged Mux webhook refused; a resource uploaded with a file. `npm run e2e` and `npm run e2e:api` were not run (full browser suites run once, at the end of B8).
+**Backend B6 (studio, admin and video) is built, tested, committed in `0a45c54` and pushed to `origin/develop`. Migration `0005_studio_video` was applied to Supabase on 28 Nov 2026 (`npm run db:check` passes: 56 tables, row-level security on all, no public grants).** Checks on 28 Nov: `npm run check` passes (lint clean, typecheck clean, 374 unit and integration tests in 30 files, production build). Also checked over HTTP and in a headless browser on a real `next dev` server in API mode with the in-memory database and the sample data (`PGLITE_SEED=sample`): admin dashboard, users (server paging and search), user 360 view, audit log, reports with CSV, support desk, templates, certificates, sessions and mentors, roles, orders, leads, coupons; learners and visitors refused on admin routes; a mock video uploaded, processed and played; a forged Mux webhook refused; a resource uploaded with a file. `npm run e2e` and `npm run e2e:api` were not run (full browser suites run once, at the end of B8).
 
-First steps next session: (1) apply the migration with `npm run db:migrate` and run `npm run db:check`; (2) start B7 (hardening and launch) from `docs/backend-plan.md`.
+First step next session: start B7 (hardening and launch) from `docs/backend-plan.md`.
 
 Founder's choices for B6 (28 Nov, in `docs/decisions.md`): true server paging for admin lists; the real Mux provider now (the mock stays the default until keys exist); a switched-off template sends nothing, security emails included; session recordings on Mux are part of B6.
 
@@ -194,7 +194,7 @@ Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are th
 
 ## Uncommitted work
 
-Nothing is uncommitted. B6 is `0a45c54` (pushed); its migration `drizzle/0005_studio_video.sql` is not applied to Supabase yet. B5 is `a4a43ad`, B4 is `8e497df`, B3 is `11b35fd`, B1 and B2 are `a944652`, all pushed to `origin/develop`. Migrations 0000 to 0004 are applied to Supabase. Older note (Step 1 has since been committed):
+Nothing is uncommitted. B6 is `0a45c54` (pushed); migrations 0000 to 0005 are applied to Supabase. B5 is `a4a43ad`, B4 is `8e497df`, B3 is `11b35fd`, B1 and B2 are `a944652`, all pushed to `origin/develop`. Migrations 0000 to 0004 are applied to Supabase. Older note (Step 1 has since been committed):
 
 Everything from Step 1 is uncommitted on `develop`: the new `src/`, `e2e/`, `package.json` and lock file, config files, `Makefile`, `.github/workflows/ci.yml` (and the deleted `deploy-staging.yml`), the removed `api/` and `web/`, BRD v2.0, the rewritten docs and stale banners. Say if you want a commit. Suggested split: (1) remove old code, (2) BRD v2 and docs, (3) the new app.
 
@@ -216,7 +216,6 @@ The old Python and React code is in git history, not deleted from it. `b885c74` 
 
 - **Mux (B6): set up on 28 Nov.** Production environment `4k49p9`: signing key and webhook created (webhook to `https://www.shodhcoach.com/api/webhooks/mux`); the values are in `.env.local` and in Vercel (Production only: `VIDEO_PROVIDER`, `APP_URL=https://www.shodhcoach.com`, the five `MUX_*`, secrets marked sensitive). Still to do by the founder: revoke the first Mux token and replace the current one, since both were pasted in chat (new token: Mux Video and System, Read and Write; update `.env.local` and Vercel; the signing key and webhook keep working). The Vercel project has **no other variables yet** (no database, no `NEXT_PUBLIC_MODE=api`, no `SESSION_SECRET` or `CRON_SECRET`), so production still runs the demo and `/api/health` answers 503; video only works once those are set and B6 is deployed. Preview deployments have no Mux values on purpose (they should use a staging Mux environment). Vercel suggests turning on 2FA for the account. This folder is now linked to the Vercel project (`.vercel/`, git-ignored; the CLI also added `.env*` to `.gitignore`, with `!.env.example` added back).
 - **Templates (B6):** switching a template off stops that email completely, including email verification and password reset (founder's choice); the editor warns about it.
-- **Migration (B6):** apply `0005_studio_video` to Supabase (`npm run db:migrate`, then `npm run db:check`) after the commit.
 - **Scheduler (D1):** something must call `/api/jobs/run` every minute for reminders, doubt escalation, pending orders and renewals (Supabase `pg_cron` with `pg_net`, or Vercel Cron if the plan allows every minute).
 - **Mentors (B5, D6):** each mentor adds a meeting link under Studio, Mentoring, Availability; hosts paste a link on each live session.
 - **Razorpay (B4):** test keys for staging (`PAYMENT_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`), auto-capture on, the webhook URL and events in `docs/qa/payment-matrix.md`; KYC for live keys (D7). Then run the manual matrix on staging.
