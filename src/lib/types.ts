@@ -91,6 +91,7 @@ export interface Lesson {
   assignmentId?: string;
   liveSessionId?: string;
   resourceIds?: string[];
+  videoName?: string; // the 'uploaded' video file (the prototype stores only its name)
 }
 
 export interface Section {
@@ -408,7 +409,7 @@ export interface SessionRegistration {
   userId?: string; // guests register with name and email only
   name: string;
   email: string;
-  status: "registered" | "waitlist" | "cancelled" | "attended";
+  status: "registered" | "waitlist" | "cancelled" | "attended" | "absent";
   createdAt: string;
 }
 
@@ -531,6 +532,15 @@ export interface SupportTicket {
   updatedAt: string;
 }
 
+export interface Announcement {
+  id: string;
+  courseId: string;
+  authorId: string;
+  title: string;
+  body: string;
+  createdAt: string;
+}
+
 export interface SessionFeedback {
   id: string;
   sessionId: string;
@@ -573,6 +583,7 @@ export interface AppState {
   bookings: MentoringBooking[];
   tickets: SupportTicket[];
   sessionFeedback: SessionFeedback[];
+  announcements: Announcement[];
   notifications: AppNotification[];
   leads: Lead[];
   mailbox: MailMessage[];

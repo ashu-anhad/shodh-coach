@@ -129,3 +129,12 @@ export async function staffReplyDoubt(doubtId: string, staffId: string, text: st
     d.notifications.unshift({ id: uid("n"), userId: doubt.userId, category: "support", title: "Your doubt was answered", body: doubt.title ?? doubt.text.slice(0, 60), href: `/doubts/${doubt.id}`, createdAt: nowIso(), read: false });
   });
 }
+
+/** Staff take a doubt into work ("in progress") so others see it is handled. */
+export async function staffTakeDoubt(doubtId: string): Promise<void> {
+  await delay(100);
+  mutate((d) => {
+    const doubt = d.doubts.find((x) => x.id === doubtId);
+    if (doubt && (doubt.status === "open" || doubt.status === "reopened")) doubt.status = "in_progress";
+  });
+}

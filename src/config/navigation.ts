@@ -26,12 +26,12 @@ export const APP_NAV: NavItem[] = [
 
 export const STUDIO_NAV: NavItem[] = [
   { href: "/studio", label: "Overview", icon: "chart" },
-  { href: "/studio/courses", label: "Courses", icon: "book" },
-  { href: "/studio/sessions", label: "Live sessions", icon: "video" },
-  { href: "/studio/doubts", label: "Doubt inbox", icon: "chat" },
-  { href: "/studio/grading", label: "Grading", icon: "edit" },
-  { href: "/studio/announcements", label: "Announcements", icon: "bell" },
-  { href: "/studio/mentoring", label: "Mentoring", icon: "users" },
+  { href: "/studio/courses", label: "Courses", icon: "book", permissions: ["course.manage_own", "course.manage"] },
+  { href: "/studio/sessions", label: "Live sessions", icon: "video", permissions: ["session.manage_own", "session.manage"] },
+  { href: "/studio/doubts", label: "Doubt inbox", icon: "chat", permissions: ["doubt.answer"] },
+  { href: "/studio/grading", label: "Grading", icon: "edit", permissions: ["assignment.grade"] },
+  { href: "/studio/announcements", label: "Announcements", icon: "bell", permissions: ["course.manage_own", "course.manage"] },
+  { href: "/studio/mentoring", label: "Mentoring", icon: "users", permissions: ["mentoring.manage_own"] },
 ];
 
 export const ADMIN_NAV: NavItem[] = [

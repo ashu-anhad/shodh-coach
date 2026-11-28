@@ -1,5 +1,6 @@
 import "@fontsource-variable/inter";
 import "@fontsource-variable/fraunces";
+import "@fontsource-variable/sora";
 import "./globals.css";
 
 import type { Metadata } from "next";

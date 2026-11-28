@@ -116,14 +116,14 @@ Tick items as they ship (`[x]`). BRD IDs show what each screen covers.
 - [x] `/tickets` list, new, thread (FR-SUP-21)
 
 ### Round 6: instructor studio
-- [ ] `/studio` overview and insights (FR-INS-17)
-- [ ] `/studio/courses` list; editor with details, drag-and-drop curriculum, lesson editor (mock video upload progress), pricing, media and SEO, preview as learner, submit for review, status (FR-INS-04..06, 09..11)
-- [ ] Quiz builder with CSV import; assignment builder (FR-INS-08)
-- [ ] `/studio/sessions` create, registrations, attendance, recording (FR-INS-12)
-- [ ] `/studio/doubts` inbox with filters and SLA (FR-INS-13)
-- [ ] `/studio/grading` queue, rubric grading, gradebook with export (FR-INS-14; FR-ASM-05, 08)
-- [ ] `/studio/announcements` (FR-INS-15)
-- [ ] `/studio/mentoring` availability and bookings (FR-INS-16)
+- [x] `/studio` overview and insights (FR-INS-17)
+- [x] `/studio/courses` list; editor with details, drag-and-drop curriculum, lesson editor (mock video upload progress), pricing, media and SEO, preview as learner, submit for review, status (FR-INS-04..06, 09..11)
+- [x] Quiz builder with CSV import; assignment builder (FR-INS-08)
+- [x] `/studio/sessions` create, registrations, attendance, recording (FR-INS-12)
+- [x] `/studio/doubts` inbox with filters and SLA (FR-INS-13)
+- [x] `/studio/grading` queue, rubric grading, gradebook with export (FR-INS-14; FR-ASM-05, 08)
+- [x] `/studio/announcements` (FR-INS-15)
+- [x] `/studio/mentoring` availability and bookings (FR-INS-16)
 
 ### Round 7: admin back office
 - [ ] `/admin` dashboard (FR-ADM-01)

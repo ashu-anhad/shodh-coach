@@ -12,7 +12,7 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
   super_admin: [
     "course.manage", "bundle.manage", "session.manage", "lead.view", "content.manage", "user.view", "user.manage",
     "enrolment.manage", "order.view", "order.manage", "coupon.manage", "report.view", "role.manage",
-    "settings.manage", "audit.view", "support.manage",
+    "settings.manage", "audit.view", "support.manage", "doubt.answer", "assignment.grade",
   ],
 };
 

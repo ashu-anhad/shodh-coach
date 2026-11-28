@@ -41,6 +41,8 @@ export default function LessonPage() {
   const resources = useAppState((s) => s.resources);
   const sessions = useAppState((s) => s.sessions);
   const reviews = useAppState((s) => s.reviews);
+  const announcements = useAppState((s) => s.announcements);
+  const users = useAppState((s) => s.users);
   const [outline, setOutline] = useState(false);
   const lastSaved = useRef(0);
 
@@ -80,6 +82,7 @@ export default function LessonPage() {
   const courseSessions = sessions.filter((s) => s.courseId === course.id && s.status !== "cancelled");
   const myDoubts = doubts.filter((d) => d.userId === user?.id && d.lessonId === lesson.id);
   const myReview = reviews.find((r) => r.courseId === course.id && r.userId === user?.id);
+  const notices = announcements.filter((a) => a.courseId === course.id);
   const quiz = quizzes.find((q) => q.id === lesson.quizId);
   const assignment = assignments.find((a) => a.id === lesson.assignmentId);
 
@@ -175,6 +178,9 @@ export default function LessonPage() {
                   <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-neutral-200 bg-white p-3"><span>{r.title} <span className="text-sm text-muted">({r.format}, {r.sizeKb} KB)</span></span>
                     <Button size="sm" variant="secondary" onClick={async () => { const f = await downloadResource(r); downloadText(f.filename, f.text); toast.success("Download started"); }}>Download<span className="sr-only">: {r.title}</span></Button></li>
                 ))}</ul>
+              ) },
+              { id: "news", label: `Announcements${notices.length ? ` (${notices.length})` : ""}`, content: notices.length === 0 ? <p className="text-muted">No announcements from the instructor.</p> : (
+                <ul className="grid gap-3">{notices.map((a) => <li key={a.id} className="rounded-md border border-neutral-200 bg-white p-3"><p className="font-medium">{a.title}</p><p className="text-sm text-muted">{users.find((u) => u.id === a.authorId)?.fullName} · {formatDateTime(a.createdAt, "date")}</p><p className="mt-1">{a.body}</p></li>)}</ul>
               ) },
               { id: "review", label: myReview ? "Your review" : "Review this course", content: <ReviewBox key={myReview?.id ?? "new"} courseId={course.id} existing={myReview} /> },
             ]} />

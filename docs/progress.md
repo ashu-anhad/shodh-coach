@@ -1,6 +1,6 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (Round 5 done)
+**Last updated:** 28 Nov 2026 (Round 6 done)
 **Working branch:** `develop`. Nothing from Step 1 is committed yet (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
@@ -8,7 +8,7 @@
 
 **Name change (28 Nov 2026): the product is now ShodhCoach, not One Academy.** The repo folder and GitHub repo are still `one-academy`. Old order, invoice and certificate numbers use the `SC-` prefix; saved browser data was reset (`SEED_VERSION` r4-2).
 
-**Step 1: the full frontend with no backend, in Next.js. Rounds 0 to 5 are done (foundation, public site, accounts and learner home, learning, commerce and credentials, sessions, mentoring and support). Next: Round 6 (instructor studio).**
+**Step 1: the full frontend with no backend, in Next.js. Rounds 0 to 6 are done (through the instructor studio). Next: Round 7 (admin back office).**
 
 The stack changed on 28 Nov 2026 to **Next.js + PostgreSQL only** (BRD v2.0, `docs/brd-v2.txt`). The old Python/FastAPI and React/Vite code is removed. Scope chosen by the founder: **P1 screens for every portal**, as a **working prototype** (sample data saved in the browser), old code **removed without a tag**.
 
@@ -17,7 +17,7 @@ First steps of the next session:
 1. Read this file, then `docs/frontend-plan.md` (architecture, conventions, the screen inventory by round).
 2. `git status`: expect a large set of uncommitted changes (see below). Ask the founder before committing.
 3. `npm install` if `node_modules` is missing, then `npm run dev` (http://localhost:3000).
-4. Start **Round 6** from the plan, in order. Tick items in `docs/frontend-plan.md` as they ship.
+4. Start **Round 7** from the plan, in order. Tick items in `docs/frontend-plan.md` as they ship.
 5. Before finishing any round: `npm run check` and `npm run e2e`.
 
 ## What Round 0 delivered
@@ -78,6 +78,14 @@ First steps of the next session:
 - Checks: lint and typecheck clean, 110 unit tests, build passes, browser smoke test passes with the new journeys.
 - Known gaps: reminders (24 h, 1 h) are not simulated; no WhatsApp; the doubt SLA is displayed but nothing escalates; doubt routing to a specific instructor and the public Q&A of resolved doubts (FR-SUP-06, 07) are not built; the mentor's side (availability, notes screen) arrives with the studio in Round 6; mentoring in the cart (several items at once) is not supported, booking is one session at a time.
 
+## What Round 6 delivered
+
+- Studio at `/studio` (menus filtered by permission): overview with insights per course (learners, completion, progress, quiz average, rating, sales), course editor (details, drag-and-drop curriculum with Up/Down buttons, lesson editor with mock video upload, pricing and sales, media and SEO, quizzes and assignments, review and publish), quiz builder with CSV import and export, assignment builder with rubric, live sessions (create, edit, cancel with refunds, registrations, attendance, recording, CSV), doubt inbox with SLA and overdue, grading queue with rubric and revision requests, gradebook with CSV export, announcements (notify enrolled learners, shown in the player), mentoring availability and session notes.
+- Roles: instructors edit only their own courses; content manager and super admin edit all and approve or send back courses in review; TA sees doubts and grading only; mentors see mentoring. Preview as a learner works on drafts via `?preview=1`.
+- New demo accounts: Vikram (instructor) and Rahul (teaching assistant). `SEED_VERSION` is `r6-1`. New service `services/studio.ts`, helpers `lib/studio.ts`, 20 new tests (130 total), new `announcements` collection.
+- Known gaps: the admin course review queue and bulk tools are Round 7 (the review actions already work in the editor for content managers); no real video, cover image or file upload; course changes to published courses go live at once with no re-review; doubt routing rules and canned replies are not built.
+- Lesson: an `overflow-x-auto` wrapper must be `relative` if it contains `sr-only` text, or the hidden text widens the page on phones.
+
 ## Update SOP: do this whenever work stops
 
 **This is mandatory.** The next session starts with no memory, so this file is the only handover. Update it **before** your final message whenever you stop, pause or hand back work. Don't wait to be asked.
@@ -114,7 +122,7 @@ If this file and the code disagree, trust the code and fix the file.
 | 3 | course player, quizzes, assignments, reviews | **done** |
 | 4 | cart, checkout, orders, invoices, refunds, memberships, certificates | **done** |
 | 5 | my sessions, mentoring, doubts, tickets | **done** |
-| 6 | instructor studio | not started |
+| 6 | instructor studio | **done** |
 | 7 | admin back office | not started |
 | 8 | polish, accessibility, journeys, founder walkthrough | not started |
 

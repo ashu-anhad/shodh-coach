@@ -45,16 +45,16 @@ export function AssignmentPanel({ assignment, submission }: { assignment: Assign
 
       {submission && !editing && (
         <section aria-labelledby="yours" className="rounded-lg border border-neutral-200 bg-white p-4">
-          <div className="flex flex-wrap items-center gap-2"><h2 id="yours" className="font-semibold">Your submission</h2><Badge tone={graded ? "success" : "accent"}>{graded ? "Graded" : "Waiting for feedback"}</Badge></div>
+          <div className="flex flex-wrap items-center gap-2"><h2 id="yours" className="font-semibold">Your submission</h2><Badge tone={graded ? "success" : submission.status === "revision" ? "warning" : "accent"}>{graded ? "Graded" : submission.status === "revision" ? "Revision requested" : "Waiting for feedback"}</Badge></div>
           <p className="mt-1 text-sm text-muted">Submitted {formatDateTime(submission.submittedAt)}{submission.fileName && <> · {submission.fileName}</>}</p>
           <p className="mt-2 whitespace-pre-line">{submission.text}</p>
-          {graded && (
+          {(graded || submission.status === "revision") && (
             <div role="note" className="mt-4 rounded-md bg-accent-50 p-3">
-              <p className="font-semibold">Grade: {submission.grade}/100</p>
+              <p className="font-semibold">{graded ? `Grade: ${submission.grade}/100` : `Your instructor asks for a revision (draft grade ${submission.grade}/100)`}</p>
               <p className="mt-1">{submission.feedback}</p>
             </div>
           )}
-          {!graded && <Button className="mt-3" variant="secondary" onClick={() => setEditing(true)}>Edit and resubmit</Button>}
+          {!graded && <Button className="mt-3" variant={submission.status === "revision" ? "primary" : "secondary"} onClick={() => setEditing(true)}>{submission.status === "revision" ? "Revise and resubmit" : "Edit and resubmit"}</Button>}
         </section>
       )}
 

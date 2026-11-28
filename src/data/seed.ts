@@ -1,4 +1,4 @@
-import type { Subscription } from "~/lib/types";
+import type { Announcement, Subscription } from "~/lib/types";
 import type { AppState, AppNotification, AuditEntry, Certificate, Doubt, Enrolment, MentoringBooking, SessionFeedback, SupportTicket, Lead, LessonProgress, Order, QuizAttempt, SessionRegistration, Submission } from "~/lib/types";
 
 import { BUNDLES, COURSES } from "./courses";
@@ -10,7 +10,7 @@ import { buildReviews } from "./reviews";
 import { CATEGORIES } from "./taxonomy";
 
 /** Bump when seed data changes in a way that should reset every browser's saved demo data. */
-export const SEED_VERSION = "r5-1";
+export const SEED_VERSION = "r6-1";
 
 const billing = (name: string, email: string) => ({ name, email, stateCode: "27", address: "Pune, Maharashtra" });
 
@@ -117,6 +117,11 @@ const TICKETS: SupportTicket[] = [{
 
 const FEEDBACK: SessionFeedback[] = [];
 
+const ANNOUNCEMENTS: Announcement[] = [{
+  id: "an1", courseId: "c01", authorId: "u-ananya", title: "New worksheet added to week 2", createdAt: "2026-11-20T09:00:00.000Z",
+  body: "I added a supervisor-meeting worksheet to the second section. Print it before your next meeting and bring your questions.",
+}];
+
 const reg = (id: string, sessionId: string, userId: string, name: string, email: string): SessionRegistration => ({
   id, sessionId, userId, name, email, status: "registered", createdAt: "2026-11-25T10:00:00.000Z",
 });
@@ -161,7 +166,7 @@ export function createSeedState(): AppState {
     helpArticles: HELP_ARTICLES, plans: PLANS, coupons: COUPONS,
     carts: {}, orders: ORDERS, enrolments: ENROLMENTS, progress: PROGRESS, reviews: buildReviews(COURSES),
     registrations: REGISTRATIONS, certificates: CERTIFICATES,
-    refunds: [], subscriptions: SUBSCRIPTIONS, bookings: BOOKINGS, tickets: TICKETS, sessionFeedback: FEEDBACK,
+    refunds: [], subscriptions: SUBSCRIPTIONS, bookings: BOOKINGS, tickets: TICKETS, sessionFeedback: FEEDBACK, announcements: ANNOUNCEMENTS,
     quizzes: QUIZZES, quizAttempts: QUIZ_ATTEMPTS, assignments: ASSIGNMENTS, submissions: SUBMISSIONS, doubts: DOUBTS, notifications: NOTIFICATIONS,
     leads: LEADS, mailbox: [], tokens: [], audit: AUDIT, counters: { order: 40, invoice: 40 },
   });

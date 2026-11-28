@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { CourseCard, CoverArt, Stars } from "~/components/catalogue/Cards";
 import { Icon } from "~/components/layout/Icon";
@@ -20,6 +20,7 @@ import { errorMessage } from "~/lib/services/base";
 import { enrolFree } from "~/lib/services/orders";
 import { toast } from "~/lib/toast";
 import { formatDateTime } from "~/lib/format";
+import { canEditCourse } from "~/lib/studio";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import {
   activeEnrolment, allLessons, courseBySlug, courseMinutes, formatDuration, instructorsOf, isOnSale, LEVEL_LABEL,
@@ -44,6 +45,8 @@ export default function CourseDetailPage() {
   const enrolments = useAppState((s) => s.enrolments);
   const stages = useAppState((s) => s.stages);
   const [preview, setPreview] = useState<Lesson | null>(null);
+  const [staffPreview, setStaffPreview] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setStaffPreview(new URLSearchParams(window.location.search).has("preview")), 0); return () => clearTimeout(t); }, []);
 
   const mine = useMemo(() => (course ? reviews.filter((r) => r.courseId === course.id && r.status === "visible") : []), [reviews, course]);
   const related = useMemo(
@@ -51,7 +54,9 @@ export default function CourseDetailPage() {
     [courses, course],
   );
 
-  if (!course || course.status === "draft" || course.status === "archived") return <NotFoundPage />;
+  const hidden = !course || course.status === "draft" || course.status === "in_review" || course.status === "archived" || course.status === "unlisted";
+  const previewing = !!course && hidden && staffPreview && canEditCourse(user, course);
+  if (!course || (hidden && !previewing && course.status !== "unlisted")) return <NotFoundPage />;
 
   const owned = activeEnrolment(enrolments, user?.id, course.id);
   const lessons = allLessons(course);
@@ -70,6 +75,7 @@ export default function CourseDetailPage() {
   return (
     <>
       <PageTitle>{course.title}</PageTitle>
+      {previewing && <p role="status" className="mb-4 rounded-md bg-warning-50 p-3 text-sm"><strong>Preview.</strong> This course is {course.status.replace("_", " ")}, so learners cannot see it yet.</p>}
       <nav aria-label="Breadcrumb" className="mb-3 text-sm text-muted">
         <Link href="/courses" className="underline">Courses</Link> / {stage && <Link href={`/courses?stage=${stage.id}`} className="underline">{stage.title}</Link>}
       </nav>

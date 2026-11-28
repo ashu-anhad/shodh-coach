@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 
+import { Logo } from "~/components/layout/Logo";
 import { CERT_TYPE } from "~/components/commerce/certificateTypes";
 import { NotFoundPage } from "~/components/layout/ErrorPages";
 import { PageTitle } from "~/components/layout/PageTitle";
@@ -40,7 +41,7 @@ export default function CertificatePage() {
         <Link href="/certificates" className="text-sm underline">All certificates</Link>
       </div>
       <article aria-label="Certificate" className="mx-auto max-w-3xl rounded-lg border-4 border-double border-accent-700 bg-white p-8 text-center">
-        <p className="font-display text-lg tracking-wide text-accent-800 uppercase">ShodhCoach</p>
+        <div className="flex justify-center"><Logo size="lg" /></div>
         <h1 className="mt-4 font-display text-3xl font-semibold">{CERT_TYPE[cert.type]}</h1>
         <p className="mt-6 text-muted">This is to certify that</p>
         <p className="mt-2 font-display text-4xl font-semibold">{cert.recipientName}</p>

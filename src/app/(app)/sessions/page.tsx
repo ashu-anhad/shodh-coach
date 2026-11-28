@@ -47,7 +47,7 @@ function SessionItem({ s, reg, now, zone, userId }: { s: LiveSession; reg?: Sess
   const end = start + s.durationMin * 60e3;
   const canJoin = !!reg && reg.status === "registered" && now !== null && now >= start - JOIN_BEFORE_MIN * 60e3 && now <= end && s.status !== "cancelled";
   const ended = s.status === "ended";
-  const label = reg ? { registered: "Registered", waitlist: "Waitlist", attended: "Attended", cancelled: "Cancelled" }[reg.status] : "Not registered";
+  const label = reg ? { registered: "Registered", waitlist: "Waitlist", attended: "Attended", absent: "Missed", cancelled: "Cancelled" }[reg.status] : "Not registered";
 
   return (
     <li className="rounded-lg border border-neutral-200 bg-white p-4">

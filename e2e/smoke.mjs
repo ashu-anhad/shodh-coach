@@ -1,5 +1,6 @@
 import puppeteer from "puppeteer-core";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 
 const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 const BASE = process.env.BASE ?? "http://localhost:3000";
@@ -269,7 +270,7 @@ await page.type("textarea", "Could you give an example of a realistic first-year
 await page.click("::-p-text(Post doubt)");
 await settle(page, 900);
 ok("doubt: posted under the lesson", (await text(page)).includes("Could you give an example of a realistic first-year milestone?"));
-await page.click("[role=tab]:nth-of-type(3)");
+await page.click("[role=tab]:nth-of-type(4)");
 await settle(page, 300);
 ok("review: the learner's existing review can be edited", (await text(page)).includes("Update review"));
 
@@ -502,6 +503,181 @@ await demoLogin(page, "Learner (Priya");
 for (const path of ["/sessions", "/mentoring", "/doubts", "/doubts/new", "/tickets", "/tickets/new"]) {
   await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
   await settle(page, 500);
+  ok(`mobile 360px: no horizontal scroll on ${path}`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+}
+
+// O. Round 6: instructor studio
+const switchTo = async (page, label) => {
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("shodhcoach.demo")); if (s) { s.sessionUserId = null; localStorage.setItem("shodhcoach.demo", JSON.stringify(s)); } });
+  await demoLogin(page, label);
+};
+const videoPath = tmpdir() + "/lesson1.mp4"; writeFileSync(videoPath, "not a real video");
+const csvPath = tmpdir() + "/quiz.csv"; writeFileSync(csvPath, 'question,options,correct,explanation\n"What does N stand for?",Sample size|Mean|Median,1,N is the count\nTrue or false: a pilot study is optional?,True|False,2,It is recommended\n');
+
+page = await fresh();
+await demoLogin(page, "Instructor and mentor (Dr. Ananya");
+await settle(page, 600);
+ok("studio: instructor lands in the studio with insights", page.url().endsWith("/studio") && (await text(page)).includes("Course insights"), page.url());
+await page.goto(`${BASE}/studio/courses`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+await page.click("::-p-text(New course)");
+await settle(page, 400);
+await page.type("input", "Mixed Methods E2E Course");
+await page.click("::-p-text(Create draft)");
+await settle(page, 1200);
+ok("authoring: a new course opens in the editor as a draft", /\/studio\/courses\/c\d+/.test(page.url()) && (await text(page)).includes("Draft"), page.url());
+const courseUrl = page.url();
+await page.type("textarea:nth-of-type(1)", "x").catch(() => {});
+const areas = await page.$$("textarea");
+await areas[0].click({ clickCount: 3 });
+await areas[0].type("A practical course on combining survey and interview data within one doctoral study.");
+await areas[1].type("Design a mixed methods study");
+await page.click("::-p-text(Save details)");
+await settle(page, 700);
+ok("authoring: details are saved", (await text(page)).includes("Saved"));
+await page.click("[role=tab]:nth-of-type(2)");
+await settle(page, 500);
+const clickText = (sel, t) => page.evaluate((s, x) => [...document.querySelectorAll(s)].find((e) => e.textContent.trim().startsWith(x))?.click(), sel, t);
+await clickText("button", "Add lesson");
+await settle(page, 200);
+await page.evaluate(() => { const sel = [...document.querySelectorAll("select")].find((s) => s.labels?.[0]?.textContent?.includes("New lesson type")); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value").set.call(sel, "text"); sel.dispatchEvent(new Event("change", { bubbles: true })); });
+await clickText("button", "Add lesson"); await settle(page, 150);
+await clickText("button", "Add lesson"); await settle(page, 150);
+ok("curriculum: three lessons are listed", (await page.$$('ul[aria-label^="Lessons in"] > li')).length === 3);
+await clickText("button", "Down"); // reorder with the buttons
+await settle(page, 200);
+await clickText('ul[aria-label^="Lessons in"] button', "Edit");
+await settle(page, 400);
+ok("curriculum: the lesson editor opens", (await text(page)).includes("Lesson title"));
+await page.evaluate(() => document.querySelector("input[type=text], input:not([type])").focus());
+await page.click("#video-file").catch(() => {});
+const videoInput = await page.$("#video-file");
+if (videoInput) { await videoInput.uploadFile(videoPath); await settle(page, 3200); }
+ok("curriculum: the mock video upload completes", (await text(page)).includes("Uploaded: lesson1.mp4"));
+await clickText("label", "Free preview");
+await clickText("button", "Apply");
+await settle(page, 300);
+await clickText("button", "Save curriculum");
+await settle(page, 900);
+ok("curriculum: saved", (await text(page)).includes("All changes saved"));
+await page.click("[role=tab]:nth-of-type(6)");
+await settle(page, 500);
+ok("review: the checklist passes and submit is offered", (await text(page)).includes("Everything required is in place") || (await text(page)).includes("Before you submit"));
+await clickText("button", "Submit for review");
+await settle(page, 900);
+ok("review: submitting moves it to in review", (await text(page)).includes("In review"));
+await page.screenshot({ path: SHOTS + "15-studio-editor.png", fullPage: true });
+await switchTo(page, "Content manager");
+await page.goto(courseUrl, { waitUntil: "networkidle0" });
+await settle(page, 800);
+await page.click("[role=tab]:nth-of-type(6)");
+await settle(page, 400);
+await clickText("button", "Approve and publish");
+await settle(page, 900);
+ok("review: a content manager approves and it is published", (await text(page)).includes("Published"));
+await page.goto(`${BASE}/courses?q=mixed+methods+e2e`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+ok("review: the published course is in the public catalogue", (await text(page)).includes("Mixed Methods E2E Course"));
+
+// Quiz builder with CSV import
+page = await fresh();
+await demoLogin(page, "Instructor and mentor (Dr. Ananya");
+await page.goto(`${BASE}/studio`, { waitUntil: "networkidle0" });
+const quizId = await page.evaluate(() => JSON.parse(localStorage.getItem("shodhcoach.demo")).quizzes.find((q) => q.courseId === "c01").id);
+await page.goto(`${BASE}/studio/courses/c01/quiz/${quizId}`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+const csvInput = (await page.$$("input[type=file]"))[0];
+await csvInput.uploadFile(csvPath);
+await settle(page, 700);
+ok("quiz builder: CSV import replaces the questions", (await text(page)).includes("2 questions imported") || (await text(page)).includes("Question 2"));
+await clickText("button", "Save quiz");
+await settle(page, 700);
+ok("quiz builder: saved", (await text(page)).includes("Quiz saved"));
+
+// Doubt inbox, session attendance, announcements, mentoring
+await page.goto(`${BASE}/studio/doubts`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+await page.click("::-p-text(Which reference manager)");
+await settle(page, 300);
+await page.type("textarea", "Standardise on Zotero and export a BibTeX file for your supervisor; the migration is simple.");
+await clickText("button", "Send answer");
+await settle(page, 800);
+ok("doubt inbox: an answer is sent", (await text(page)).includes("Answer sent") || (await text(page)).includes("Answered"));
+await page.goto(`${BASE}/studio/sessions/s01`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+await clickText("button", "Present");
+await settle(page, 400);
+ok("sessions: attendance can be marked", (await page.$('button[aria-pressed="true"]')) !== null && (await text(page)).includes("1 marked present"));
+await page.goto(`${BASE}/studio/sessions`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+await page.click("::-p-text(New session)");
+await settle(page, 400);
+await page.type("input", "E2E writing sprint");
+await page.evaluate(() => { const d = new Date(Date.now() + 5 * 86400e3 + 5.5 * 3600e3).toISOString().slice(0, 16); const el = document.querySelector("input[type=datetime-local]"); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, d); el.dispatchEvent(new Event("input", { bubbles: true })); });
+await clickText("button", "Create session");
+await settle(page, 1200);
+ok("sessions: a new session is created", /\/studio\/sessions\/s-/.test(page.url()) && (await text(page)).includes("E2E writing sprint"), page.url());
+await page.goto(`${BASE}/studio/announcements`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+await page.select("select", "c01");
+await page.type("input[type=text], input:not([type]):not([id*=select])", "Bring your timeline");
+await page.type("textarea", "Please bring your draft timeline to the next live session.");
+await clickText("button", "Send announcement");
+await settle(page, 900);
+ok("announcements: sent and listed", (await text(page)).includes("Announcement sent") && (await text(page)).includes("Bring your timeline"));
+await page.goto(`${BASE}/studio/mentoring`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+ok("studio mentoring: availability and bookings are shown", (await text(page)).includes("Weekly hours") && (await text(page)).includes("Edit notes"));
+await clickText("button", "Add hours");
+await clickText("button", "Save availability");
+await settle(page, 700);
+ok("studio mentoring: availability is saved", (await text(page)).includes("Availability saved"));
+
+// TA grading, then the learner sees the grade
+await switchTo(page, "Learner (Priya");
+await page.goto(`${BASE}/learn/phd-roadmap-in-60-minutes/c00-s3-l2`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+await page.type("textarea", "My plan is to follow the roadmap stage by stage and review it with my supervisor every month.");
+await page.click("button[type=submit]");
+await settle(page, 900);
+await switchTo(page, "Teaching assistant (Rahul");
+await page.goto(`${BASE}/studio/grading`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+ok("grading: the submission is in the queue", (await text(page)).includes("Queue (1)"));
+await page.evaluate(() => [...document.querySelectorAll("button")].find((e) => /^Grade(?!book)/.test(e.textContent.trim()))?.click());
+await settle(page, 400);
+const scoreSelects = await page.$$("[role=dialog] select");
+for (const sel of scoreSelects) await sel.select("4");
+await page.type("[role=dialog] textarea", "Clear plan. Add an example for each stage next time.");
+await clickText("[role=dialog] button", "Save grade");
+await settle(page, 900);
+ok("grading: the queue is empty after grading", (await text(page)).includes("Queue (0)"));
+await page.click("[role=tab]:nth-of-type(2)");
+await settle(page, 300);
+await page.select("select", "c00");
+await settle(page, 400);
+ok("gradebook: the course shows the learner's grade", (await text(page)).includes("Priya Menon") && (await text(page)).includes("80"));
+await switchTo(page, "Learner (Priya");
+await page.goto(`${BASE}/learn/phd-roadmap-in-60-minutes/c00-s3-l2`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+ok("grading: the learner sees the grade and feedback", (await text(page)).includes("Grade: 80/100") && (await text(page)).includes("Add an example"));
+await page.goto(`${BASE}/doubts`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+
+// Permissions
+await switchTo(page, "Instructor (Vikram");
+await page.goto(`${BASE}/studio/courses/c01`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+ok("permissions: an instructor cannot edit another instructor's course", (await text(page)).includes("have access"));
+await switchTo(page, "Teaching assistant (Rahul");
+await page.goto(`${BASE}/studio/courses`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("permissions: a teaching assistant has no course editor", (await text(page)).includes("have access"));
+page = await fresh(360, 800);
+await demoLogin(page, "Instructor and mentor (Dr. Ananya");
+for (const path of ["/studio", "/studio/courses", "/studio/courses/c01", "/studio/doubts", "/studio/grading", "/studio/sessions/s01", "/studio/mentoring"]) {
+  await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+  await settle(page, 600);
   ok(`mobile 360px: no horizontal scroll on ${path}`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 }
 
