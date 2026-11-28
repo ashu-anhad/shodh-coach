@@ -1,5 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
+import { parseMuxEvent } from "./mux";
 import type { Clock, EmailMessage, EmailProvider, MessageProvider, PaymentEvent, PaymentProvider, ProviderPayment, VideoProvider } from "./types";
 
 export const systemClock: Clock = { now: () => new Date() };
@@ -93,9 +94,43 @@ function safeEqualHex(expected: string, given: string) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
+/**
+ * Video without Mux. The upload URL is the development route `/api/dev/video-upload/[uploadId]`, which takes the file and
+ * marks the video ready with a `mock-` playback id; the player shows its stand-in for those. Webhooks are signed like Mux's,
+ * with a secret everyone knows, so this provider is never used in production (see providers/index.ts).
+ */
 export class MockVideo implements VideoProvider {
-  async createUpload() { const assetId = `asset_${randomUUID().slice(0, 10)}`; return { assetId, uploadUrl: `https://mock-video.invalid/upload/${assetId}` }; }
-  async playbackToken(assetId: string, userId: string, ttl = 21600) { return Buffer.from(JSON.stringify({ assetId, userId, exp: Date.now() + ttl * 1000 })).toString("base64url"); }
+  readonly name = "mock" as const;
+  readonly uploads = new Map<string, { passthrough: string; assetId?: string }>();
+  constructor(readonly secret = "mock-mux-webhook-secret") {}
+  async createUpload({ passthrough, corsOrigin }: { passthrough: string; corsOrigin: string }) {
+    const uploadId = `mock-upload-${randomUUID().slice(0, 12)}`;
+    this.uploads.set(uploadId, { passthrough });
+    return { uploadId, uploadUrl: `${corsOrigin}/api/dev/video-upload/${uploadId}` };
+  }
+  async getUpload(uploadId: string) {
+    const u = this.uploads.get(uploadId);
+    return u ? { status: u.assetId ? ("asset_created" as const) : ("waiting" as const), assetId: u.assetId } : null;
+  }
+  async getAsset(assetId: string) {
+    const entry = [...this.uploads.values()].find((u) => u.assetId === assetId);
+    return entry ? { status: "ready" as const, playbackId: `mock-${assetId}`, durationSec: 60, passthrough: entry.passthrough } : null;
+  }
+  async deleteAsset() {}
+  async playbackToken(playbackId: string, ttl = 21600) { return Buffer.from(JSON.stringify({ sub: playbackId, aud: "v", exp: Math.floor(Date.now() / 1000) + ttl })).toString("base64url"); }
+  /** Tests and the development upload route sign events the way Mux does. */
+  sign(rawBody: string, at: Date) {
+    const t = Math.floor(at.getTime() / 1000);
+    return `t=${t},v1=${createHmac("sha256", this.secret).update(`${t}.${rawBody}`).digest("hex")}`;
+  }
+  verifyWebhook(rawBody: string, header: string, now: Date) {
+    const parts = Object.fromEntries(header.split(",").map((p) => p.trim().split("=", 2) as [string, string]));
+    if (!parts.t || !parts.v1 || Math.abs(now.getTime() / 1000 - Number(parts.t)) > 300) return false;
+    const expected = Buffer.from(createHmac("sha256", this.secret).update(`${parts.t}.${rawBody}`).digest("hex"));
+    const given = Buffer.from(parts.v1);
+    return expected.length === given.length && timingSafeEqual(expected, given);
+  }
+  parseWebhook(rawBody: string) { return parseMuxEvent(rawBody); }
 }
 
 /** Until Google credentials exist the browser uses the prototype's account chooser through a development-only route. */

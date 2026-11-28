@@ -1,11 +1,11 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createSeedState } from "~/data/seed";
 import { createSession } from "../auth/sessions";
 import { type Db, setDatabase } from "../db/client";
 import * as t from "../db/schema";
-import { createTestDb } from "../db/testing";
+import { createTestDb, queuedEmails } from "../db/testing";
 import { handlers as jobHandlers } from "../jobs/handlers";
 import { runJobs } from "../jobs/runner";
 import { dbFileStore } from "../providers/files";
@@ -28,7 +28,7 @@ const TA = viewer("u-ta", "doubt.answer", "assignment.grade");
 const SUPPORT = viewer("u-support", "support.manage", "user.view");
 const question = "How do I choose between a t-test and Mann-Whitney here?";
 
-const emailsTo = async (to: string, subject: string) => db.select().from(t.jobs).where(sql`${t.jobs.kind} = 'email.send' and ${t.jobs.payload}->>'to' = ${to} and ${t.jobs.payload}->>'subject' like ${`%${subject}%`}`);
+const emailsTo = async (to: string, subject: string) => queuedEmails(db, (e) => e.to === to && e.subject.includes(subject));
 const doubtRow = async (id: string) => (await db.select().from(t.doubts).where(eq(t.doubts.id, id)))[0];
 
 beforeAll(async () => {

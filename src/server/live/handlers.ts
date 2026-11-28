@@ -42,7 +42,7 @@ export const liveHandlers = {
   createSession: route({ permission: ["session.manage_own", "session.manage"], body: sessionInput }, async (c) => ({ id: await sessions.saveSession(c.db, c.user!, null, c.body) })),
   updateSession: route({ permission: ["session.manage_own", "session.manage"], body: sessionInput }, async (c) => ({ id: await sessions.saveSession(c.db, c.user!, c.params.id, c.body) })),
   cancelSession: route({ permission: ["session.manage_own", "session.manage"] }, async (c) => { await sessions.cancelSession(c.db, c.user!, c.params.id); return { ok: true }; }),
-  endSession: route({ permission: ["session.manage_own", "session.manage"], body: z.object({ recordingAvailable: z.boolean() }) }, async (c) => { await sessions.endSession(c.db, c.user!, c.params.id, c.body.recordingAvailable); return { ok: true }; }),
+  endSession: route({ permission: ["session.manage_own", "session.manage"] }, async (c) => { await sessions.endSession(c.db, c.user!, c.params.id); return { ok: true }; }),
   attendance: route({ permission: ["session.manage_own", "session.manage"], body: z.object({ status: z.enum(["attended", "absent", "registered"]) }) }, async (c) => { await sessions.markAttendance(c.db, c.user!, c.params.id, c.body.status); return { ok: true }; }),
 
   // Mentors

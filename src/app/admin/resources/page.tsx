@@ -9,6 +9,7 @@ import { Button } from "~/components/ui/Button";
 import { Modal } from "~/components/ui/Modal";
 import { Input, Select, Textarea } from "~/components/ui/fields";
 import { DISCIPLINES } from "~/data/taxonomy";
+import { API_MODE } from "~/lib/api/mode";
 import { useAppState } from "~/lib/hooks";
 import { deleteResource, saveResource } from "~/lib/services/admin";
 import type { ResourceItem, ResourceKind } from "~/lib/types";
@@ -20,9 +21,10 @@ function ResourceForm({ r, onDone }: { r?: ResourceItem; onDone: () => void }) {
   const run = useAction();
   const [v, setV] = useState({ title: r?.title ?? "", description: r?.description ?? "", kind: r?.kind ?? "template", stageId: String(r?.stageId ?? 1), discipline: r?.discipline ?? "Any", access: r?.access ?? "registered", courseId: r?.courseId ?? "", sizeKb: String(r?.sizeKb ?? 100), format: r?.format ?? "PDF" });
   const [error, setError] = useState("");
+  const [file, setFile] = useState<File | null>(null);
   const set = <K extends keyof typeof v>(k: K, x: (typeof v)[K]) => setV((s) => ({ ...s, [k]: x }));
   return (
-    <form noValidate className="grid gap-3" onSubmit={async (e) => { e.preventDefault(); if (await run(() => saveResource({ id: r?.id, title: v.title, description: v.description, kind: v.kind as ResourceKind, stageId: Number(v.stageId), discipline: v.discipline, access: v.access as ResourceItem["access"], courseId: v.courseId || undefined, sizeKb: Number(v.sizeKb), format: v.format }), "Resource saved", setError)) onDone(); }}>
+    <form noValidate className="grid gap-3" onSubmit={async (e) => { e.preventDefault(); if (await run(() => saveResource({ id: r?.id, title: v.title, description: v.description, kind: v.kind as ResourceKind, stageId: Number(v.stageId), discipline: v.discipline, access: v.access as ResourceItem["access"], courseId: v.courseId || undefined, sizeKb: Number(v.sizeKb), format: v.format }, file ?? undefined), "Resource saved", setError)) onDone(); }}>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       <Input label="Title" value={v.title} onChange={(e) => set("title", e.target.value)} />
       <Textarea label="Description" rows={2} value={v.description} onChange={(e) => set("description", e.target.value)} />
@@ -31,10 +33,12 @@ function ResourceForm({ r, onDone }: { r?: ResourceItem; onDone: () => void }) {
         <Select label="PhD stage" value={v.stageId} onChange={(e) => set("stageId", e.target.value)} options={app.stages.map((s) => ({ value: String(s.id), label: s.title }))} />
         <Select label="Discipline" value={v.discipline} onChange={(e) => set("discipline", e.target.value)} options={["Any", ...DISCIPLINES].map((d) => ({ value: d, label: d }))} />
         <Select label="Who can download" value={v.access} onChange={(e) => set("access", e.target.value as ResourceItem["access"])} options={[{ value: "free", label: "Everyone" }, { value: "registered", label: "Logged-in learners" }, { value: "member", label: "Members" }, { value: "course", label: "Learners of a course" }]} />
-        <Input label="Format" value={v.format} onChange={(e) => set("format", e.target.value)} /><Input label="Size (KB)" inputMode="numeric" value={v.sizeKb} onChange={(e) => set("sizeKb", e.target.value)} />
+        {!API_MODE && <><Input label="Format" value={v.format} onChange={(e) => set("format", e.target.value)} /><Input label="Size (KB)" inputMode="numeric" value={v.sizeKb} onChange={(e) => set("sizeKb", e.target.value)} /></>}
       </div>
       {v.access === "course" && <Select label="Course" value={v.courseId} onChange={(e) => set("courseId", e.target.value)} placeholder="Choose" options={app.courses.filter((c) => c.status === "published").map((c) => ({ value: c.id, label: c.title }))} />}
-      <p className="text-xs text-muted">The prototype keeps no file. The real upload arrives with the backend.</p>
+      {API_MODE
+        ? <label className="block text-sm font-medium">{r ? "Replace the file (optional)" : "File"}<input type="file" className="mt-1 block min-h-tap text-sm" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.sav,.spv,.txt,.zip" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /><span className="mt-1 block text-xs font-normal text-muted">Up to 4 MB. Its size and format are read from the file.</span></label>
+        : <p className="text-xs text-muted">The prototype keeps no file. The real upload arrives with the backend.</p>}
       <Button type="submit" className="self-start">Save resource</Button>
     </form>
   );

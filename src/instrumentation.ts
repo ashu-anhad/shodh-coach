@@ -8,7 +8,9 @@ export async function register() {
   if (process.env.NODE_ENV === "production") throw new Error("The in-memory database is for development only.");
   const [{ createTestDb }, { setDatabase }, schema, { ROLE_PERMISSIONS }] = await Promise.all([import("./server/db/testing"), import("./server/db/client"), import("./server/db/schema"), import("./data/roles")]);
   const { db } = await createTestDb();
-  await db.insert(schema.rolePermissions).values(Object.entries(ROLE_PERMISSIONS).flatMap(([role, perms]) => perms.map((permission) => ({ role: role as never, permission }))));
+  // PGLITE_SEED=sample loads the demo data (staff and learner accounts with the demo password), to try admin screens locally.
+  if (process.env.PGLITE_SEED === "sample") await (await import("./server/seed")).seedDatabase(db);
+  else await db.insert(schema.rolePermissions).values(Object.entries(ROLE_PERMISSIONS).flatMap(([role, perms]) => perms.map((permission) => ({ role: role as never, permission }))));
   setDatabase(db);
-  console.log("[dev] in-memory PostgreSQL ready");
+  console.log(`[dev] in-memory PostgreSQL ready${process.env.PGLITE_SEED === "sample" ? " with the sample data" : ""}`);
 }

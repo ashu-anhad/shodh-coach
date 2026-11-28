@@ -6,10 +6,12 @@ import { useEffect, useState } from "react";
 
 import { Icon } from "~/components/layout/Icon";
 import { NotFoundPage } from "~/components/layout/ErrorPages";
+import { VideoPlayer } from "~/components/learning/VideoPlayer";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { Input } from "~/components/ui/fields";
+import { API_MODE } from "~/lib/api/mode";
 import { addToCart } from "~/lib/cart";
 import { buildIcs, downloadText, googleCalendarUrl } from "~/lib/calendar";
 import { formatDateTime, formatPaise } from "~/lib/format";
@@ -109,7 +111,9 @@ export default function LiveDetailPage() {
           {hosts.length > 0 && <section aria-labelledby="hosts" className="mt-6"><h2 id="hosts" className="text-xl font-semibold">Hosted by</h2><ul className="mt-2 grid gap-1">{hosts.map((h) => <li key={h.id}><Link className="underline" href={`/instructors/${h.id}`}>{h.fullName}</Link></li>)}</ul></section>}
           {session.materials.length > 0 && <section aria-labelledby="materials" className="mt-6"><h2 id="materials" className="text-xl font-semibold">Materials</h2><ul className="mt-2 list-disc pl-5">{session.materials.map((m) => <li key={m.label}>{m.label} <span className="text-sm text-muted">({m.when === "before" ? "before the session" : "after the session"})</span></li>)}</ul></section>}
           {session.status === "ended" && session.recordingAvailable && (
-            <section id="recording" aria-labelledby="rec" className="mt-6"><h2 id="rec" className="text-xl font-semibold">Recording</h2><p className="mt-2 text-muted">{user ? "The recording plays in the course player once available." : "Log in to watch the recording."}</p>{!user && <Button className="mt-2" href={`/login?next=/live/${session.slug}`}>Log in</Button>}</section>
+            <section id="recording" aria-labelledby="rec" className="mt-6"><h2 id="rec" className="text-xl font-semibold">Recording</h2>
+              {API_MODE && user ? <VideoPlayer className="mt-2" source={{ kind: "session", id: session.id }} title={`${session.title} (recording)`} durationSec={session.durationMin * 60} /> : <p className="mt-2 text-muted">{user ? "The recording plays in the course player once available." : "Log in to watch the recording."}</p>}
+              {!user && <Button className="mt-2" href={`/login?next=/live/${session.slug}`}>Log in</Button>}</section>
           )}
         </div>
         <aside className="lg:sticky lg:top-20 lg:self-start" aria-label="Registration">

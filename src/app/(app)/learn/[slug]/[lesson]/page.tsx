@@ -10,12 +10,13 @@ import { PageTitle } from "~/components/layout/PageTitle";
 import { AssignmentPanel } from "~/components/learning/AssignmentPanel";
 import { CurriculumSidebar } from "~/components/learning/CurriculumSidebar";
 import { DoubtThread } from "~/components/learning/DoubtThread";
-import { MockVideo } from "~/components/learning/MockVideo";
+import { VideoPlayer } from "~/components/learning/VideoPlayer";
 import { QuizPlayer } from "~/components/learning/QuizPlayer";
 import { ReviewBox } from "~/components/learning/ReviewBox";
 import { Button } from "~/components/ui/Button";
 import { Drawer } from "~/components/ui/Modal";
 import { Tabs } from "~/components/ui/Tabs";
+import { API_MODE } from "~/lib/api/mode";
 import { downloadText } from "~/lib/calendar";
 import { formatDateTime } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
@@ -107,7 +108,7 @@ export default function LessonPage() {
     }
     switch (lesson.type) {
       case "video":
-        return <MockVideo key={lesson.id} title={lesson.title} durationSec={lesson.durationMin * 60} hue={course.hue} startSec={isDone ? 0 : (saved?.positionSec ?? 0)} onProgress={onVideoProgress} />;
+        return <VideoPlayer key={lesson.id} source={{ kind: "lesson", id: lesson.id }} title={lesson.title} durationSec={lesson.durationMin * 60} hue={course.hue} startSec={isDone ? 0 : (saved?.positionSec ?? 0)} onProgress={onVideoProgress} />;
       case "quiz":
         return quiz ? <QuizPlayer key={quiz.id} quiz={quiz} attempts={attempts.filter((a) => a.quizId === quiz.id && a.userId === user?.id)} /> : <p>This quiz is not available.</p>;
       case "assignment":
@@ -118,14 +119,14 @@ export default function LessonPage() {
         return (
           <div className="rounded-lg border border-neutral-200 bg-white p-5">
             <div aria-hidden="true" className="flex aspect-[4/3] items-center justify-center rounded bg-neutral-100 text-muted">PDF preview ({lesson.title})</div>
-            <Button className="mt-3" variant="secondary" onClick={() => downloadText(`${lesson.id}.txt`, `${lesson.title}\n\n(Prototype placeholder for the PDF.)`)}><Icon name="download" className="size-4" /> Download PDF</Button>
+            {API_MODE ? (lesson.fileName ? <a className="mt-3 inline-flex min-h-tap items-center gap-2 rounded-md border border-neutral-300 bg-white px-4 font-medium hover:bg-neutral-50" href={`/api/learn/lessons/${lesson.id}/file`} download><Icon name="download" className="size-4" /> Download {lesson.fileName}</a> : <p className="mt-3 text-muted">The PDF has not been uploaded yet.</p>) : <Button className="mt-3" variant="secondary" onClick={() => downloadText(`${lesson.id}.txt`, `${lesson.title}\n\n(Prototype placeholder for the PDF.)`)}><Icon name="download" className="size-4" /> Download PDF</Button>}
           </div>
         );
       case "file":
         return (
           <div className="rounded-lg border border-neutral-200 bg-white p-5">
             <p>Download the file for this lesson and use it as you follow the course.</p>
-            <Button className="mt-3" variant="secondary" onClick={() => downloadText(`${lesson.id}.txt`, `${lesson.title}\n\n(Prototype placeholder file.)`)}><Icon name="download" className="size-4" /> Download file</Button>
+            {API_MODE ? (lesson.fileName ? <a className="mt-3 inline-flex min-h-tap items-center gap-2 rounded-md border border-neutral-300 bg-white px-4 font-medium hover:bg-neutral-50" href={`/api/learn/lessons/${lesson.id}/file`} download><Icon name="download" className="size-4" /> Download {lesson.fileName}</a> : <p className="mt-3 text-muted">The file has not been uploaded yet.</p>) : <Button className="mt-3" variant="secondary" onClick={() => downloadText(`${lesson.id}.txt`, `${lesson.title}\n\n(Prototype placeholder file.)`)}><Icon name="download" className="size-4" /> Download file</Button>}
           </div>
         );
       case "live":

@@ -147,7 +147,7 @@ export async function fulfil(tx: Db, orderId: string, pay: { method: string; pay
 
   const paidText = order.totalPaise ? `We received your payment for order ${order.orderNo}.` : `Order ${order.orderNo} is complete.`;
   await notify(tx, user.id, order.totalPaise ? "Order confirmed" : "You're enrolled", paidText, `/orders/${order.orderNo}`);
-  await mail(tx, (order.billing as { email?: string }).email ?? user.email, `Order ${order.orderNo} confirmed`, `Thank you. Your access is ready.${invoice ? ` Invoice ${invoice} is in your order history.` : ""}`, "orders.confirmed", now);
+  await mail(tx, (order.billing as { email?: string }).email ?? user.email, "orders.confirmed", { name: user.fullName, orderNo: order.orderNo, invoiceLine: invoice ? ` Invoice ${invoice} is in your order history.` : "" }, now);
   invalidatePublic(); // enrolment counts and session seats changed
   return { order: paid, granted };
 }

@@ -22,7 +22,8 @@ export function dueReminder(start: Date, bookedAt: Date, now: Date) {
   return KINDS.find((k) => left <= k.lead && left > k.until && bookedAt.getTime() <= start.getTime() - k.lead);
 }
 
-interface Reminder { key: string; userId: string | null; email: string; subject: string; text: string; href: string; category: "live" | "mentoring" }
+/** `subject` and `text` are the in-app notification; the email comes from the `live.reminder` or `mentoring.reminder` template with `vars`. */
+interface Reminder { key: string; userId: string | null; email: string; subject: string; text: string; href: string; category: "live" | "mentoring"; vars: Record<string, string> }
 
 /**
  * Sends one reminder exactly once. Its key is inserted first, in the same transaction as the email job and the notification:
@@ -32,7 +33,7 @@ async function sendOnce(db: Db, r: Reminder, prefs: unknown, now: Date): Promise
   return db.transaction(async (tx) => {
     const fresh = await tx.insert(t.remindersSent).values({ key: r.key, createdAt: now }).onConflictDoNothing().returning({ key: t.remindersSent.key });
     if (!fresh.length) return false;
-    if (wantsEmail(prefs, r.category)) await queueEmail(tx, r.email, r.subject, r.text, `${r.category}.reminder`, now);
+    if (wantsEmail(prefs, r.category)) await queueEmail(tx, r.email, r.category === "live" ? "live.reminder" : "mentoring.reminder", r.vars, now);
     if (r.userId) await notifyUser(tx, r.userId, r.category, r.subject, r.text, r.href);
     return true;
   });
@@ -57,7 +58,7 @@ export async function sendReminders(db: Db, now = new Date()): Promise<number> {
     if (!due) continue;
     const subject = `Reminder: ${s.title} starts ${due.text}`;
     const text = `${s.title} starts at ${istText(s.startsAt)}. The join link appears on the session page 15 minutes before the start.`;
-    sent += Number(await sendOnce(db, { key: `session:${reg.id}:${s.startsAt.toISOString()}:${due.kind}`, userId: reg.userId, email: reg.email, subject, text, href: `/live/${s.slug}`, category: "live" }, person(reg.userId)?.prefs, now));
+    sent += Number(await sendOnce(db, { key: `session:${reg.id}:${s.startsAt.toISOString()}:${due.kind}`, userId: reg.userId, email: reg.email, subject, text, href: `/live/${s.slug}`, category: "live", vars: { name: reg.name, session: s.title, time: istText(s.startsAt), due: due.text } }, person(reg.userId)?.prefs, now));
   }
 
   for (const b of bookings) {
@@ -67,8 +68,8 @@ export async function sendReminders(db: Db, now = new Date()): Promise<number> {
     const mentor = person(b.mentorId);
     if (!learner || !mentor) continue;
     const when = istText(b.startsAt);
-    sent += Number(await sendOnce(db, { key: `booking:${b.id}:${b.startsAt.toISOString()}:${due.kind}:learner`, userId: b.userId, email: learner.email, subject: `Reminder: mentoring with ${mentor.fullName} ${due.text}`, text: `Your ${b.durationMin}-minute session is at ${when}. The meeting link is on your Mentoring page.`, href: "/mentoring", category: "mentoring" }, learner.prefs, now));
-    sent += Number(await sendOnce(db, { key: `booking:${b.id}:${b.startsAt.toISOString()}:${due.kind}:mentor`, userId: b.mentorId, email: mentor.email, subject: `Reminder: mentoring with ${learner.fullName} ${due.text}`, text: `The ${b.durationMin}-minute session is at ${when}. The agenda is in the studio.`, href: "/studio/mentoring", category: "mentoring" }, mentor.prefs, now));
+    sent += Number(await sendOnce(db, { key: `booking:${b.id}:${b.startsAt.toISOString()}:${due.kind}:learner`, userId: b.userId, email: learner.email, subject: `Reminder: mentoring with ${mentor.fullName} ${due.text}`, text: `Your ${b.durationMin}-minute session is at ${when}. The meeting link is on your Mentoring page.`, href: "/mentoring", category: "mentoring", vars: { name: learner.fullName, with: mentor.fullName, time: when, due: due.text, duration: String(b.durationMin), where: "The meeting link is on your Mentoring page." } }, learner.prefs, now));
+    sent += Number(await sendOnce(db, { key: `booking:${b.id}:${b.startsAt.toISOString()}:${due.kind}:mentor`, userId: b.mentorId, email: mentor.email, subject: `Reminder: mentoring with ${learner.fullName} ${due.text}`, text: `The ${b.durationMin}-minute session is at ${when}. The agenda is in the studio.`, href: "/studio/mentoring", category: "mentoring", vars: { name: mentor.fullName, with: learner.fullName, time: when, due: due.text, duration: String(b.durationMin), where: "The agenda is in the studio." } }, mentor.prefs, now));
   }
   return sent;
 }

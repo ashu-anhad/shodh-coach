@@ -23,7 +23,7 @@ export async function requestRefund(db: Db, userId: string, orderId: string, inp
   const order = await orderFor(db, orderId, userId);
   const reason = input.reason.trim();
   if (reason.length < 10) throw new AppError("reason_required", "Tell us why you want a refund (at least 10 characters).", 422);
-  const [user] = await db.select({ email: t.users.email }).from(t.users).where(eq(t.users.id, userId)).limit(1);
+  const [user] = await db.select({ email: t.users.email, fullName: t.users.fullName }).from(t.users).where(eq(t.users.id, userId)).limit(1);
   const saved = await db.transaction(async (tx) => {
     // The order row lock makes two requests at once (a double click, two tabs) take turns; the second sees the first.
     await tx.select({ id: t.orders.id }).from(t.orders).where(eq(t.orders.id, orderId)).for("update");
@@ -31,7 +31,7 @@ export async function requestRefund(db: Db, userId: string, orderId: string, inp
     const chosen = check.items.filter((i) => i.eligible && (!input.itemKeys || input.itemKeys.includes(i.key)));
     if (!chosen.length) throw new AppError("not_eligible", "This order isn't eligible for a refund under the refund policy.", 422);
     const [r] = await tx.insert(t.refunds).values({ orderId, userId, itemIds: chosen.map((c) => c.key), amountPaise: chosen.reduce((s, c) => s + c.amountPaise, 0), reason, status: "requested", createdAt: now }).returning();
-    await mail(tx, user.email, `Refund requested for order ${order.orderNo}`, "We will review it within 3 working days.", "orders.refund_requested", now);
+    await mail(tx, user.email, "orders.refund_requested", { name: user.fullName, orderNo: order.orderNo }, now);
     return r;
   });
   return toRefund(saved, order.orderNo);
@@ -54,9 +54,9 @@ async function approveInTx(tx: Db, refundId: string, deciderId: string | null, n
   await tx.update(t.orders).set({ refundedPaise: refunded, status: refunded >= order.totalPaise ? "refunded" : "partially_refunded" }).where(eq(t.orders.id, order.id));
   for (const key of r.itemIds) await revokeItem(tx, order, key, now);
   await enqueue(tx, "payments.refund", { refundId }, now);
-  const [user] = await tx.select({ email: t.users.email }).from(t.users).where(eq(t.users.id, r.userId)).limit(1);
+  const [user] = await tx.select({ email: t.users.email, fullName: t.users.fullName }).from(t.users).where(eq(t.users.id, r.userId)).limit(1);
   await notify(tx, r.userId, "Refund approved", `${rupees(r.amountPaise)} will reach your account in 5 to 7 working days.`, `/orders/${order.orderNo}`);
-  await mail(tx, user.email, `Refund approved: ${order.orderNo}`, `Credit note ${cn} is in your order history.`, "orders.refund_approved", now);
+  await mail(tx, user.email, "orders.refund_approved", { name: user.fullName, orderNo: order.orderNo, creditNoteNo: cn }, now);
   return { saved, orderNo: order.orderNo };
 }
 
@@ -73,9 +73,9 @@ export async function decideRefund(db: Db, actorId: string, refundId: string, ap
     const [saved] = await tx.update(t.refunds).set({ status: "rejected", decidedAt: now, deciderId: actorId, note: text }).where(and(eq(t.refunds.id, refundId), eq(t.refunds.status, "requested"))).returning();
     if (!saved) throw new AppError("not_pending", "This refund was already decided.", 409);
     const [order] = await tx.select({ orderNo: t.orders.orderNo }).from(t.orders).where(eq(t.orders.id, saved.orderId)).limit(1);
-    const [user] = await tx.select({ email: t.users.email }).from(t.users).where(eq(t.users.id, saved.userId)).limit(1);
+    const [user] = await tx.select({ email: t.users.email, fullName: t.users.fullName }).from(t.users).where(eq(t.users.id, saved.userId)).limit(1);
     await notify(tx, saved.userId, "Refund not approved", text!, `/orders/${order.orderNo}`);
-    await mail(tx, user.email, `Refund update: ${order.orderNo}`, text!, "orders.refund_rejected", now);
+    await mail(tx, user.email, "orders.refund_rejected", { name: user.fullName, orderNo: order.orderNo, note: text! }, now);
     await recordAudit(tx, { actorId, action: "refund.rejected", entity: `Refund ${refundId}`, detail: text! });
     return toRefund(saved, order.orderNo);
   });

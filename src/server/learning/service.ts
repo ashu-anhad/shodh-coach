@@ -12,7 +12,7 @@ import { invalidatePublic } from "../catalogue/cache";
 import { enrolFreeCourse } from "../commerce/orders";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
-import { enqueue } from "../jobs/runner";
+import { queueEmail } from "../messages";
 import { dbFileStore } from "../providers/files";
 
 const iso = (d: Date | null | undefined) => d?.toISOString();
@@ -67,7 +67,7 @@ async function completedIn(db: Db, userId: string, courseId: string) {
  * Everything a change to a lesson needs: the course, the lesson, a live enrolment, and the lesson open (drip and sequential
  * locks are checked here, not trusted from the browser).
  */
-async function openLesson(db: Db, userId: string, lessonId: string, now: Date) {
+export async function openLesson(db: Db, userId: string, lessonId: string, now: Date) {
   const [row] = await db.select({ courseId: t.lessons.courseId }).from(t.lessons).where(eq(t.lessons.id, lessonId)).limit(1);
   if (!row) throw new AppError("not_found", "Lesson not found.", 404);
   const enrolment = await requireEnrolment(db, userId, row.courseId, now);
@@ -129,7 +129,7 @@ async function afterCompletion(db: Db, userId: string, course: Course, now: Date
   const hours = Math.max(1, Math.round(courseMinutes(course) / 6) / 10);
   if (await issue(db, { userId, courseId: course.id, recipientName: user.fullName, title: course.title, hours: String(hours), type: "completion", issuedAt: now })) {
     await notify(db, userId, "Certificate issued", `Your certificate for ${course.title} is ready.`, "/certificates");
-    await enqueue(db, "email.send", { to: user.email, subject: `Your certificate: ${course.title}`, text: "Congratulations on completing the course. Your certificate is ready in your account.", template: "learning.certificate_issued" }, now);
+    await queueEmail(db, user.email, "learning.certificate_issued", { name: user.fullName, course: course.title }, now);
   }
 }
 

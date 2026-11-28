@@ -42,9 +42,15 @@ const markChecked = () => {
 /** True once the first "who am I?" answer has arrived, so guards do not redirect to login too early. */
 export const useSessionChecked = () => useSyncExternalStore(subscribe, () => sessionChecked, () => false);
 
-/** Puts the logged-in user (or nobody) into the store the pages read from. Logging out also forgets their learning data. */
-export function adoptUser(user: User | null) {
+type RoleTable = Partial<AppState["rolePermissions"]>;
+
+/**
+ * Puts the logged-in user (or nobody) into the store the pages read from, with the live permissions of their roles (an admin
+ * may have edited them). Logging out also forgets their learning data.
+ */
+export function adoptUser(user: User | null, roleTable?: RoleTable) {
   mutate((d) => {
+    if (roleTable) d.rolePermissions = { ...d.rolePermissions, ...roleTable };
     if (user) {
       d.users = [user, ...d.users.filter((u) => u.id !== user.id && u.email !== user.email)];
       d.sessionUserId = user.id;
@@ -158,9 +164,9 @@ export async function apiForm<T = unknown>(path: string, form: FormData): Promis
 
 export async function loadSession(): Promise<User | null> {
   try {
-    const r = await api<{ user: User | null; csrfToken: string | null }>("GET", "/api/me");
+    const r = await api<{ user: User | null; csrfToken: string | null; rolePermissions?: RoleTable }>("GET", "/api/me");
     setCsrf(r.csrfToken);
-    adoptUser(r.user);
+    adoptUser(r.user, r.rolePermissions);
     if (r.user) await loadMine().catch(() => undefined);
     return r.user;
   } catch {
@@ -220,9 +226,9 @@ export async function refreshStudio(): Promise<void> {
 }
 
 /** For services: remember the session an auth reply started, and show the user. */
-export function startedSession(r: { user: User; csrfToken: string }) {
+export function startedSession(r: { user: User; csrfToken: string; rolePermissions?: RoleTable }) {
   setCsrf(r.csrfToken);
-  adoptUser(r.user);
+  adoptUser(r.user, r.rolePermissions);
   void loadMine().catch(() => undefined);
   return r.user;
 }
@@ -285,11 +291,74 @@ export async function loadStaffDoubts(): Promise<void> {
   });
 }
 
-/** Admin support desk: recent tickets with internal notes, and the people on them. */
-export async function loadSupportDesk(): Promise<void> {
-  const r = await api<{ tickets: AppState["tickets"]; users: PersonLite[] }>("GET", "/api/admin/support");
+export interface DeskQuery { status?: string; q?: string; page?: number }
+export interface DeskPage { ids: string[]; total: number; size: number; loading: boolean }
+let deskQuery: DeskQuery = {};
+let deskPage: DeskPage = { ids: [], total: 0, size: 30, loading: true };
+const deskListeners = new Set<() => void>();
+const setDesk = (p: DeskPage) => { deskPage = p; deskListeners.forEach((l) => l()); };
+/** The support desk page last loaded: ticket ids in the server's order, and the total. A change refreshes it. */
+export const useDeskPage = (): DeskPage => useSyncExternalStore((l) => (deskListeners.add(l), () => void deskListeners.delete(l)), () => deskPage, () => deskPage);
+
+/** Admin support desk: one page of tickets (with internal notes) and the people on them. Without a query, the last page again. */
+export async function loadSupportDesk(query?: DeskQuery): Promise<DeskPage> {
+  if (query) deskQuery = query;
+  setDesk({ ...deskPage, loading: true });
+  const qs = new URLSearchParams(Object.entries(deskQuery).filter(([, v]) => v !== undefined && v !== "").map(([k, v]) => [k, String(v)]));
+  let r: { tickets: AppState["tickets"]; users: PersonLite[]; total: number; size: number };
+  try {
+    r = await api("GET", `/api/admin/support?${qs}`);
+  } catch (e) {
+    setDesk({ ...deskPage, loading: false });
+    throw e;
+  }
   overlay("tickets", (d) => {
     d.tickets = mergeById(d.tickets, r.tickets);
     mergeUsers(d, r.users);
   });
+  setDesk({ ids: r.tickets.map((x) => x.id), total: r.total, size: r.size, loading: false });
+  return deskPage;
+}
+
+// ---- Admin back office ----
+
+/** Admin data that is not part of the store's shape: pending name corrections and mentor booking counts. */
+export interface AdminExtras {
+  nameCorrections: { id: string; certificateNo: string; userId: string; learnerName: string; recipientName: string; requestedName: string }[];
+  mentorBookings: Record<string, { all: number; live: number }>;
+  mentorCandidates: string[];
+  /** How many people hold each role. */
+  roleCounts: Record<string, number>;
+}
+let extras: AdminExtras = { nameCorrections: [], mentorBookings: {}, mentorCandidates: [], roleCounts: {} };
+const extraListeners = new Set<() => void>();
+export const useAdminExtras = (): AdminExtras => useSyncExternalStore((l) => (extraListeners.add(l), () => void extraListeners.delete(l)), () => extras, () => extras);
+
+type AdminData = Partial<Pick<AppState, "bundles" | "siteContent" | "testimonials" | "templates" | "coupons" | "rolePermissions" | "mentors">> & Partial<AdminExtras> & { settings?: Partial<AppSettings>; mentorPeople?: PersonLite[] };
+
+/**
+ * Admin: what the public catalogue leaves out (draft bundles, every testimonial, unpublished pages, templates, coupons, the full
+ * settings and role table, mentor links), laid over the store, as far as this person may edit it.
+ */
+export async function loadAdminData(): Promise<void> {
+  const r = await api<AdminData>("GET", "/api/admin/data");
+  extras = { nameCorrections: r.nameCorrections ?? [], mentorBookings: r.mentorBookings ?? {}, mentorCandidates: r.mentorCandidates ?? [], roleCounts: r.roleCounts ?? {} };
+  extraListeners.forEach((l) => l());
+  overlay("admin", (d) => {
+    if (r.bundles) d.bundles = r.bundles;
+    if (r.siteContent) d.siteContent = r.siteContent;
+    if (r.testimonials) d.testimonials = r.testimonials;
+    if (r.templates) d.templates = r.templates;
+    if (r.coupons) d.coupons = r.coupons;
+    if (r.settings) d.settings = { ...d.settings, ...r.settings };
+    if (r.rolePermissions) d.rolePermissions = { ...d.rolePermissions, ...r.rolePermissions };
+    if (r.mentors) d.mentors = [...d.mentors.filter((m) => !r.mentors!.some((x) => x.userId === m.userId)), ...r.mentors];
+    if (r.mentorPeople) mergeUsers(d, r.mentorPeople.map((u) => ({ ...u, roles: ["mentor"] })));
+  });
+}
+
+/** After an admin change to public content: the catalogue again, then the admin view on top. */
+export async function refreshAdmin(): Promise<void> {
+  await loadPublic({ silent: true });
+  await loadAdminData();
 }

@@ -53,9 +53,27 @@ export interface PaymentProvider {
   refund(input: { providerPaymentId: string; amountPaise: number; receipt: string }): Promise<{ providerRefundId: string; status: "processed" | "pending" }>;
 }
 
+/** A Mux webhook, reduced to what the app acts on. `passthrough` is our video row id, set when the upload was created. */
+export type VideoEvent =
+  | { id: string; type: "upload.asset_created"; uploadId: string; assetId: string }
+  | { id: string; type: "asset.ready"; assetId: string; uploadId?: string; playbackId?: string; durationSec?: number; passthrough?: string }
+  | { id: string; type: "asset.errored" | "upload.errored"; assetId?: string; uploadId?: string; passthrough?: string; message?: string }
+  | { id: string; type: "ignored"; name: string };
+
+export interface VideoAsset { status: "preparing" | "ready" | "errored"; playbackId?: string; durationSec?: number; passthrough?: string }
+
 export interface VideoProvider {
-  createUpload(): Promise<{ uploadUrl: string; assetId: string }>;
-  playbackToken(assetId: string, userId: string, ttlSeconds?: number): Promise<string>;
+  readonly name: "mock" | "mux";
+  /** A one-time URL the browser uploads the file to directly (it never passes through our server). */
+  createUpload(input: { passthrough: string; corsOrigin: string }): Promise<{ uploadUrl: string; uploadId: string }>;
+  getUpload(uploadId: string): Promise<{ status: "waiting" | "asset_created" | "errored" | "cancelled" | "timed_out"; assetId?: string } | null>;
+  getAsset(assetId: string): Promise<VideoAsset | null>;
+  deleteAsset(assetId: string): Promise<void>;
+  /** A short-lived signed token for one playback id. Only the server can make one. */
+  playbackToken(playbackId: string, ttlSeconds?: number): Promise<string>;
+  /** True only when the `mux-signature` header matches the raw body and is recent. */
+  verifyWebhook(rawBody: string, signatureHeader: string, now: Date): boolean;
+  parseWebhook(rawBody: string): VideoEvent;
 }
 
 export interface StoredFile {

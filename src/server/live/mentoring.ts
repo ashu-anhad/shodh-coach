@@ -104,7 +104,7 @@ export async function book(db: Db, userId: string, input: NewBooking, files: Upl
       pricePaise: useCredit ? 0 : priceFor(m, input.durationMin, plan?.discountPct ?? 0), paidWith: useCredit ? "credit" : "order", status: useCredit ? "booked" : "pending_payment", createdAt: now,
     }).returning();
     if (useCredit) {
-      await queueEmail(tx, user.email, "Your mentoring session is booked", `It is on ${istText(start)}. You will get reminders 24 hours and 1 hour before. The meeting link is on your Mentoring page.`, "mentoring.booked", now);
+      await queueEmail(tx, user.email, "mentoring.booked", { name: user.fullName, time: istText(start) }, now);
       await notifyUser(tx, m.userId, "mentoring", "New mentoring booking", `${user.fullName}, ${istText(start)}`, "/studio/mentoring");
       return { booking: toBooking(b, m.meetingUrl) };
     }
@@ -130,7 +130,7 @@ export async function cancelBooking(db: Db, userId: string, bookingId: string, n
     }
     const refunded = b.status === "booked" && inTime && !!b.orderId && !!(await autoRefund(tx, b.orderId, `mentoring:${bookingId}`, "Cancelled more than 24 hours before the session.", now));
     const body = refunded ? "Your payment is being refunded." : b.paidWith === "credit" && inTime ? "Your monthly included session is available again." : b.status === "pending_payment" ? "It was not paid, so nothing was charged." : "It was within 24 hours of the start, so it is not refunded.";
-    await queueEmail(tx, user.email, "Your mentoring session was cancelled", body, "mentoring.cancelled", now);
+    await queueEmail(tx, user.email, "mentoring.cancelled", { name: user.fullName, outcome: body }, now);
     if (b.status === "booked") await notifyUser(tx, b.mentorId, "mentoring", "Booking cancelled", `${user.fullName}, ${istText(b.startsAt)}`, "/studio/mentoring");
     return { refunded };
   });
@@ -152,7 +152,7 @@ export async function rescheduleBooking(db: Db, userId: string, bookingId: strin
     if (b.rescheduledCount >= MAX_RESCHEDULES) throw new AppError("limit", `A booking can be rescheduled ${MAX_RESCHEDULES} times.`, 422);
     if (Number.isNaN(start.getTime()) || !(await slotIsFree(tx, m, start, b.durationMin as 30 | 60, now, b.id))) throw new AppError("slot_taken", "That time is no longer available. Pick another slot.", 409);
     await tx.update(t.bookings).set({ startsAt: start, rescheduledCount: b.rescheduledCount + 1 }).where(eq(t.bookings.id, bookingId));
-    await queueEmail(tx, user.email, "Your mentoring session was rescheduled", `New time: ${istText(start)}.`, "mentoring.rescheduled", now);
+    await queueEmail(tx, user.email, "mentoring.rescheduled", { name: user.fullName, time: istText(start) }, now);
     await notifyUser(tx, b.mentorId, "mentoring", "Booking moved", `${user.fullName}: now ${istText(start)}`, "/studio/mentoring");
   });
   invalidatePublic();

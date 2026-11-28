@@ -21,8 +21,13 @@ const schema = z.object({
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
+  // Video goes live (Mux) independently of the other providers. Signed playback needs a signing key (id and base64 PEM).
+  VIDEO_PROVIDER: z.enum(["mock", "mux"]).default("mock"),
   MUX_TOKEN_ID: z.string().optional(),
   MUX_TOKEN_SECRET: z.string().optional(),
+  MUX_SIGNING_KEY_ID: z.string().optional(),
+  MUX_SIGNING_KEY_PRIVATE: z.string().optional(),
+  MUX_WEBHOOK_SECRET: z.string().optional(),
   EMAIL_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("ShodhCoach <no-reply@shodhcoach.in>"),
 });

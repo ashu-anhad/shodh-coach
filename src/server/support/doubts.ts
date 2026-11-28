@@ -8,7 +8,7 @@ import { siteSettings, toSubscription } from "../commerce/state";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
 import { requireEnrolment } from "../learning/service";
-import { notifyUser, queueEmail, userById } from "../messages";
+import { istText, notifyUser, queueEmail, userById } from "../messages";
 import { downloadStored, storeUploads, type Upload } from "../uploads";
 import { istMonthStart, tierFor } from "./plan";
 
@@ -141,7 +141,7 @@ export async function staffReply(db: Db, viewer: Viewer, id: string, text: strin
     await tx.insert(t.doubtReplies).values({ doubtId: id, authorId: viewer.id, authorName: staff.fullName, role: "staff", text: body.slice(0, 10_000), createdAt: now });
     await tx.update(t.doubts).set({ status: "answered", rating: null, assigneeId: d.assigneeId ?? viewer.id }).where(eq(t.doubts.id, id));
     await notifyUser(tx, d.userId, "support", "Your doubt was answered", d.title ?? d.text.slice(0, 60), `/doubts/${id}`);
-    await queueEmail(tx, learner.email, "Your doubt was answered", `${staff.fullName} answered “${d.title ?? d.text.slice(0, 60)}”. Read it and rate the answer in your account.`, "support.doubt_answered", now);
+    await queueEmail(tx, learner.email, "support.doubt_answered", { name: learner.fullName, instructor: staff.fullName, title: d.title ?? d.text.slice(0, 60) }, now);
   });
   return (await one(db, id))!;
 }
@@ -211,7 +211,7 @@ export async function escalateOverdue(db: Db, now = new Date()): Promise<number>
       await recordAudit(tx, { actorId: null, action: "doubt.sla_breached", entity: `Doubt ${d.id}`, detail: `Due ${d.dueAt!.toISOString()}, still ${d.status}` });
       for (const id of new Set([...support.map((s) => s.id), ...(d.assigneeId ? [d.assigneeId] : [])])) await notifyUser(tx, id, "support", "Doubt overdue", title, id === d.assigneeId ? "/studio/doubts" : "/admin/doubts");
     }
-    if (settings.branding.supportEmail) await queueEmail(tx, settings.branding.supportEmail, `${late.length} doubt${late.length === 1 ? " is" : "s are"} past the answer deadline`, late.map((d) => `- ${d.title ?? d.text.slice(0, 60)} (due ${d.dueAt!.toISOString()})`).join("\n"), "support.doubt_overdue", now);
+    if (settings.branding.supportEmail) await queueEmail(tx, settings.branding.supportEmail, "support.doubt_overdue", { name: "support team", count: String(late.length), list: late.map((d) => `- ${d.title ?? d.text.slice(0, 60)} (due ${istText(d.dueAt!)})`).join("\n") }, now);
     return late.length;
   });
 }

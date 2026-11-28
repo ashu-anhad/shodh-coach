@@ -52,6 +52,12 @@ export function route<B = undefined>(opts: RouteOptions<B>, handler: (ctx: Ctx<B
     const headers = { "x-request-id": requestId };
     try {
       const db = (opts.getDb ?? getDb)();
+      checkOrigin(req);
+      // Who is asking is settled before the body is read, so a refused caller learns nothing about the expected input.
+      const user = opts.auth || opts.permission || opts.optionalAuth ? await (opts.resolveUser ?? resolveSessionUser)(req, db) : null;
+      if ((opts.auth || opts.permission) && !user) throw new AppError("unauthenticated", "Log in to continue.", 401);
+      if (user?.csrfToken !== undefined && !SAFE.has(req.method) && !safeEqualStr(req.headers.get("x-csrf-token") ?? "", user.csrfToken)) throw new AppError("csrf_invalid", "Your session check failed. Reload the page and try again.", 403);
+      if (opts.permission && user && !opts.permission.some((p) => user.permissions.has(p))) throw new AppError("forbidden", "You don't have permission to do this.", 403);
       let body = undefined as B;
       if (opts.body) {
         if (!(req.headers.get("content-type") ?? "").includes("application/json")) throw new AppError("unsupported_media_type", "Send the request as JSON.", 415);
@@ -63,11 +69,6 @@ export function route<B = undefined>(opts: RouteOptions<B>, handler: (ctx: Ctx<B
         if (!parsed.success) throw new AppError("invalid_input", parsed.error.issues[0]?.message ?? "Check the details and try again.", 422);
         body = parsed.data;
       }
-      checkOrigin(req);
-      const user = opts.auth || opts.permission || opts.optionalAuth ? await (opts.resolveUser ?? resolveSessionUser)(req, db) : null;
-      if ((opts.auth || opts.permission) && !user) throw new AppError("unauthenticated", "Log in to continue.", 401);
-      if (user?.csrfToken !== undefined && !SAFE.has(req.method) && !safeEqualStr(req.headers.get("x-csrf-token") ?? "", user.csrfToken)) throw new AppError("csrf_invalid", "Your session check failed. Reload the page and try again.", 403);
-      if (opts.permission && user && !opts.permission.some((p) => user.permissions.has(p))) throw new AppError("forbidden", "You don't have permission to do this.", 403);
       const params = routeCtx?.params ? await routeCtx.params : {};
       const result = await handler({ req, db, body, user, params, requestId });
       return result instanceof Response ? result : json(result, 200, headers);

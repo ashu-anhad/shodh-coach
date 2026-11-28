@@ -39,7 +39,7 @@ export async function assembleCourses(db: Db, courseRows: (typeof t.courses.$inf
       id: s.id, title: s.title,
       lessons: lessonRows.filter((l) => l.sectionId === s.id).map((l) => ({
         id: l.id, title: l.title, type: l.type, durationMin: l.durationMin, isPreview: l.isPreview, dripDays: l.dripDays ?? undefined, body: l.body ?? undefined, url: l.url ?? undefined,
-        quizId: l.quizId ?? undefined, assignmentId: l.assignmentId ?? undefined, liveSessionId: l.liveSessionId ?? undefined, resourceIds: l.resourceIds.length ? l.resourceIds : undefined, videoName: l.videoName ?? undefined,
+        quizId: l.quizId ?? undefined, assignmentId: l.assignmentId ?? undefined, liveSessionId: l.liveSessionId ?? undefined, resourceIds: l.resourceIds.length ? l.resourceIds : undefined, videoName: l.videoName ?? undefined, fileName: l.fileName ?? undefined,
       })),
     })),
   }));

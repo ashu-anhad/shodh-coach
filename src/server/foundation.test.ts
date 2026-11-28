@@ -92,8 +92,9 @@ describe("providers", () => {
     await m.sendSms("+919800000000", "Your OTP is 123456");
     expect(m.sent).toHaveLength(1);
     const v = new MockVideo();
-    const { assetId } = await v.createUpload();
-    expect(JSON.parse(Buffer.from(await v.playbackToken(assetId, "u1"), "base64url").toString()).userId).toBe("u1");
+    const { uploadUrl } = await v.createUpload({ passthrough: "video-1", corsOrigin: "http://localhost:3000" });
+    expect(uploadUrl).toMatch(/^http:\/\/localhost:3000\/api\/dev\/video-upload\/mock-upload-/);
+    expect(JSON.parse(Buffer.from(await v.playbackToken("mock-p1"), "base64url").toString())).toMatchObject({ sub: "mock-p1", aud: "v" });
   });
   it("stores files in the database and enforces type and size", async () => {
     const store = dbFileStore(db);

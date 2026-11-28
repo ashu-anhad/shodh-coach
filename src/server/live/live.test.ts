@@ -8,7 +8,7 @@ import { buildPublicSnapshot } from "../catalogue/snapshot";
 import * as orders from "../commerce/orders";
 import { type Db, setDatabase } from "../db/client";
 import * as t from "../db/schema";
-import { createTestDb } from "../db/testing";
+import { createTestDb, queuedEmails } from "../db/testing";
 import { handlers as jobHandlers } from "../jobs/handlers";
 import { runJobs } from "../jobs/runner";
 import { dbFileStore } from "../providers/files";
@@ -34,7 +34,7 @@ const learners = ["l-a", "l-b", "l-c", "l-d", "l-e", "l-f"];
 const baseSession = { title: "Writing the methods chapter", description: "A clinic.", type: "clinic" as const, durationMin: 60, access: "public" as const };
 
 const emailsTo = async (to: string, subject?: string) =>
-  db.select().from(t.jobs).where(sql`${t.jobs.kind} = 'email.send' and ${t.jobs.payload}->>'to' = ${to}${subject ? sql` and ${t.jobs.payload}->>'subject' like ${`%${subject}%`}` : sql``}`);
+  queuedEmails(db, (e) => e.to === to && (!subject || e.subject.includes(subject)));
 const sessionRow = async (id: string) => (await db.select().from(t.liveSessions).where(eq(t.liveSessions.id, id)))[0];
 const regOf = async (sessionId: string, userId: string) => (await db.select().from(t.sessionRegistrations).where(and(eq(t.sessionRegistrations.sessionId, sessionId), eq(t.sessionRegistrations.userId, userId))))[0];
 
@@ -174,7 +174,7 @@ describe("hosts and session managers (FR-INS-12, FR-LIVE-13)", () => {
     const reg = await regOf(id, "l-a");
     await expect(sessions.markAttendance(db, OTHER_HOST, reg.id, "attended")).rejects.toMatchObject({ status: 403 });
     await sessions.markAttendance(db, HOST, reg.id, "attended");
-    await sessions.endSession(db, HOST, id, true);
+    await sessions.endSession(db, HOST, id);
     await sessions.submitFeedback(db, "l-a", id, { rating: 5, comment: "Great" }, NOW);
     await sessions.submitFeedback(db, "l-a", id, { rating: 4, comment: "Good" }, NOW);
     expect(await db.select().from(t.sessionFeedback).where(eq(t.sessionFeedback.sessionId, id))).toMatchObject([{ rating: 4, comment: "Good" }]);
@@ -333,12 +333,12 @@ describe("reminders (FR-LIVE-09, FR-SUP-15) fire once", () => {
     const providers = { clock, email: new MockEmail(), messages: new MockMessages(), payments: gw, video: new MockVideo(), files: dbFileStore(db), google: new MockGoogle() } as Providers;
     await db.update(t.schedules).set({ enabled: false }); // only the reminder schedule runs here
     await db.update(t.schedules).set({ nextRunAt: t0, enabled: true }).where(eq(t.schedules.name, "session-reminders"));
-    const reminders = () => db.select().from(t.jobs).where(sql`${t.jobs.kind} = 'email.send' and ${t.jobs.payload}->>'subject' like 'Reminder:%' and ${t.jobs.runAt} >= ${t0.toISOString()}::timestamptz`);
+    const reminders = () => queuedEmails(db, (e) => e.subject.startsWith("Reminder:") && e.runAt >= t0);
     const runs = await Promise.all([runJobs(db, jobHandlers, providers, 1000), runJobs(db, jobHandlers, providers, 1000), sendReminders(db, t0)]);
     expect(runs.slice(0, 2).every((r) => typeof r !== "number" && r.failed === 0)).toBe(true);
     expect(await sendReminders(db, t0)).toBe(0);
     const first = await reminders();
-    expect(first.map((j) => (j.payload as { to: string }).to).sort()).toEqual(["kavita@demo.shodhcoach.in", "l-a@example.in", "l-c@example.in"].sort());
+    expect(first.map((j) => j.to).sort()).toEqual(["kavita@demo.shodhcoach.in", "l-a@example.in", "l-c@example.in"].sort());
     expect(await db.select().from(t.notifications).where(and(eq(t.notifications.userId, "l-a"), eq(t.notifications.category, "live"), sql`${t.notifications.title} like 'Reminder:%'`))).toHaveLength(1);
 
     // One hour before: the second reminder, for everyone including the late guest, also once.

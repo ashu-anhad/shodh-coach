@@ -4,13 +4,15 @@ import { closestCenter, DndContext, type DragEndEvent, KeyboardSensor, PointerSe
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 
 import { Icon } from "~/components/layout/Icon";
 import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { Modal } from "~/components/ui/Modal";
 import { Checkbox, Input, Select, Textarea } from "~/components/ui/fields";
+import { LessonFileUpload } from "./LessonFileUpload";
+import { VideoUpload } from "./VideoUpload";
 import { useAppState } from "~/lib/hooks";
 import { errorMessage } from "~/lib/services/base";
 import { newLesson, newSection, saveCurriculum } from "~/lib/services/studio";
@@ -24,34 +26,6 @@ const TYPES: { value: Lesson["type"]; label: string }[] = [
 const typeLabel = (t: Lesson["type"]) => TYPES.find((x) => x.value === t)?.label ?? t;
 
 /** The "uploaded" video: a progress bar that runs for about two seconds, then keeps the file name. */
-function VideoUpload({ name, onDone }: { name?: string; onDone: (name: string) => void }) {
-  const [file, setFile] = useState("");
-  const [pct, setPct] = useState(0);
-  useEffect(() => {
-    if (!file || pct >= 100) return;
-    const t = setTimeout(() => setPct((p) => Math.min(100, p + 10)), 200);
-    return () => clearTimeout(t);
-  }, [file, pct]);
-  const reported = useRef("");
-  const onDoneRef = useRef(onDone);
-  useEffect(() => { onDoneRef.current = onDone; });
-  useEffect(() => {
-    if (file && pct >= 100 && reported.current !== file) {
-      reported.current = file; // report each upload once, or the parent's state change would re-run this
-      onDoneRef.current(file);
-    }
-  }, [file, pct]);
-  return (
-    <div>
-      <label htmlFor="video-file" className="block font-medium">Video file</label>
-      <input id="video-file" type="file" accept="video/*" className="mt-1 block min-h-tap" onChange={(e) => { const f = e.target.files?.[0]; if (f) { setFile(f.name); setPct(0); } }} />
-      {file && pct < 100 && <div className="mt-2" role="progressbar" aria-label={`Uploading ${file}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><div className="h-2 overflow-hidden rounded bg-neutral-200"><div className="h-full bg-accent transition-all" style={{ width: `${pct}%` }} /></div><p className="text-sm text-muted">Uploading {file}… {pct}%</p></div>}
-      {name && (!file || pct >= 100) && <p className="mt-1 text-sm text-success" role="status">Uploaded: {name}</p>}
-      {!name && !file && <p className="mt-1 text-sm text-muted">No video yet. The prototype keeps only the file name; Mux handles the real upload and processing.</p>}
-    </div>
-  );
-}
-
 function LessonEditor({ course, lesson, onSave, onClose }: { course: Course; lesson: Lesson; onSave: (l: Lesson) => void; onClose: () => void }) {
   const quizExists = useAppState((s) => s.quizzes.some((q) => q.id === lesson.quizId));
   const assignmentExists = useAppState((s) => s.assignments.some((a) => a.id === lesson.assignmentId));
@@ -62,7 +36,8 @@ function LessonEditor({ course, lesson, onSave, onClose }: { course: Course; les
       <Input label="Lesson title" value={l.title} onChange={(e) => set({ title: e.target.value })} />
       <Select label="Type" value={l.type} onChange={(e) => set({ type: e.target.value as Lesson["type"] })} options={TYPES} />
       <Input label="Length (minutes)" inputMode="numeric" value={String(l.durationMin)} onChange={(e) => set({ durationMin: Number(e.target.value) || 0 })} />
-      {l.type === "video" && <VideoUpload name={l.videoName} onDone={(n) => set({ videoName: n })} />}
+      {l.type === "video" && <VideoUpload owner={{ type: "lesson", id: l.id }} name={l.videoName} onDone={(n) => set({ videoName: n })} />}
+      {(l.type === "pdf" || l.type === "file") && <LessonFileUpload lessonId={l.id} type={l.type} fileName={l.fileName} onChange={(fileName) => set({ fileName })} />}
       {l.type === "text" && <Textarea label="Reading text" rows={6} value={l.body ?? ""} onChange={(e) => set({ body: e.target.value })} />}
       {l.type === "link" && <Input label="Link" placeholder="https://" value={l.url ?? ""} onChange={(e) => set({ url: e.target.value })} />}
       {l.type === "quiz" && <p className="text-sm">{quizExists ? <Link className="underline" href={`/studio/courses/${course.id}/quiz/${l.quizId}`}>Edit the questions</Link> : "Save the curriculum first. The quiz is created then, and you can add its questions."}</p>}

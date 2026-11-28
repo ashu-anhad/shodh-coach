@@ -3,8 +3,9 @@ import type { Db } from "../db/client";
 import { loadEnv, need, type Env } from "../env";
 import { dbFileStore } from "./files";
 import { MockEmail, MockGoogle, MockMessages, MockPayments, MockVideo, systemClock } from "./mock";
+import { MuxVideo } from "./mux";
 import { RazorpayPayments } from "./razorpay";
-import type { PaymentProvider, Providers } from "./types";
+import type { PaymentProvider, Providers, VideoProvider } from "./types";
 
 /**
  * The providers for this run. In "mock" mode (the default, and always in tests) nothing leaves the machine. The live
@@ -40,9 +41,27 @@ export function paymentProvider(env: Env = loadEnv()): PaymentProvider {
   return new RazorpayPayments({ keyId: need(env, "RAZORPAY_KEY_ID"), keySecret: need(env, "RAZORPAY_KEY_SECRET"), webhookSecret: need(env, "RAZORPAY_WEBHOOK_SECRET") });
 }
 
+/** Like payments: without Mux in production, video uploads are off, because the mock's webhook secret is public. */
+const videoOff: VideoProvider = {
+  name: "mock",
+  createUpload: async () => { throw new AppError("video_unavailable", "Video uploads are not set up yet. Please contact the administrator.", 503); },
+  getUpload: async () => null,
+  getAsset: async () => null,
+  deleteAsset: async () => {},
+  playbackToken: async () => { throw new AppError("video_unavailable", "Video is not available yet.", 503); },
+  verifyWebhook: () => false,
+  parseWebhook: () => { throw new AppError("video_unavailable", "Video is not configured.", 503); },
+};
+
+/** Mux when VIDEO_PROVIDER=mux, otherwise the mock (never in production). */
+export function videoProvider(env: Env = loadEnv()): VideoProvider {
+  if (env.VIDEO_PROVIDER !== "mux") return env.NODE_ENV === "production" ? videoOff : mockProviders().video;
+  return new MuxVideo({ tokenId: need(env, "MUX_TOKEN_ID"), tokenSecret: need(env, "MUX_TOKEN_SECRET"), signingKeyId: need(env, "MUX_SIGNING_KEY_ID"), signingKeyPrivate: need(env, "MUX_SIGNING_KEY_PRIVATE"), webhookSecret: need(env, "MUX_WEBHOOK_SECRET") });
+}
+
 export function getProviders(db: Db, env = loadEnv()): Providers {
   if (env.PROVIDER_MODE === "live") throw new Error("Live providers are not built yet. Use PROVIDER_MODE=mock.");
-  return { clock: systemClock, ...mockProviders(), payments: paymentProvider(env), files: dbFileStore(db) };
+  return { clock: systemClock, ...mockProviders(), payments: paymentProvider(env), video: videoProvider(env), files: dbFileStore(db) };
 }
 
 export type * from "./types";

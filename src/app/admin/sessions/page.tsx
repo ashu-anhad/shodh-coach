@@ -10,6 +10,8 @@ import { Button } from "~/components/ui/Button";
 import { Modal } from "~/components/ui/Modal";
 import { Input, Select, Textarea } from "~/components/ui/fields";
 import { Tabs } from "~/components/ui/Tabs";
+import { useAdminExtras } from "~/lib/api/client";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime, formatPaise } from "~/lib/format";
 import { useAppState } from "~/lib/hooks";
 import { saveMentorProfile } from "~/lib/services/admin";
@@ -39,8 +41,11 @@ export default function AdminSessionsPage() {
   const run = useAction();
   const [edit, setEdit] = useState<Mentor | null>(null);
   const [add, setAdd] = useState("");
+  const extras = useAdminExtras();
   const name = (id: string) => app.users.find((u) => u.id === id)?.fullName ?? id;
-  const candidates = app.users.filter((u) => u.roles.includes("mentor") && !app.mentors.some((m) => m.userId === u.id));
+  // API mode: booking counts and people with the mentor role but no profile come from the server (the browser holds no bookings).
+  const candidates = API_MODE ? extras.mentorCandidates.map((id) => ({ id, fullName: name(id) })) : app.users.filter((u) => u.roles.includes("mentor") && !app.mentors.some((m) => m.userId === u.id));
+  const booked = (m: Mentor) => (API_MODE ? (extras.mentorBookings[m.userId]?.live ?? 0) : app.bookings.filter((b) => b.mentorId === m.userId && b.status !== "cancelled").length);
 
   const sCols: Col<LiveSession>[] = [
     { key: "t", header: "Session", render: (s) => <Link className="font-medium underline" href={`/studio/sessions/${s.id}`}>{s.title}</Link>, value: (s) => s.title },
@@ -56,7 +61,7 @@ export default function AdminSessionsPage() {
     { key: "h", header: "Headline", render: (m) => m.headline },
     { key: "p", header: "Prices", render: (m) => `${formatPaise(m.price30Paise)} / ${formatPaise(m.price60Paise)}`, value: (m) => m.price30Paise / 100 },
     { key: "r", header: "Rating", align: "right", render: (m) => (m.ratingCount ? `${m.rating.toFixed(1)} (${m.ratingCount})` : "None"), value: (m) => m.rating },
-    { key: "b", header: "Bookings", align: "right", render: (m) => app.bookings.filter((b) => b.mentorId === m.userId && b.status !== "cancelled").length, value: (m) => app.bookings.filter((b) => b.mentorId === m.userId).length },
+    { key: "b", header: "Bookings", align: "right", render: booked, value: booked },
     { key: "e", header: "", render: (m) => <Button size="sm" variant="secondary" onClick={() => setEdit(m)}>Edit<span className="sr-only"> {name(m.userId)}</span></Button> },
   ];
 

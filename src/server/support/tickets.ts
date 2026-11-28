@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 
 import { AppError } from "~/lib/errors";
 import { TICKET_CATEGORY, TICKET_PRIORITY, ticketNo } from "~/lib/support";
@@ -48,7 +48,7 @@ export async function createTicket(db: Db, userId: string, input: { category: Ti
     const no = ticketNo(await nextNumber(tx, "ticket"));
     const [x] = await tx.insert(t.tickets).values({ ticketNo: no, userId, category: input.category, priority: TICKET_PRIORITY[input.category], subject, status: "open", createdAt: now, updatedAt: now }).returning({ id: t.tickets.id });
     await tx.insert(t.ticketMessages).values({ ticketId: x.id, authorId: userId, authorName: user.fullName, role: "learner", text: message.slice(0, 10_000), createdAt: now });
-    await queueEmail(tx, user.email, `We received your request ${no}`, "We reply within 1 working day. You can follow it under Help, Tickets.", "support.ticket_received", now);
+    await queueEmail(tx, user.email, "support.ticket_received", { name: user.fullName, ticketNo: no }, now);
     return x.id;
   });
   return one(db, id);
@@ -103,7 +103,7 @@ export async function staffReplyTicket(db: Db, actor: Viewer, id: string, text: 
     await tx.insert(t.ticketMessages).values({ ticketId: id, authorId: actor.id, authorName: staff.fullName, role: "staff", text: body.slice(0, 10_000), createdAt: now });
     await tx.update(t.tickets).set({ status, updatedAt: now, assigneeId: x.assigneeId ?? actor.id }).where(eq(t.tickets.id, id));
     await notifyUser(tx, x.userId, "support", `Reply on ${x.ticketNo}`, x.subject, `/tickets/${x.ticketNo}`);
-    await queueEmail(tx, learner.email, `Reply on ${x.ticketNo}: ${x.subject}`, body, "support.ticket_reply", now);
+    await queueEmail(tx, learner.email, "support.ticket_reply", { name: learner.fullName, ticketNo: x.ticketNo, subject: x.subject, reply: body }, now);
   });
   return one(db, id, true);
 }
@@ -135,11 +135,21 @@ export async function updateTicket(db: Db, actor: Viewer, id: string, patch: { a
   return one(db, id, true);
 }
 
-/** The support desk: the latest 300 tickets with internal notes, the people on them, and the team for assigning (paging comes with B6). */
-export async function supportDesk(db: Db) {
-  const rows = await db.select().from(t.tickets).orderBy(sql`${t.tickets.status} in ('open', 'pending') desc`, desc(t.tickets.updatedAt)).limit(300);
+/** The support desk, one page at a time: open and waiting tickets first (high priority on top), then the rest by last change. */
+export async function supportDesk(db: Db, opts: { status?: string; q?: string; page?: number; size?: number } = {}) {
+  const size = Math.min(100, Math.max(1, opts.size ?? 30));
+  const page = Math.max(1, opts.page ?? 1);
+  const pattern = opts.q ? `%${opts.q.replace(/[%_\\]/g, "\\$&")}%` : null;
+  const where = and(
+    opts.status && STATUSES.includes(opts.status as never) ? eq(t.tickets.status, opts.status) : undefined,
+    pattern ? sql`(${t.tickets.ticketNo} ilike ${pattern} or ${t.tickets.subject} ilike ${pattern} or exists (select 1 from ${t.users} u where u.id = ${t.tickets.userId} and (u.full_name ilike ${pattern} or u.email ilike ${pattern})))` : undefined,
+  );
+  const [rows, [{ n }]] = await Promise.all([
+    db.select().from(t.tickets).where(where).orderBy(sql`${t.tickets.status} in ('open', 'pending') desc`, sql`${t.tickets.priority} = 'high' desc`, asc(t.tickets.updatedAt)).limit(size).offset((page - 1) * size),
+    db.select({ n: sql<number>`count(*)::int` }).from(t.tickets).where(where),
+  ]);
   const people = [...new Set(rows.flatMap((x) => [x.userId, ...(x.assigneeId ? [x.assigneeId] : [])]))];
-  const users = await db.select({ id: t.users.id, fullName: t.users.fullName, email: t.users.email, roles: t.users.roles }).from(t.users)
-    .where(people.length ? sql`${inArray(t.users.id, people)} or ${t.users.roles} && array['support', 'super_admin', 'instructor', 'ta']::role[]` : sql`${t.users.roles} && array['support', 'super_admin', 'instructor', 'ta']::role[]`);
-  return { tickets: await withMessages(db, rows, true), users };
+  const team = sql`${t.users.roles} && array['support', 'super_admin']::role[]`;
+  const users = await db.select({ id: t.users.id, fullName: t.users.fullName, email: t.users.email, roles: t.users.roles }).from(t.users).where(people.length ? sql`${inArray(t.users.id, people)} or ${team}` : team);
+  return { tickets: await withMessages(db, rows, true), users, total: n, page, size };
 }

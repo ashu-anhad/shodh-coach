@@ -10,6 +10,7 @@ import { assembleCourses } from "../catalogue/snapshot";
 import { invalidatePublic } from "../catalogue/cache";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
+import { enqueue } from "../jobs/runner";
 
 export interface Actor { id: string; permissions: Set<string> }
 const MANAGE = "course.manage";
@@ -105,6 +106,9 @@ export async function saveCurriculum(db: Db, actor: Actor, courseId: string, sec
   if (clash.length || sectionClash.length) throw new AppError("id_taken", "A lesson or section id belongs to another course.", 409);
 
   await db.transaction(async (tx) => {
+    const currentRows = await tx.select({ id: t.lessons.id, fileId: t.lessons.fileId, type: t.lessons.type }).from(t.lessons).where(eq(t.lessons.courseId, courseId));
+    const current = currentRows.map((r) => r.id);
+    const videos = current.length ? await tx.select().from(t.videos).where(and(eq(t.videos.ownerType, "lesson"), inArray(t.videos.ownerId, current))) : [];
     await tx.delete(t.sections).where(and(eq(t.sections.courseId, courseId), notInArray(t.sections.id, sections.map((s) => s.id)))); // cascades to their lessons
     for (const [si, s] of sections.entries()) {
       await tx.insert(t.sections).values({ id: s.id, courseId, title: s.title.trim(), position: si }).onConflictDoUpdate({ target: t.sections.id, set: { title: s.title.trim(), position: si } });
@@ -125,6 +129,24 @@ export async function saveCurriculum(db: Db, actor: Actor, courseId: string, sec
     const assignmentIds = sections.flatMap((s) => s.lessons.filter((l) => l.type === "assignment").map((l) => l.assignmentId ?? `as-${l.id}`));
     await tx.delete(t.quizzes).where(quizIds.length ? and(eq(t.quizzes.courseId, courseId), notInArray(t.quizzes.id, quizIds)) : eq(t.quizzes.courseId, courseId));
     await tx.delete(t.assignments).where(assignmentIds.length ? and(eq(t.assignments.courseId, courseId), notInArray(t.assignments.id, assignmentIds)) : eq(t.assignments.courseId, courseId));
+    // A removed lesson's file, or one that is no longer a PDF or file lesson, is deleted with it.
+    const fileLessons = new Set(sections.flatMap((s) => s.lessons.filter((l) => l.type === "pdf" || l.type === "file").map((l) => l.id)));
+    const dropFiles = currentRows.filter((r) => r.fileId && !fileLessons.has(r.id)).map((r) => r.fileId!);
+    if (dropFiles.length) {
+      await tx.update(t.lessons).set({ fileId: null, fileName: null }).where(inArray(t.lessons.fileId, dropFiles));
+      await tx.delete(t.files).where(inArray(t.files.id, dropFiles));
+    }
+    // Videos belong to the server: a removed lesson (or one that is no longer a video) loses its video on Mux, and a ready
+    // video keeps its own file name and length whatever the browser sent.
+    const videoLessons = new Set(sections.flatMap((s) => s.lessons.filter((l) => l.type === "video").map((l) => l.id)));
+    for (const v of videos) {
+      if (!videoLessons.has(v.ownerId)) {
+        await tx.delete(t.videos).where(eq(t.videos.id, v.id));
+        if (v.assetId) await enqueue(tx, "video.delete", { assetId: v.assetId }, new Date());
+      } else if (v.status === "ready") {
+        await tx.update(t.lessons).set({ muxAssetId: v.assetId, videoName: v.fileName, ...(v.durationSec ? { durationMin: Math.max(1, Math.round(v.durationSec / 60)) } : {}) }).where(eq(t.lessons.id, v.ownerId));
+      }
+    }
     await tx.update(t.courses).set({ updatedAt: new Date() }).where(eq(t.courses.id, courseId));
   });
   invalidatePublic();

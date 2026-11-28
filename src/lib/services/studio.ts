@@ -251,7 +251,7 @@ export async function markAttendance(registrationId: string, status: "attended" 
 
 /** Marks the session finished and says whether a recording is attached (FR-LIVE-13). */
 export async function endSession(sessionId: string, recordingAvailable: boolean): Promise<void> {
-  if (API_MODE) return void (await api("POST", `/api/studio/live/${sessionId}/end`, { recordingAvailable }), await Promise.all([loadStudioLive(), loadPublic({ silent: true })]));
+  if (API_MODE) return void (await api("POST", `/api/studio/live/${sessionId}/end`), await Promise.all([loadStudioLive(), loadPublic({ silent: true })])); // the recording follows its uploaded video
   await delay(200);
   const user = me(["session.manage_own", "session.manage"]);
   const s = store.getState().sessions.find((x) => x.id === sessionId);

@@ -5,9 +5,12 @@ import { useMemo } from "react";
 
 import { PageHeader } from "~/components/layout/PageHeader";
 import { PageTitle } from "~/components/layout/PageTitle";
+import { useAdminFetch } from "~/lib/api/lists";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime, formatPaise } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { can } from "~/lib/permissions";
+import type { AuditEntry } from "~/lib/types";
 import { useNow } from "~/lib/useNow";
 
 function Tile({ label, value, href, tone }: { label: string; value: string | number; href?: string; tone?: "alert" }) {
@@ -19,7 +22,9 @@ export default function AdminHomePage() {
   const { user } = useCurrentUser();
   const app = useAppState((s) => s);
   const now = useNow(60_000);
-  const m = useMemo(() => {
+  // API mode: the figures are counted in the database (the browser never holds every order or user).
+  const server = useAdminFetch<{ metrics: Record<string, number>; recent: (AuditEntry & { actorName: string })[] }>(API_MODE ? "/api/admin/overview" : null);
+  const demo = useMemo(() => {
     const day30 = (now ?? 0) - 30 * 86400e3;
     const paid = app.orders.filter((o) => (o.status === "paid" || o.status === "partially_refunded") && o.paidAt && new Date(o.paidAt).getTime() >= day30);
     return {
@@ -36,12 +41,15 @@ export default function AdminHomePage() {
       names: app.certificates.filter((c) => c.nameCorrection?.status === "pending").length,
     };
   }, [app, now]);
+  const m = API_MODE ? { revenue: 0, orders: 0, learners: 0, newLearners: 0, active: 0, refunds: 0, review: 0, tickets: 0, doubts: 0, pendingOrders: 0, leads: 0, names: 0, ...server.data?.metrics, ...(server.data ? { active: server.data.metrics.activeEnrolments ?? 0 } : {}) } : demo;
+  const recent = API_MODE ? (server.data?.recent ?? []) : app.audit.slice(0, 8).map((a) => ({ ...a, actorName: app.users.find((u) => u.id === a.actorId)?.fullName ?? "" }));
   if (!user) return null;
 
   return (
     <>
       <PageTitle>Admin dashboard</PageTitle>
       <PageHeader title="Dashboard" description="The last 30 days, and what needs a decision." />
+      {server.error && <p role="alert" className="mb-3 text-sm text-danger">{server.error}</p>}
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {can(user, "order.view") && <><Tile label="Net sales (30 days)" value={formatPaise(m.revenue)} href="/admin/reports" /><Tile label="Orders (30 days)" value={m.orders} href="/admin/orders" /></>}
         {can(user, "user.view") && <><Tile label="Learners" value={m.learners} href="/admin/users" /><Tile label="New learners (30 days)" value={m.newLearners} /></>}
@@ -56,7 +64,7 @@ export default function AdminHomePage() {
       </dl>
       {can(user, "audit.view") && (
         <section aria-labelledby="act" className="mt-8"><h2 id="act" className="mb-2 text-xl font-semibold">Recent activity</h2>
-          <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200 bg-white">{app.audit.slice(0, 8).map((a) => <li key={a.id} className="p-3 text-sm"><span className="font-medium">{a.action}</span> · {a.entity}<span className="block text-muted">{app.users.find((u) => u.id === a.actorId)?.fullName} · {formatDateTime(a.createdAt)} · {a.detail}</span></li>)}</ul>
+          <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200 bg-white">{recent.map((a) => <li key={a.id} className="p-3 text-sm"><span className="font-medium">{a.action}</span> · {a.entity}<span className="block text-muted">{a.actorName} · {formatDateTime(a.createdAt)} · {a.detail}</span></li>)}</ul>
           <Link href="/admin/audit-log" className="mt-2 inline-block text-sm underline">Open the audit log</Link></section>
       )}
     </>

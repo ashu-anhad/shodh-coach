@@ -92,6 +92,8 @@ export interface Lesson {
   liveSessionId?: string;
   resourceIds?: string[];
   videoName?: string; // the 'uploaded' video file (the prototype stores only its name)
+  /** API mode: the uploaded PDF or file of a pdf/file lesson, downloaded from /api/learn/lessons/[id]/file. */
+  fileName?: string;
 }
 
 export interface Section {

@@ -8,38 +8,41 @@ import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { Modal } from "~/components/ui/Modal";
 import { Select, Textarea } from "~/components/ui/fields";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime, formatPaise } from "~/lib/format";
 import { useAppState } from "~/lib/hooks";
 import { adminDecideRefund } from "~/lib/services/admin";
 import type { Refund } from "~/lib/types";
+
+type Row = Refund & { learnerName?: string };
 
 export default function AdminRefundsPage() {
   const refunds = useAppState((s) => s.refunds);
   const users = useAppState((s) => s.users);
   const run = useAction();
   const [status, setStatus] = useState("requested");
-  const [deciding, setDeciding] = useState<string | null>(null);
+  const [deciding, setDeciding] = useState<Row | null>(null);
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
-  const rows = useMemo(() => refunds.filter((r) => !status || r.status === status), [refunds, status]);
-  const target = refunds.find((r) => r.id === deciding);
-  const name = (id: string) => users.find((u) => u.id === id)?.fullName ?? id;
+  const rows = useMemo(() => (API_MODE ? [] : refunds.filter((r) => !status || r.status === status)), [refunds, status]);
+  const target = deciding;
+  const name = (r: Row) => r.learnerName ?? users.find((u) => u.id === r.userId)?.fullName ?? r.userId;
 
-  const columns: Col<Refund>[] = [
-    { key: "o", header: "Order", render: (r) => r.orderNo, value: (r) => r.orderNo },
-    { key: "l", header: "Learner", render: (r) => name(r.userId), value: (r) => name(r.userId) },
-    { key: "a", header: "Amount", align: "right", render: (r) => formatPaise(r.amountPaise), value: (r) => r.amountPaise / 100 },
+  const columns: Col<Row>[] = [
+    { key: "order", header: "Order", render: (r) => r.orderNo, value: (r) => r.orderNo },
+    { key: "learner", header: "Learner", render: name, value: name },
+    { key: "amount", header: "Amount", align: "right", render: (r) => formatPaise(r.amountPaise), value: (r) => r.amountPaise / 100 },
     { key: "r", header: "Reason", render: (r) => r.reason },
-    { key: "d", header: "Requested", render: (r) => formatDateTime(r.createdAt, "date"), value: (r) => r.createdAt.slice(0, 10) },
-    { key: "s", header: "Status", render: (r) => <span><Badge tone={r.status === "approved" ? "success" : r.status === "rejected" ? "danger" : "warning"}>{r.status}</Badge>{r.creditNoteNo && <span className="block text-xs text-muted">{r.creditNoteNo}</span>}</span>, value: (r) => r.status },
-    { key: "x", header: "", render: (r) => r.status === "requested" ? <Button size="sm" onClick={() => { setDeciding(r.id); setNote(""); setError(""); }}>Decide<span className="sr-only"> on {r.orderNo}</span></Button> : null },
+    { key: "requested", header: "Requested", render: (r) => formatDateTime(r.createdAt, "date"), value: (r) => r.createdAt.slice(0, 10) },
+    { key: "status", header: "Status", render: (r) => <span><Badge tone={r.status === "approved" ? "success" : r.status === "rejected" ? "danger" : "warning"}>{r.status}</Badge>{r.creditNoteNo && <span className="block text-xs text-muted">{r.creditNoteNo}</span>}</span>, value: (r) => r.status },
+    { key: "x", header: "", render: (r) => r.status === "requested" ? <Button size="sm" onClick={() => { setDeciding(r); setNote(""); setError(""); }}>Decide<span className="sr-only"> on {r.orderNo}</span></Button> : null },
   ];
 
   return (
     <AdminPage title="Refunds" description="Approve or reject requests. Approving revokes access and issues a credit note." permission={["order.manage"]}>
-      <DataTable rows={rows} columns={columns} rowKey={(r) => r.id} caption="Refunds" csvName="refunds" searchText={(r) => `${r.orderNo} ${name(r.userId)} ${r.reason}`}
+      <DataTable rows={rows} columns={columns} rowKey={(r) => r.id} caption="Refunds" csvName="refunds" searchText={(r) => `${r.orderNo} ${name(r)} ${r.reason}`} server={API_MODE ? { kind: "refunds", filters: { status } } : undefined}
         filters={<Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)} placeholder="All" options={[{ value: "requested", label: "Waiting" }, { value: "approved", label: "Approved" }, { value: "rejected", label: "Rejected" }]} />} empty="No refund requests here." />
-      <Modal open={!!target} onClose={() => setDeciding(null)} title={target ? `Refund for ${target.orderNo}` : ""} description={target ? `${name(target.userId)} · ${formatPaise(target.amountPaise)}` : ""}>
+      <Modal open={!!target} onClose={() => setDeciding(null)} title={target ? `Refund for ${target.orderNo}` : ""} description={target ? `${name(target)} · ${formatPaise(target.amountPaise)}` : ""}>
         {target && (
           <div className="grid gap-3">
             <p className="text-sm">“{target.reason}”</p>

@@ -25,3 +25,11 @@ export async function permissionsFor(db: Db, roles: string[]): Promise<Set<strin
 export async function findUserById(db: Db, id: string): Promise<UserRow | undefined> {
   return (await db.select().from(users).where(eq(users.id, id)).limit(1))[0];
 }
+
+/** The live permissions of these roles, for the browser's menus and buttons (the server checks every request itself). */
+export async function roleTableFor(db: Db, roles: string[]): Promise<Record<string, string[]>> {
+  const table: Record<string, string[]> = Object.fromEntries(roles.map((r) => [r, []]));
+  if (!roles.length) return table;
+  for (const r of await db.select().from(rolePermissions).where(inArray(rolePermissions.role, roles as never))) table[r.role].push(r.permission);
+  return table;
+}

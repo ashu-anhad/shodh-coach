@@ -10,6 +10,8 @@ import { Button } from "~/components/ui/Button";
 import { Modal } from "~/components/ui/Modal";
 import { Input, Textarea } from "~/components/ui/fields";
 import { Tabs } from "~/components/ui/Tabs";
+import { useAdminExtras } from "~/lib/api/client";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime } from "~/lib/format";
 import { useAppState } from "~/lib/hooks";
 import { decideNameChange, reinstateCertificate, revokeCertificate, saveSettings } from "~/lib/services/admin";
@@ -37,23 +39,27 @@ export default function AdminCertificatesPage() {
   const [revoke, setRevoke] = useState<Certificate | null>(null);
   const [reason, setReason] = useState("");
   const [error, setError] = useState("");
+  const extras = useAdminExtras();
   const name = (id: string) => app.users.find((u) => u.id === id)?.fullName ?? id;
-  const pending = app.certificates.filter((c) => c.nameCorrection?.status === "pending");
+  // Pending name corrections: from the admin data in API mode (the browser does not hold every certificate).
+  const pending = API_MODE
+    ? extras.nameCorrections.map((x) => ({ id: x.id, certificateNo: x.certificateNo, learner: x.learnerName, from: x.recipientName, to: x.requestedName }))
+    : app.certificates.filter((c) => c.nameCorrection?.status === "pending").map((c) => ({ id: c.id, certificateNo: c.certificateNo, learner: name(c.userId), from: c.recipientName, to: c.nameCorrection!.requestedName }));
   const columns: Col<Certificate>[] = [
-    { key: "n", header: "Number", render: (c) => <span className="font-mono">{c.certificateNo}</span>, value: (c) => c.certificateNo },
-    { key: "r", header: "Recipient", render: (c) => c.recipientName, value: (c) => c.recipientName },
-    { key: "t", header: "For", render: (c) => c.title, value: (c) => c.title },
-    { key: "k", header: "Type", render: (c) => CERT_TYPE[c.type], value: (c) => c.type },
-    { key: "d", header: "Issued", render: (c) => formatDateTime(c.issuedAt, "date"), value: (c) => c.issuedAt.slice(0, 10) },
-    { key: "s", header: "Status", render: (c) => <Badge tone={c.status === "valid" ? "success" : "danger"}>{c.status}</Badge>, value: (c) => c.status },
+    { key: "number", header: "Number", render: (c) => <span className="font-mono">{c.certificateNo}</span>, value: (c) => c.certificateNo },
+    { key: "recipient", header: "Recipient", render: (c) => c.recipientName, value: (c) => c.recipientName },
+    { key: "title", header: "For", render: (c) => c.title, value: (c) => c.title },
+    { key: "type", header: "Type", render: (c) => CERT_TYPE[c.type], value: (c) => c.type },
+    { key: "issued", header: "Issued", render: (c) => formatDateTime(c.issuedAt, "date"), value: (c) => c.issuedAt.slice(0, 10) },
+    { key: "status", header: "Status", render: (c) => <Badge tone={c.status === "valid" ? "success" : "danger"}>{c.status}</Badge>, value: (c) => c.status },
     { key: "x", header: "", render: (c) => c.status === "valid" ? <Button size="sm" variant="ghost" onClick={() => { setRevoke(c); setReason(""); setError(""); }}>Revoke<span className="sr-only"> {c.certificateNo}</span></Button> : <Button size="sm" variant="secondary" onClick={() => run(() => reinstateCertificate(c.id), "Certificate reinstated")}>Reinstate<span className="sr-only"> {c.certificateNo}</span></Button> },
   ];
   return (
     <AdminPage title="Certificates" description="Issued certificates, name corrections, and the criteria and signature." permission={["course.manage"]}>
       <Tabs label="Certificates" tabs={[
-        { id: "issued", label: "Issued", content: <DataTable rows={app.certificates} columns={columns} rowKey={(c) => c.id} caption="Certificates" csvName="certificates" searchText={(c) => `${c.certificateNo} ${c.recipientName} ${c.title}`} /> },
+        { id: "issued", label: "Issued", content: <DataTable rows={API_MODE ? [] : app.certificates} columns={columns} rowKey={(c) => c.id} caption="Certificates" csvName="certificates" searchText={(c) => `${c.certificateNo} ${c.recipientName} ${c.title}`} server={API_MODE ? { kind: "certificates" } : undefined} /> },
         { id: "names", label: `Name corrections (${pending.length})`, content: pending.length === 0 ? <p className="text-muted">No requests waiting.</p> : (
-          <ul className="grid gap-2">{pending.map((c) => <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-neutral-200 bg-white p-3 text-sm"><span>{name(c.userId)}: “{c.recipientName}” to “{c.nameCorrection!.requestedName}” on {c.certificateNo}</span><span className="flex gap-2"><Button size="sm" onClick={() => run(() => decideNameChange(c.id, true), "Name updated")}>Approve</Button><Button size="sm" variant="secondary" onClick={() => run(() => decideNameChange(c.id, false), "Request rejected")}>Reject</Button></span></li>)}</ul>) },
+          <ul className="grid gap-2">{pending.map((c) => <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-neutral-200 bg-white p-3 text-sm"><span>{c.learner}: “{c.from}” to “{c.to}” on {c.certificateNo}</span><span className="flex gap-2"><Button size="sm" onClick={() => run(() => decideNameChange(c.id, true), "Name updated")}>Approve</Button><Button size="sm" variant="secondary" onClick={() => run(() => decideNameChange(c.id, false), "Request rejected")}>Reject</Button></span></li>)}</ul>) },
         { id: "criteria", label: "Criteria and signature", content: <Criteria /> },
       ]} />
       <Modal open={!!revoke} onClose={() => setRevoke(null)} title={`Revoke ${revoke?.certificateNo ?? ""}`} description="The public check will show it as revoked.">

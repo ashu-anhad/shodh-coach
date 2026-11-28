@@ -5,7 +5,7 @@ import { createSeedState } from "~/data/seed";
 import { createSession } from "../auth/sessions";
 import { type Db, setDatabase } from "../db/client";
 import * as t from "../db/schema";
-import { createTestDb } from "../db/testing";
+import { createTestDb, queuedEmails } from "../db/testing";
 import { handlers as jobHandlers } from "../jobs/handlers";
 import { runJobs } from "../jobs/runner";
 import { loadEnv } from "../env";
@@ -86,7 +86,7 @@ describe("payment matrix (docs/qa/payment-matrix.md) in test mode", () => {
     expect(p1.invoiceNo).toMatch(/^SC\/2026-27\/\d{6}$/);
     expect(await counter("invoice")).toBe(invoicesBefore + 1);
     expect(await enrolments("t-a", C1.id)).toMatchObject([{ source: "purchase", orderId: p1.id }]);
-    const mails = await db.select().from(t.jobs).where(sql`${t.jobs.kind} = 'email.send' and ${t.jobs.payload}->>'subject' = ${`Order ${p1.orderNo} confirmed`}`);
+    const mails = await queuedEmails(db, (e) => e.subject === `Order ${p1.orderNo} confirmed`);
     expect(mails).toHaveLength(1);
     const [line] = invoiceLines(p1.items, p1.billing.stateCode === p1.seller!.stateCode);
     expect(line.gst.igstPaise).toBe(0);
@@ -147,7 +147,7 @@ describe("payment matrix (docs/qa/payment-matrix.md) in test mode", () => {
     await orders.sweepPendingOrders(db, gw, at(31));
     expect((await orders.orderFor(db, order.id)).status).toBe("expired");
     expect(await enrolments("t-c", C3.id)).toHaveLength(0);
-    expect(await db.select().from(t.jobs).where(sql`${t.jobs.payload}->>'subject' like ${`%${order.orderNo}%`}`)).toHaveLength(0);
+    expect(await queuedEmails(db, (e) => e.subject.includes(order.orderNo))).toHaveLength(0);
     await expect(orders.startPayment(db, gw, "t-c", order.id, at(32))).rejects.toMatchObject({ code: "not_payable" });
   });
 

@@ -47,7 +47,7 @@ async function fillSeats(tx: Db, s: SessionRow, now: Date) {
     if (s.capacity && registered >= s.capacity) break;
     await tx.update(t.sessionRegistrations).set({ status: "registered" }).where(eq(t.sessionRegistrations.id, w.id));
     registered++;
-    await queueEmail(tx, w.email, `A seat opened up: ${s.title}`, `You've been moved off the waitlist and are now registered. It starts ${istText(s.startsAt)}.`, "live.waitlist_promoted", now);
+    await queueEmail(tx, w.email, "live.waitlist_promoted", { name: w.name, session: s.title, time: istText(s.startsAt) }, now);
     if (w.userId) await notifyUser(tx, w.userId, "live", "You have a seat", s.title, `/live/${s.slug}`);
   }
   if (registered !== s.registered) await tx.update(t.liveSessions).set({ registered }).where(eq(t.liveSessions.id, s.id));
@@ -82,9 +82,7 @@ export async function register(db: Db, userId: string | null, sessionId: string,
     if (!row) throw new AppError("already_registered", "You are already registered for this session.", 409);
     if (!full) await tx.update(t.liveSessions).set({ registered: sql`${t.liveSessions.registered} + 1` }).where(eq(t.liveSessions.id, sessionId));
     if (!user) await tx.insert(t.leads).values({ type: "webinar", name, email, createdAt: now });
-    await queueEmail(tx, email, full ? `You're on the waitlist: ${s.title}` : `You're registered: ${s.title}`,
-      full ? "The session is full. We'll email you if a seat opens up." : `It starts ${istText(s.startsAt)}. You'll get reminders 24 hours and 1 hour before. The join link appears on the session page 15 minutes before the start.`,
-      full ? "live.waitlisted" : "live.registered", now);
+    await queueEmail(tx, email, full ? "live.waitlisted" : "live.registered", { name, session: s.title, time: istText(s.startsAt) }, now);
     return row;
   });
   invalidatePublic(); // seat count
@@ -143,7 +141,7 @@ export async function mySessions(db: Db, userId: string) {
 
 const managesAll = (v: Viewer) => v.permissions.has("session.manage");
 
-async function manageable(db: Db, viewer: Viewer, sessionId: string, lock = false) {
+export async function manageable(db: Db, viewer: Viewer, sessionId: string, lock = false) {
   const q = db.select().from(t.liveSessions).where(eq(t.liveSessions.id, sessionId));
   const [s] = lock ? await q.for("update").limit(1) : await q.limit(1);
   if (!s) throw new AppError("not_found", "Session not found.", 404);
@@ -194,7 +192,7 @@ export async function saveSession(db: Db, viewer: Viewer, id: string | null, inp
     if (s.startsAt.getTime() !== start.getTime()) {
       const seated = await tx.select().from(t.sessionRegistrations).where(and(eq(t.sessionRegistrations.sessionId, id), inArray(t.sessionRegistrations.status, ["registered", "waitlist"])));
       for (const r of seated) {
-        await queueEmail(tx, r.email, `Time changed: ${updated.title}`, `The new start is ${istText(start)}.`, "live.rescheduled", now);
+        await queueEmail(tx, r.email, "live.rescheduled", { name: r.name, session: updated.title, time: istText(start) }, now);
         if (r.userId) await notifyUser(tx, r.userId, "live", "Session time changed", updated.title, `/live/${updated.slug}`);
       }
     }
@@ -223,7 +221,7 @@ export async function cancelSession(db: Db, viewer: Viewer, id: string, now = ne
           .where(and(eq(t.orders.userId, r.userId), inArray(t.orders.status, ["paid", "partially_refunded"]), eq(t.orderItems.type, "session"), eq(t.orderItems.refId, id)));
         for (const o of paidOrders) refunded = !!(await autoRefund(tx, o.id, `session:${id}`, "The session was cancelled.", now)) || refunded;
       }
-      await queueEmail(tx, r.email, `Cancelled: ${s.title}`, `The session on ${istText(s.startsAt)} was cancelled.${refunded ? " Your ticket is refunded in full." : ""}`, "live.cancelled", now);
+      await queueEmail(tx, r.email, "live.cancelled", { name: r.name, session: s.title, time: istText(s.startsAt), refundLine: refunded ? " Your ticket is refunded in full." : "" }, now);
       if (r.userId) await notifyUser(tx, r.userId, "live", "Session cancelled", s.title, `/live/${s.slug}`);
     }
     await recordAudit(tx, { actorId: viewer.id, action: "session.cancelled", entity: `Session ${id}`, detail: `${s.title}; ${regs.length} people told` });
@@ -232,10 +230,12 @@ export async function cancelSession(db: Db, viewer: Viewer, id: string, now = ne
 }
 
 /** Marks the session finished and whether a recording is attached (FR-LIVE-13). */
-export async function endSession(db: Db, viewer: Viewer, id: string, recordingAvailable: boolean): Promise<void> {
+/** Ends the session (feedback opens). The recording is available once its video is ready on Mux (`src/server/video.ts`). */
+export async function endSession(db: Db, viewer: Viewer, id: string): Promise<void> {
   const s = await manageable(db, viewer, id);
   if (s.status === "cancelled") throw new AppError("bad_state", "This session was cancelled.", 409);
-  await db.update(t.liveSessions).set({ status: "ended", recordingAvailable }).where(eq(t.liveSessions.id, id));
+  const [video] = await db.select({ status: t.videos.status }).from(t.videos).where(and(eq(t.videos.ownerType, "session"), eq(t.videos.ownerId, id))).limit(1);
+  await db.update(t.liveSessions).set({ status: "ended", recordingAvailable: video?.status === "ready" }).where(eq(t.liveSessions.id, id));
   invalidatePublic();
 }
 

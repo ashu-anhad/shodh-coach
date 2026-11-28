@@ -43,7 +43,7 @@ export const toSubscription = (s: typeof t.subscriptions.$inferSelect): Subscrip
 
 export const toPlan = (p: typeof t.plans.$inferSelect): MembershipPlan => ({ id: p.id, code: p.code as MembershipPlan["code"], name: p.name, tagline: p.tagline, monthlyPaise: p.monthlyPaise, annualPaise: p.annualPaise, features: p.features as string[], highlight: p.highlight || undefined, includesAllCourses: p.includesAllCourses, liveAccess: p.liveAccess, discountPct: p.discountPct });
 
-const toCoupon = (c: typeof t.coupons.$inferSelect): Coupon => ({
+export const toCoupon = (c: typeof t.coupons.$inferSelect): Coupon => ({
   id: c.id, code: c.code, type: c.type as Coupon["type"], value: c.value, maxDiscountPaise: c.maxDiscountPaise ?? undefined, minOrderPaise: c.minOrderPaise ?? undefined,
   startsAt: c.startsAt.toISOString(), endsAt: c.endsAt.toISOString(), usageLimit: c.usageLimit ?? undefined, perUserLimit: c.perUserLimit ?? undefined, used: c.used, firstPurchaseOnly: c.firstPurchaseOnly, active: c.active,
 });

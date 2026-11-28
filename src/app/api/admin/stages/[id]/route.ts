@@ -1,0 +1,5 @@
+import { adminHandlers } from "~/server/admin/handlers";
+
+export const dynamic = "force-dynamic";
+
+export const PUT = adminHandlers.saveStage;

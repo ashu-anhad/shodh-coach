@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 
+import type { TemplateKey } from "~/lib/templates";
 import type { NotifCategory } from "~/lib/types";
 import type { Db } from "./db/client";
 import * as t from "./db/schema";
@@ -10,9 +11,12 @@ export async function notifyUser(db: Pick<Db, "insert">, userId: string, categor
   await db.insert(t.notifications).values({ userId, category, title, body, href: href ?? null });
 }
 
-/** Queues an email; the job runner sends it and retries with back-off, so a provider outage never blocks the change itself. */
-export async function queueEmail(db: Pick<Db, "insert">, to: string, subject: string, text: string, template: string, now: Date) {
-  await enqueue(db, "email.send", { to, subject, text, template }, now);
+/**
+ * Queues an email from a template (`src/lib/templates.ts`); the job runner renders the admin's saved text and sends it, and
+ * retries with back-off, so a provider outage never blocks the change itself. Pass `name` for the greeting.
+ */
+export async function queueEmail(db: Pick<Db, "insert">, to: string, template: TemplateKey, vars: Record<string, string | undefined>, now: Date) {
+  await enqueue(db, "email.send", { to, template, vars }, now);
 }
 
 /** Whether someone left email on for a category in their notification preferences (on unless they switched it off). */
@@ -25,3 +29,4 @@ export async function userById(db: Db, id: string) {
 
 /** Shows a time in IST in emails, where the reader's own zone is not known. */
 export const istText = (d: Date) => `${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(d)} IST`;
+export const dateText = (d: Date) => new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeZone: "Asia/Kolkata" }).format(d);

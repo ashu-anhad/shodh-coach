@@ -21,6 +21,16 @@ Use `localhost`, not `127.0.0.1`.
 
 Your changes (signing up, buying, progress) are saved in this browser only. Use **Reset sample data** to start over, or clear the site's data in the browser.
 
+## API mode with the in-memory database
+
+To run against the real backend without Supabase:
+
+```bash
+NEXT_PUBLIC_MODE=api DATABASE_URL=pglite://memory PGLITE_SEED=sample npm run dev
+```
+
+`PGLITE_SEED=sample` loads the demo accounts and courses (password `Demo@12345`), so the admin and studio screens have data; leave it out for an empty database. Data is lost when the server stops. Video uses the mock provider: an uploaded video is "ready" at once and plays in the stand-in player. Set `VIDEO_PROVIDER=mux` and the Mux settings in `.env.example` to use Mux.
+
 ## Checks
 
 ```bash

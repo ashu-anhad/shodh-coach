@@ -12,6 +12,8 @@ import { hashPassword, verifyPassword } from "./passwords";
 import { clear, hit, limit, peek } from "./rate";
 import { createSession, destroyUserSessions } from "./sessions";
 import { toUserDto, type UserRow } from "./users";
+import { renderTemplate } from "../templates";
+import type { TemplateKey } from "~/lib/templates";
 
 export interface Deps {
   db: Db;
@@ -37,7 +39,7 @@ export const defaultNotifPrefs = (): NotifPrefs => {
   return { account: { ...on }, orders: { ...on }, learning: { ...on }, live: { ...on, whatsapp: true }, mentoring: { ...on }, support: { ...on }, marketing: { email: false, whatsapp: false, sms: false, in_app: false } };
 };
 
-const email = (d: Deps, to: string, subject: string, text: string, template: string) => enqueue(d.db, "email.send", { to, subject, text, template }, d.providers.clock.now());
+const email = (d: Deps, to: string, template: TemplateKey, vars: Record<string, string>) => enqueue(d.db, "email.send", { to, template, vars }, d.providers.clock.now());
 
 async function newToken(d: Deps, userId: string, kind: keyof typeof TOKEN_TTL, plain = randomToken()) {
   const now = d.providers.clock.now();
@@ -84,7 +86,7 @@ export async function signup(d: Deps, input: SignupInput): Promise<Authed> {
     throw e;
   }
   const token = await newToken(d, row.id, "verify_email");
-  await email(d, mail, "Verify your email for ShodhCoach", `Hi ${name},\n\nConfirm your email address to start buying courses. This link works for 24 hours:\n${d.appUrl}/verify-email?token=${token}`, "account.verify_email");
+  await email(d, mail, "account.verify_email", { name, link: `${d.appUrl}/verify-email?token=${token}` });
   return start(d, row);
 }
 
@@ -124,7 +126,7 @@ export async function resendVerification(d: Deps, address: string) {
   const [user] = await d.db.select().from(users).where(sql`lower(${users.email}) = ${mail}`).limit(1);
   if (!user || user.emailVerified) return;
   const token = await newToken(d, user.id, "verify_email");
-  await email(d, user.email, "Verify your email for ShodhCoach", `Hi ${user.fullName},\n\nConfirm your email address:\n${d.appUrl}/verify-email?token=${token}`, "account.verify_email");
+  await email(d, user.email, "account.verify_email", { name: user.fullName, link: `${d.appUrl}/verify-email?token=${token}` });
 }
 
 export async function forgotPassword(d: Deps, address: string) {
@@ -135,7 +137,7 @@ export async function forgotPassword(d: Deps, address: string) {
   const [user] = await d.db.select().from(users).where(sql`lower(${users.email}) = ${mail}`).limit(1);
   if (!user) return;
   const token = await newToken(d, user.id, "reset_password");
-  await email(d, user.email, "Reset your ShodhCoach password", `Hi ${user.fullName},\n\nChoose a new password. This link works for 1 hour. If you didn't ask for it, ignore this email.\n${d.appUrl}/reset-password?token=${token}`, "account.reset_password");
+  await email(d, user.email, "account.reset_password", { name: user.fullName, link: `${d.appUrl}/reset-password?token=${token}` });
 }
 
 export async function resetPassword(d: Deps, token: string, newPassword: string) {
@@ -149,7 +151,7 @@ export async function resetPassword(d: Deps, token: string, newPassword: string)
   await d.db.update(users).set({ passwordHash: await hashPassword(newPassword) }).where(eq(users.id, row.userId));
   await destroyUserSessions(d.db, row.userId); // anyone who had the old password is signed out
   await clear(d.db, `login:email:${normalise(user.email)}`);
-  await email(d, user.email, "Your ShodhCoach password was changed", "If this wasn't you, reset your password again and contact support.", "account.password_changed");
+  await email(d, user.email, "account.password_changed", { name: user.fullName });
 }
 
 export async function changePassword(d: Deps, userId: string, keepSessionId: string | undefined, current: string, next: string) {
@@ -159,7 +161,7 @@ export async function changePassword(d: Deps, userId: string, keepSessionId: str
   if (problem) throw new AppError("weak_password", problem, 422);
   await d.db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, userId));
   await destroyUserSessions(d.db, userId, keepSessionId);
-  await email(d, user.email, "Your ShodhCoach password was changed", "If this wasn't you, reset your password straight away and contact support.", "account.password_changed");
+  await email(d, user.email, "account.password_changed", { name: user.fullName });
 }
 
 // ---- Mobile OTP ----
@@ -177,7 +179,8 @@ export async function requestOtp(d: Deps, mobile: string) {
   const code = randomCode();
   await clear(d.db, `otp:verify:${num}`);
   await d.db.insert(authTokens).values({ token: sha256(`otp:${num}:${code}`), userId: user.id, kind: "otp", expiresAt: new Date(now.getTime() + TOKEN_TTL.otp) });
-  await d.providers.messages.sendSms(`+91${num}`, `Your ShodhCoach OTP is ${code}. It is valid for 5 minutes. Do not share it.`);
+  const sms = await renderTemplate(d.db, "account.otp", { name: user.fullName, code }, "sms");
+  if (sms) await d.providers.messages.sendSms(`+91${num}`, sms.text);
 }
 
 export async function verifyOtp(d: Deps, mobile: string, code: string): Promise<Authed> {

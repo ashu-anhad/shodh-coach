@@ -38,7 +38,10 @@ export const supportHandlers = {
   takeDoubt: route({ permission: ["doubt.answer", "support.manage"] }, async (c) => ({ doubt: await doubts.takeDoubt(c.db, c.user!, c.params.id) })),
   assignDoubt: route({ permission: ["support.manage"], body: z.object({ assigneeId: id.nullable().optional(), escalate: z.boolean().optional() }) }, async (c) => ({ doubt: await doubts.assignDoubt(c.db, c.user!, c.params.id, c.body) })),
 
-  supportDesk: route({ permission: ["support.manage"] }, async (c) => tickets.supportDesk(c.db)),
+  supportDesk: route({ permission: ["support.manage"] }, async (c) => {
+    const p = new URL(c.req.url).searchParams;
+    return tickets.supportDesk(c.db, { status: p.get("status") ?? undefined, q: p.get("q")?.slice(0, 100) || undefined, page: Number(p.get("page")) || 1, size: Number(p.get("size")) || 30 });
+  }),
   staffReplyTicket: route({ permission: ["support.manage"], body: z.object({ text: z.string().max(10_000), status: z.enum(["open", "pending", "resolved"]).optional() }) }, async (c) => ({ ticket: await tickets.staffReplyTicket(c.db, c.user!, c.params.id, c.body.text, c.body.status) })),
   ticketNote: route({ permission: ["support.manage"], body: text }, async (c) => ({ ticket: await tickets.addInternalNote(c.db, c.user!, c.params.id, c.body.text) })),
   updateTicket: route({ permission: ["support.manage"], body: z.object({ assigneeId: id.nullable().optional(), priority: z.enum(["low", "normal", "high"]).optional(), status: z.enum(["open", "pending", "resolved", "closed"]).optional() }) }, async (c) => ({ ticket: await tickets.updateTicket(c.db, c.user!, c.params.id, c.body) })),

@@ -7,6 +7,7 @@ import type { Billing } from "~/lib/types";
 import { recordAudit } from "../audit";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
+import { dateText } from "../messages";
 import { activateMembership, endMembershipAccess, grantMembershipAccess } from "./fulfil";
 import { insertOrder, mail, notify, rupees } from "./ledger";
 import { siteSettings, toSubscription } from "./state";
@@ -19,8 +20,8 @@ export async function setAutoRenew(db: Db, userId: string, on: boolean, now = ne
   if (!sub || sub.status === "expired") throw new AppError("no_subscription", "You don't have an active membership.", 404);
   const [saved] = await db.update(t.subscriptions).set({ cancelAtPeriodEnd: !on }).where(eq(t.subscriptions.id, sub.id)).returning();
   if (!on) {
-    const [user] = await db.select({ email: t.users.email }).from(t.users).where(eq(t.users.id, userId)).limit(1);
-    await mail(db, user.email, "Your membership will not renew", `Access continues until ${sub.currentPeriodEnd.toDateString()}.`, "membership.cancelled", now);
+    const [user] = await db.select({ email: t.users.email, fullName: t.users.fullName }).from(t.users).where(eq(t.users.id, userId)).limit(1);
+    await mail(db, user.email, "membership.cancelled", { name: user.fullName, periodEnd: dateText(sub.currentPeriodEnd) }, now);
   }
   return toSubscription(saved);
 }
@@ -43,7 +44,7 @@ export async function renewMemberships(db: Db, now = new Date()) {
   const ended = await db.select().from(t.subscriptions).where(and(eq(t.subscriptions.status, "active"), lte(t.subscriptions.currentPeriodEnd, now)));
   for (const sub of ended) {
     await db.transaction(async (tx) => {
-      const [user] = await tx.select({ email: t.users.email }).from(t.users).where(eq(t.users.id, sub.userId)).limit(1);
+      const [user] = await tx.select({ email: t.users.email, fullName: t.users.fullName }).from(t.users).where(eq(t.users.id, sub.userId)).limit(1);
       if (sub.cancelAtPeriodEnd) {
         const [done] = await tx.update(t.subscriptions).set({ status: "expired" }).where(and(eq(t.subscriptions.id, sub.id), eq(t.subscriptions.status, "active"))).returning({ id: t.subscriptions.id });
         if (!done) return;
@@ -60,7 +61,7 @@ export async function renewMemberships(db: Db, now = new Date()) {
       const price = sub.billing === "annual" ? plan.annualPaise : plan.monthlyPaise;
       const order = await insertOrder(tx, { userId: sub.userId, kind: "renewal", items: [{ type: "membership", id: plan.id, title: `${plan.name} membership`, billing: sub.billing as "monthly", unitPaise: price, discountPaise: 0, totalPaise: price, gstRateBp: DEFAULT_GST_BP }], billing: await lastBilling(tx, sub.userId), expiresAt: graceEnd, now });
       await notify(tx, sub.userId, "Renew your membership", `Pay ${rupees(price)} within ${GRACE_DAYS} days to keep access.`, `/checkout/${order.orderNo}/status`);
-      await mail(tx, user.email, "Renew your membership", `Your ${plan.name} membership is due for renewal. Pay ${rupees(price)} for order ${order.orderNo} within ${GRACE_DAYS} days to keep access. Your courses stay open until then.`, "membership.renewal_due", now);
+      await mail(tx, user.email, "membership.renewal_due", { name: user.fullName, plan: plan.name, amount: rupees(price), orderNo: order.orderNo, graceDays: String(GRACE_DAYS) }, now);
       summary.renewalOrders++;
     });
   }

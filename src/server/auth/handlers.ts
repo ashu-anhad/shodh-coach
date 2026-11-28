@@ -10,7 +10,7 @@ import * as account from "./account";
 import { schemas } from "./schemas";
 import * as auth from "./service";
 import { clearedCookie, cookieValue, destroySession, listSessions, resolveSessionUser, sessionCookie } from "./sessions";
-import { findUserById, toUserDto } from "./users";
+import { findUserById, roleTableFor, toUserDto } from "./users";
 
 const isSecure = () => loadEnv().NODE_ENV === "production";
 
@@ -20,8 +20,8 @@ function deps(ctx: Ctx<unknown>): auth.Deps {
 }
 
 /** The reply to a login: the user, the CSRF token to send back on changes, and the session cookie. */
-function authed(a: auth.Authed, extra: Record<string, unknown> = {}) {
-  return json({ user: a.user, csrfToken: a.session.csrfToken, ...extra }, 200, { "set-cookie": sessionCookie(a.session.token, a.session.expiresAt, isSecure()) });
+async function authed(c: Ctx<unknown>, a: auth.Authed, extra: Record<string, unknown> = {}) {
+  return json({ user: a.user, csrfToken: a.session.csrfToken, rolePermissions: await roleTableFor(c.db, a.user.roles), ...extra }, 200, { "set-cookie": sessionCookie(a.session.token, a.session.expiresAt, isSecure()) });
 }
 
 const me = (ctx: Ctx<unknown>) => ctx.user!.id;
@@ -37,8 +37,8 @@ export async function deliverQueued(ctx: Ctx<unknown>) {
 }
 
 export const handlers = {
-  signup: route({ body: schemas.signup }, async (c) => { const r = authed(await auth.signup(deps(c), c.body)); await deliverQueued(c); return r; }),
-  login: route({ body: schemas.login }, async (c) => authed(await auth.login(deps(c), c.body))),
+  signup: route({ body: schemas.signup }, async (c) => { const r = await authed(c, await auth.signup(deps(c), c.body)); await deliverQueued(c); return r; }),
+  login: route({ body: schemas.login }, async (c) => authed(c, await auth.login(deps(c), c.body))),
   logout: route({ auth: true }, async (c) => {
     const token = cookieValue(c.req);
     if (token) await destroySession(c.db, token);
@@ -50,7 +50,7 @@ export const handlers = {
   forgotPassword: route({ body: schemas.email }, async (c) => { await auth.forgotPassword(deps(c), c.body.email); await deliverQueued(c); return { ok: true }; }),
   resetPassword: route({ body: schemas.reset }, async (c) => { await auth.resetPassword(deps(c), c.body.token, c.body.password); await deliverQueued(c); return { ok: true }; }),
   otpRequest: route({ body: schemas.otpRequest }, async (c) => { await auth.requestOtp(deps(c), c.body.mobile); return { ok: true }; }),
-  otpVerify: route({ body: schemas.otpVerify }, async (c) => authed(await auth.verifyOtp(deps(c), c.body.mobile, c.body.code))),
+  otpVerify: route({ body: schemas.otpVerify }, async (c) => authed(c, await auth.verifyOtp(deps(c), c.body.mobile, c.body.code))),
   acceptPolicies: route({ auth: true, body: schemas.policies }, async (c) => ({ user: await auth.acceptPolicies(deps(c), me(c), c.body) })),
 
   /** Real Google sign-in starts here once credentials are configured. */
@@ -64,14 +64,14 @@ export const handlers = {
     const env = loadEnv();
     if (env.PROVIDER_MODE !== "mock" || env.NODE_ENV === "production") throw new AppError("not_found", "Not found.", 404);
     const r = await auth.loginWithGoogle(deps(c), { sub: `dev-${c.body.email}`, email: c.body.email, name: c.body.name, emailVerified: true });
-    return authed(r, { isNew: r.isNew });
+    return authed(c, r, { isNew: r.isNew });
   }),
 
   me: route({}, async (c) => {
     const session = await resolveSessionUser(c.req, c.db);
     if (!session) return { user: null, csrfToken: null };
     const row = await findUserById(c.db, session.id);
-    return { user: row ? toUserDto(row) : null, csrfToken: session.csrfToken };
+    return { user: row ? toUserDto(row) : null, csrfToken: session.csrfToken, rolePermissions: row ? await roleTableFor(c.db, row.roles) : {} };
   }),
   onboarding: route({ auth: true, body: schemas.onboarding }, async (c) => ({ user: await account.completeOnboarding(c.db, me(c), c.body as never) })),
   profile: route({ auth: true, body: schemas.profile }, async (c) => ({ user: await account.updateProfile(c.db, me(c), c.body as never) })),

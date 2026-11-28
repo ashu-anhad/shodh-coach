@@ -2,15 +2,15 @@
 
 import { useEffect } from "react";
 
-import { loadAdminCommerce, loadGrading, loadMentorDesk, loadStaffDoubts, loadStudio, loadStudioLive, loadSupportDesk } from "~/lib/api/client";
+import { loadAdminCommerce, loadAdminData, loadGrading, loadMentorDesk, loadStaffDoubts, loadStudio, loadStudioLive } from "~/lib/api/client";
 import { API_MODE } from "~/lib/api/mode";
 import { useCurrentUser } from "~/lib/hooks";
-import { can } from "~/lib/permissions";
+import { can, isStaff } from "~/lib/permissions";
 
 /**
  * API mode: loads the courses this user may edit (drafts and courses in review are not in the public catalogue), the
- * submissions they may grade, for finance the recent orders, refunds and memberships, and the live sessions, mentoring
- * bookings, doubts and tickets this person works on.
+ * submissions they may grade, for finance the recent orders, refunds and memberships, the live sessions, mentoring bookings
+ * and doubts this person works on, and for admin staff what the admin screens edit. The support desk loads its own pages.
  */
 export function StudioData() {
   const { user } = useCurrentUser();
@@ -20,7 +20,7 @@ export function StudioData() {
   const live = !!user && (can(user, "session.manage_own") || can(user, "session.manage"));
   const mentor = !!user && can(user, "mentoring.manage_own");
   const doubts = !!user && (can(user, "doubt.answer") || can(user, "support.manage"));
-  const desk = !!user && can(user, "support.manage");
+  const admin = !!user && isStaff(user);
   useEffect(() => {
     if (API_MODE && allowed) loadStudio().catch(() => {});
   }, [allowed]);
@@ -40,7 +40,7 @@ export function StudioData() {
     if (API_MODE && doubts) loadStaffDoubts().catch(() => {});
   }, [doubts]);
   useEffect(() => {
-    if (API_MODE && desk) loadSupportDesk().catch(() => {});
-  }, [desk]);
+    if (API_MODE && admin) loadAdminData().catch(() => {});
+  }, [admin]);
   return null;
 }

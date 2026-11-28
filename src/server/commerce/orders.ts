@@ -328,6 +328,6 @@ export async function recordOfflinePayment(db: Db, actorId: string, input: { ema
 export async function resendInvoice(db: Db, actorId: string, orderId: string, now = new Date()) {
   const order = await orderFor(db, orderId);
   if (!order.invoiceNo) throw new AppError("no_invoice", "This order has no invoice.", 409);
-  await mail(db, order.billing.email, `Invoice ${order.invoiceNo}`, `Your GST invoice for order ${order.orderNo} is in your order history.`, "orders.invoice", now);
+  await mail(db, order.billing.email, "orders.invoice", { name: order.billing.name, orderNo: order.orderNo, invoiceNo: order.invoiceNo }, now);
   await recordAudit(db, { actorId, action: "order.invoice_resent", entity: `Order ${order.orderNo}`, detail: `To ${order.billing.email}` });
 }

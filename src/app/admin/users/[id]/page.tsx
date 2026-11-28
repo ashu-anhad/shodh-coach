@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { useAction } from "~/components/admin/AdminPage";
 import { NotFoundPage } from "~/components/layout/ErrorPages";
@@ -12,12 +12,16 @@ import { NeedPermission } from "~/components/studio/NeedPermission";
 import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { Checkbox, Input, Select } from "~/components/ui/fields";
+import { useAdminFetch } from "~/lib/api/lists";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime, formatPaise } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { can } from "~/lib/permissions";
 import { adminEnrol, adminExtend, adminRevoke, sendPasswordReset, setUserBlocked, setUserRoles } from "~/lib/services/admin";
 import { isEnrolmentLive } from "~/lib/selectors";
-import type { Role } from "~/lib/types";
+import type { AuditEntry, Certificate, Doubt, Enrolment, Order, Role, Subscription, SupportTicket, User } from "~/lib/types";
+
+interface View { user: User; enrolments: Enrolment[]; courseTitles: Record<string, string>; orders: Order[]; tickets: SupportTicket[]; doubts: Doubt[]; certificates: Certificate[]; subscription: Subscription | null; trail: AuditEntry[] }
 
 const ROLES: Role[] = ["learner", "instructor", "mentor", "ta", "support", "content_manager", "finance", "super_admin"];
 
@@ -29,17 +33,22 @@ export default function User360Page() {
   const [courseId, setCourseId] = useState("");
   const [days, setDays] = useState("");
   const [roles, setRoles] = useState<Role[] | null>(null);
-  const u = app.users.find((x) => x.id === id);
-  if (!u || !me) return <NotFoundPage />;
+  // API mode: the server gathers the person's record; it is fetched again after every change made here.
+  const server = useAdminFetch<View>(API_MODE ? `/api/admin/users/${id}` : null);
+  const demo = useMemo<View | null>(() => {
+    const user = API_MODE ? undefined : app.users.find((x) => x.id === id);
+    if (!user) return null;
+    return {
+      user, enrolments: app.enrolments.filter((e) => e.userId === id), courseTitles: {}, orders: app.orders.filter((o) => o.userId === id), tickets: app.tickets.filter((t) => t.userId === id), doubts: app.doubts.filter((d) => d.userId === id),
+      certificates: app.certificates.filter((c) => c.userId === id), subscription: app.subscriptions.find((s) => s.userId === id) ?? null, trail: app.audit.filter((a) => a.entity.includes(user.email) || a.entity.includes(user.id)).slice(0, 6),
+    };
+  }, [app, id]);
+  const view = API_MODE ? server.data : demo;
+  if (API_MODE && !view && server.loading) return <p role="status" className="text-muted">Loading…</p>;
+  if (!view || !me) return <NotFoundPage />;
 
-  const enrols = app.enrolments.filter((e) => e.userId === id);
-  const orders = app.orders.filter((o) => o.userId === id);
-  const tickets = app.tickets.filter((t) => t.userId === id);
-  const doubts = app.doubts.filter((d) => d.userId === id);
-  const certs = app.certificates.filter((c) => c.userId === id);
-  const sub = app.subscriptions.find((s) => s.userId === id);
-  const courseName = (cid: string) => app.courses.find((c) => c.id === cid)?.title ?? cid;
-  const trail = app.audit.filter((a) => a.entity.includes(u.email) || a.entity.includes(u.id)).slice(0, 6);
+  const { user: u, enrolments: enrols, orders, tickets, doubts, certificates: certs, subscription: sub, trail } = view;
+  const courseName = (cid: string) => view.courseTitles[cid] ?? app.courses.find((c) => c.id === cid)?.title ?? cid;
   const editRoles = roles ?? u.roles;
 
   return (

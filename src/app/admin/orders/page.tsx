@@ -9,11 +9,14 @@ import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { Modal } from "~/components/ui/Modal";
 import { Input, Select } from "~/components/ui/fields";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime, formatPaise } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { can } from "~/lib/permissions";
 import { reconcileOrder, recordOfflinePayment, resendInvoice } from "~/lib/services/admin";
 import type { Order } from "~/lib/types";
+
+type Row = Order & { learnerName?: string };
 
 function OfflineForm({ onDone }: { onDone: () => void }) {
   const app = useAppState((s) => s);
@@ -48,28 +51,29 @@ export default function AdminOrdersPage() {
   const run = useAction();
   const [status, setStatus] = useState("");
   const [offline, setOffline] = useState(false);
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<Row | null>(null);
   const [from, setFrom] = useState("");
-  const rows = useMemo(() => orders.filter((o) => (!status || o.status === status) && (!from || o.createdAt.slice(0, 10) >= from)).sort((a, b) => b.createdAt.localeCompare(a.createdAt)), [orders, status, from]);
+  const rows = useMemo(() => (API_MODE ? [] : orders.filter((o) => (!status || o.status === status) && (!from || o.createdAt.slice(0, 10) >= from)).sort((a, b) => b.createdAt.localeCompare(a.createdAt))), [orders, status, from]);
   const manage = !!user && can(user, "order.manage");
-  const name = (id: string) => users.find((u) => u.id === id)?.fullName ?? id;
-  const detail = orders.find((o) => o.id === open);
+  const name = (o: Row) => o.learnerName ?? users.find((u) => u.id === o.userId)?.fullName ?? o.userId;
+  // The open order, kept fresh from the store in the demo; in API mode the row as listed (the modal closes after a change).
+  const detail = open && !API_MODE ? orders.find((o) => o.id === open.id) : open;
 
-  const columns: Col<Order>[] = [
-    { key: "no", header: "Order", render: (o) => <button type="button" className="min-h-tap font-medium underline" onClick={() => setOpen(o.id)}>{o.orderNo}</button>, value: (o) => o.orderNo },
-    { key: "d", header: "Date", render: (o) => formatDateTime(o.createdAt, "date"), value: (o) => o.createdAt.slice(0, 10) },
-    { key: "l", header: "Learner", render: (o) => name(o.userId), value: (o) => name(o.userId) },
-    { key: "i", header: "Items", render: (o) => o.items.map((i) => i.title).join(", "), value: (o) => o.items.map((i) => i.title).join("; ") },
-    { key: "m", header: "Method", render: (o) => o.method ?? "", value: (o) => o.method ?? "" },
-    { key: "t", header: "Total", align: "right", render: (o) => formatPaise(o.totalPaise), value: (o) => o.totalPaise / 100 },
-    { key: "s", header: "Status", render: (o) => <Badge tone={ORDER_STATUS[o.status].tone}>{ORDER_STATUS[o.status].label}</Badge>, value: (o) => o.status },
+  const columns: Col<Row>[] = [
+    { key: "no", header: "Order", render: (o) => <button type="button" className="min-h-tap font-medium underline" onClick={() => setOpen(o)}>{o.orderNo}</button>, value: (o) => o.orderNo },
+    { key: "date", header: "Date", render: (o) => formatDateTime(o.createdAt, "date"), value: (o) => o.createdAt.slice(0, 10) },
+    { key: "learner", header: "Learner", render: name, value: name },
+    { key: "i", header: "Items", render: (o) => o.items.map((i) => i.title).join(", ") },
+    { key: "method", header: "Method", render: (o) => o.method ?? "", value: (o) => o.method ?? "" },
+    { key: "total", header: "Total", align: "right", render: (o) => formatPaise(o.totalPaise), value: (o) => o.totalPaise / 100 },
+    { key: "status", header: "Status", render: (o) => <Badge tone={ORDER_STATUS[o.status].tone}>{ORDER_STATUS[o.status].label}</Badge>, value: (o) => o.status },
   ];
 
   return (
     <AdminPage title="Orders" description="Payments, invoices and offline payments." permission={["order.view"]} actions={manage ? <Button onClick={() => setOffline(true)}>Record offline payment</Button> : undefined}>
-      <DataTable rows={rows} columns={columns} rowKey={(o) => o.id} caption="Orders" csvName="orders" searchText={(o) => `${o.orderNo} ${name(o.userId)} ${o.billing.email} ${o.paymentRef ?? ""}`}
+      <DataTable rows={rows} columns={columns} rowKey={(o) => o.id} caption="Orders" csvName="orders" searchText={(o) => `${o.orderNo} ${name(o)} ${o.billing.email} ${o.paymentRef ?? ""}`} server={API_MODE ? { kind: "orders", filters: { status, from } } : undefined}
         filters={<><Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)} placeholder="All" options={Object.entries(ORDER_STATUS).map(([value, v]) => ({ value, label: v.label }))} /><Input label="Placed since" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></>} />
-      <Modal open={!!detail} onClose={() => setOpen(null)} title={detail ? `Order ${detail.orderNo}` : ""} description={detail ? `${name(detail.userId)} · ${detail.billing.email}` : ""}>
+      <Modal open={!!detail} onClose={() => setOpen(null)} title={detail ? `Order ${detail.orderNo}` : ""} description={detail ? `${name(detail)} · ${detail.billing.email}` : ""}>
         {detail && (
           <div className="grid gap-3 text-sm">
             <ul className="grid gap-1">{detail.items.map((i) => <li key={`${i.type}:${i.id}`}>{i.title}: {formatPaise(i.totalPaise)}</li>)}</ul>
@@ -78,7 +82,7 @@ export default function AdminOrdersPage() {
             {detail.failureReason && <p className="text-danger">{detail.failureReason}</p>}
             {manage && <div className="flex flex-wrap gap-2">
               {detail.invoiceNo && <Button size="sm" variant="secondary" onClick={() => run(() => resendInvoice(detail.id), "Invoice sent")}>Resend invoice</Button>}
-              {detail.status === "pending" && <Button size="sm" onClick={() => run(() => reconcileOrder(detail.id), "Order reconciled and fulfilled")}>Reconcile now</Button>}
+              {detail.status === "pending" && <Button size="sm" onClick={async () => { if (await run(() => reconcileOrder(detail.id), "Order reconciled and fulfilled")) setOpen(null); }}>Reconcile now</Button>}
             </div>}
           </div>
         )}

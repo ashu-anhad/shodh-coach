@@ -9,6 +9,7 @@ import { Icon } from "~/components/layout/Icon";
 import { NotFoundPage } from "~/components/layout/ErrorPages";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { MockVideo } from "~/components/learning/MockVideo";
+import { VideoPlayer } from "~/components/learning/VideoPlayer";
 import { Accordion } from "~/components/ui/Accordion";
 import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
@@ -234,7 +235,7 @@ export default function CourseDetailPage() {
       </div>
 
       <Modal open={!!preview} onClose={() => setPreview(null)} title={preview?.title ?? ""} description="Free preview">
-        {preview && <MockVideo title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} />}
+        {preview && (preview.type === "video" ? <VideoPlayer source={{ kind: "lesson", id: preview.id }} title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} /> : <MockVideo title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} />)}
       </Modal>
     </>
   );

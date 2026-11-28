@@ -36,6 +36,13 @@
       "when": 1795863352716,
       "tag": "0004_live_support",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795867603919,
+      "tag": "0005_studio_video",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 
 import { financialYear } from "~/lib/pricing";
+import type { TemplateKey } from "~/lib/templates";
 import type { Billing, OrderItem } from "~/lib/types";
 import type { Db } from "../db/client";
 import { rowsOf } from "../db/rows";
@@ -45,8 +46,8 @@ export async function notify(tx: Db, userId: string, title: string, body: string
 }
 
 /** Emails go through the job table, so a provider outage never blocks a payment (they are retried with back-off). */
-export async function mail(tx: Db, to: string, subject: string, text: string, template: string, now: Date) {
-  await enqueue(tx, "email.send", { to, subject, text, template }, now);
+export async function mail(tx: Db, to: string, template: TemplateKey, vars: Record<string, string | undefined>, now: Date) {
+  await enqueue(tx, "email.send", { to, template, vars }, now);
 }
 
 export const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: paise % 100 ? 2 : 0 })}`;
