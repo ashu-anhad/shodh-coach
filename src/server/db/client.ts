@@ -27,6 +27,8 @@ export function getDb(): Db {
   const env = loadEnv();
   const url = databaseUrl(env);
   if (!url) throw new AppError("db_not_configured", "The database is not configured.", 503);
-  g.__db = drizzle(postgres(url, { max: env.DB_POOL_MAX, prepare: false, idle_timeout: 20, connect_timeout: 10 }), { schema });
+  // max_pipeline 1: a query waits for a free connection instead of being queued behind one in flight. Supabase's
+  // transaction pooler never answers pipelined queries, so with more queries at once than connections they hung forever.
+  g.__db = drizzle(postgres(url, { max: env.DB_POOL_MAX, max_pipeline: 1, prepare: false, idle_timeout: 20, connect_timeout: 10 }), { schema });
   return g.__db;
 }
