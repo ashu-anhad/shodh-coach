@@ -1,6 +1,6 @@
 # Step 2 plan: the backend
 
-Status: **draft for founder review, nothing built yet.** Step 1 (the frontend prototype, `docs/frontend-plan.md`) is complete through Round 7.
+Status: **plan agreed in outline; phase B0 has started.** Done so far: Drizzle schema for all 51 tables (`src/server/db/schema.ts`), the first migration plus a security migration (`drizzle/`), and `npm run db:migrate` and `npm run db:check`. The migrations are tested on an in-memory PostgreSQL. **Applied to the Supabase project on 28 Nov 2026 (checks pass: extensions, row-level security, no public grants, counters). The sample data is not loaded yet.** Step 1 (the frontend prototype, `docs/frontend-plan.md`) is complete through Round 7.
 
 Stack, fixed by the BRD v2 and the founder: **one Next.js app plus PostgreSQL, nothing else.** Third-party services stay external: Razorpay (payments), Mux (video), an email provider, an SMS/WhatsApp provider, Google sign-in, Zoom or Google Meet (live sessions). No Redis, no queue, no object store (BRD v2 section 22).
 
@@ -12,9 +12,9 @@ The prototype already has a clean seam: every change goes through `src/lib/servi
 
 | # | Decision | Why it matters | My recommendation |
 |---|---|---|---|
-| D1 | **Where does the app run?** (BRD Q-17) The site is already on Vercel. | The BRD design runs a job loop inside long-lived containers. Vercel runs short-lived functions: no in-process loop, request bodies are small (roughly 4.5 MB, to verify at build time), and each request may open a new database connection. | **Stay on Vercel for the MVP.** Run background jobs from a Vercel Cron that calls `/api/jobs/run` every minute (same `SKIP LOCKED` job table, just a different trigger). Use a pooled database connection. Revisit a container host if jobs or uploads outgrow this. |
-| D2 | **Which managed PostgreSQL, in which India region?** | Data residency (NFR), latency, backups with point-in-time recovery, connection pooling. | Neon or Supabase if they offer a Mumbai region on the plan we pay for; otherwise AWS RDS in ap-south-1 behind a pooler. Confirm region and PITR before choosing. |
-| D3 | **File limit on this hosting** (BRD Q-16 said 25 MB in the database). | Uploads through Vercel functions are capped far below 25 MB. | Two options: (a) lower the MVP limit to about 4 MB per file and link larger datasets; (b) allow object storage for uploads only (BRD section 22.3 permits it later). I recommend (a) for launch. |
+| D1 | **Where does the app run?** (BRD Q-17) The site is already on Vercel. | The BRD design runs a job loop inside long-lived containers. Vercel runs short-lived functions: no in-process loop, request bodies are small (roughly 4.5 MB, to verify at build time), and each request may open a new database connection. | **Stay on Vercel for the MVP.** Run background jobs by calling `/api/jobs/run` every minute (same `SKIP LOCKED` job table, just a different trigger). Vercel Cron on the free plan may be limited to once a day (verify); Supabase's own `pg_cron` with `pg_net` can call the endpoint every minute instead, at no extra service. Use a pooled database connection. Revisit a container host if jobs or uploads outgrow this. |
+| D2 | **Which managed PostgreSQL, in which India region?** | Data residency, latency, backups with point-in-time recovery, connection pooling. | **Decided by the founder: Supabase Postgres.** Create the project in the South Asia (Mumbai) region, on a paid plan for production (the free plan pauses idle projects and has limited backups). Add point-in-time recovery before launch. See section 3a for how we use it. |
+| D3 | **File limit on this hosting** (BRD Q-16 said 25 MB in the database). | Uploads through Vercel functions are capped far below 25 MB. | Two options: (a) lower the MVP limit to about 4 MB per file and link larger datasets; (b) use Supabase Storage for uploads only, with signed upload URLs that bypass the function limit (BRD section 22.3 allows object storage later, so this is a small deviation that you would need to accept). I recommend (a) for launch and (b) if scholars need to upload bigger files. |
 | D4 | Email provider | Verification, receipts, reminders. | Resend or Amazon SES behind an `EmailProvider` interface. |
 | D5 | SMS/WhatsApp provider (OTP, reminders) | India needs DLT-registered SMS and a WhatsApp Business account, which take days to approve. | Start the DLT and WhatsApp approvals now. MSG91 or Gupshup behind a `MessageProvider` interface. |
 | D6 | Live sessions: create Zoom/Meet links through the API, or paste links by hand for launch? | The API route adds an integration. | Paste links by hand at launch (the prototype already works this way). Add the API later. |
@@ -39,6 +39,21 @@ Browser (React)                      Server (Next.js route handlers)            
 - **Providers behind interfaces:** `PaymentProvider` (Razorpay + mock), `EmailProvider`, `MessageProvider`, `VideoProvider` (Mux), `FileStore` (PostgreSQL now), `Clock` (for tests).
 - **Jobs:** a `jobs` table (`run_at`, `attempts`, `locked_until`, `payload`) claimed with `FOR UPDATE SKIP LOCKED`, plus a `schedules` table for recurring work. Every job is idempotent (BRD NFR-09).
 - **Auth:** argon2 password hashes, session rows in PostgreSQL, httpOnly cookie, CSRF token, rate limits and lockout as counters in PostgreSQL, Google sign-in, mobile OTP via the message provider.
+
+### 3a. How we use Supabase
+
+We use Supabase as **managed PostgreSQL only**, as the BRD decided. That means:
+
+- **No Supabase Auth, Realtime or Edge Functions.** Login, sessions and permissions stay in our own tables and code, so the app is not tied to Supabase and the rules are tested in our repo.
+- **The browser never talks to the database.** Turn off the Supabase Data API (PostgREST) or, at minimum, enable row-level security with no public policies on every table, and never ship the anon key. Only our server connects, with the database password kept in Vercel environment variables.
+- **Connection pooling:** the app connects through Supabase's pooler (Supavisor, transaction mode) because Vercel functions are short-lived. In this mode Drizzle must run without prepared statements. Migrations use the direct connection, not the pooler.
+- **Extensions:** `pg_trgm` (fuzzy search), `unaccent`, and `pg_cron` plus `pg_net` if we trigger jobs from the database. All are available on Supabase.
+- **Backups:** daily backups come with the paid plans; point-in-time recovery is a paid add-on and is what meets the BRD's recovery targets. The restore drill in B7 uses it.
+- **Environments:** one Supabase project for production, one for staging. Preview deployments use staging; never point a preview at production data.
+- **Migrations** are Drizzle migration files in the repo, applied by CI to staging and by a manual approved step to production. We do not edit the schema in the Supabase dashboard.
+- **Lock-in:** because we use plain PostgreSQL and standard SQL, moving to another host later means a dump and restore plus changing the connection string.
+
+Things to confirm when the project is created: that the Mumbai region is offered on your plan, the exact backup and PITR terms, and the connection limits for your compute size.
 
 ### How the screens get their data (the biggest migration risk)
 
@@ -95,7 +110,9 @@ Each phase ends with the checks green: lint, typecheck, unit tests, integration 
 |---|---|
 | Migrating about 100 pages that read one big object | The cache approach in section 3 keeps pages working while data sources move, one area per phase. |
 | Hosting limits on Vercel (function time, upload size, jobs) | Decisions D1 and D3. Keep jobs small and idempotent. PDF generation measured early in B3. |
-| Serverless database connections | Use the provider's pooler; keep queries short. |
+| Serverless database connections | Supabase pooler in transaction mode, no prepared statements, short queries. |
+| Database exposed by accident through the Supabase Data API | Disable the Data API or enable row-level security with no policies, keep the anon key out of the app, test it in B0. |
+| Free-plan project pausing or limited backups | Use a paid plan for staging and production. |
 | Payments and tax correctness | Server-side pricing only; webhook de-duplication; invoice numbers from a sequence in the same transaction; CA review. |
 | Third-party approvals take time (DLT, WhatsApp, Razorpay KYC) | Start them during B0. |
 | Data loss | Point-in-time recovery plus a restore drill in B7 (BRD R-12). |
@@ -107,7 +124,7 @@ Step 1 took eight rounds. Step 2 has eight phases, and B0, B4 and B6 are the hea
 
 ## 9. What I need from you to start B0
 
-1. D1 to D3 and D9 (hosting, database, file limit, domain).
+1. D1, D3 and D9 (hosting, file limit, domain). D2 is decided: Supabase.
 2. Start the DLT/WhatsApp and Razorpay KYC processes (D5, D7).
 3. Confirm the demo mode decision (D10).
 4. Say whether Round 8 of Step 1 (polish and QA) goes before or after B0. My suggestion: do Round 8 first, so the backend is built against a finished frontend.

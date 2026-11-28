@@ -21,6 +21,8 @@ Learning and support platform for PhD scholars (India). Requirements: `docs/brd-
 | `npm run check` | lint + typecheck + unit tests + production build (what CI runs) |
 | `npm run lint` / `typecheck` / `test` | one check at a time |
 | `npm run e2e` | browser smoke test against a running dev server (needs Chrome) |
+| `npm run db:generate` | create a new migration from changes to `src/server/db/schema.ts` |
+| `npm run db:migrate` / `db:check` | apply migrations to the database in `.env.local` / check the connection and security setup |
 
 ## Conventions (do not break these)
 
