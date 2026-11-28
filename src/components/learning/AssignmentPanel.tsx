@@ -24,7 +24,7 @@ export function AssignmentPanel({ assignment, submission }: { assignment: Assign
     setBusy(true);
     setError("");
     try {
-      await submitAssignment(assignment.id, { text, fileName: file?.name ?? submission?.fileName, fileSizeBytes: file?.size });
+      await submitAssignment(assignment.id, { text, fileName: file?.name ?? submission?.fileName, fileSizeBytes: file?.size, file: file ?? undefined });
       toast.success("Assignment submitted");
       setEditing(false);
     } catch (e) {

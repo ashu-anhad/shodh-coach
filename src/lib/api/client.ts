@@ -41,14 +41,79 @@ const markChecked = () => {
 /** True once the first "who am I?" answer has arrived, so guards do not redirect to login too early. */
 export const useSessionChecked = () => useSyncExternalStore(subscribe, () => sessionChecked, () => false);
 
-/** Puts the logged-in user (or nobody) into the store the pages read from. */
+/** Puts the logged-in user (or nobody) into the store the pages read from. Logging out also forgets their learning data. */
 export function adoptUser(user: User | null) {
   mutate((d) => {
     if (user) {
       d.users = [user, ...d.users.filter((u) => u.id !== user.id && u.email !== user.email)];
       d.sessionUserId = user.id;
-    } else d.sessionUserId = null;
+    } else {
+      d.sessionUserId = null;
+      if (mine) {
+        d.reviews = d.reviews.filter((r) => !mine!.reviews.some((m) => m.id === r.id));
+        for (const k of MINE_LISTS) (d[k] as unknown[]) = [];
+        mine = null;
+      }
+    }
   });
+}
+
+// ---- My learning (enrolments, progress, certificates ...) ----
+
+type MyLearning = Pick<AppState, "enrolments" | "progress" | "quizAttempts" | "submissions" | "reviews" | "certificates" | "announcements" | "quizzes" | "assignments" | "notifications" | "courses"> & {
+  lessonContent: Record<string, { body?: string; url?: string }>;
+};
+const MINE_LISTS = ["enrolments", "progress", "quizAttempts", "submissions", "certificates", "announcements", "notifications"] as const;
+let mine: MyLearning | null = null;
+
+/**
+ * Lays the learner's own data over the catalogue: their lists, their reviews (even hidden ones), the courses they can open that
+ * are not public, lesson text that the public catalogue leaves out, and quizzes without answers (a quiz the store already holds
+ * with answers, from the studio or a submitted attempt, is kept).
+ */
+function applyMine(d: AppState) {
+  if (!mine) return;
+  const own = (x: { userId?: string }) => x.userId === undefined || x.userId === d.sessionUserId; // staff views (grading) hold other people's rows too
+  for (const k of MINE_LISTS) {
+    const ids = new Set((mine[k] as { id?: string }[]).map((x) => x.id));
+    (d[k] as unknown[]) = [...(d[k] as { id?: string; userId?: string }[]).filter((x) => !own(x) && !(x.id && ids.has(x.id))), ...mine[k]];
+  }
+  d.reviews = [...mine.reviews, ...d.reviews.filter((r) => !mine!.reviews.some((m) => m.id === r.id))];
+  const known = new Set(d.courses.map((c) => c.id));
+  d.courses = [...d.courses, ...mine.courses.filter((c) => !known.has(c.id))];
+  for (const c of d.courses) for (const s of c.sections) for (const l of s.lessons) {
+    const extra = mine.lessonContent[l.id];
+    if (extra) Object.assign(l, extra);
+  }
+  const withAnswers = new Set(d.quizzes.filter((q) => q.questions.some((x) => x.correct.length)).map((q) => q.id));
+  d.quizzes = [...d.quizzes.filter((q) => withAnswers.has(q.id)), ...mine.quizzes.filter((q) => !withAnswers.has(q.id))];
+  const assignmentIds = new Set(mine.assignments.map((a) => a.id));
+  d.assignments = [...d.assignments.filter((a) => !assignmentIds.has(a.id)), ...mine.assignments];
+}
+
+export async function loadMine(): Promise<void> {
+  mine = await api<MyLearning>("GET", "/api/me/learning");
+  mutate(applyMine);
+}
+
+/** For services: take a fresh copy of my learning data that a change returned. */
+export function adoptMine(data: MyLearning) {
+  mine = data;
+  mutate(applyMine);
+}
+
+/** Like api(), for a multipart form (an assignment with a file). */
+export async function apiForm<T = unknown>(path: string, form: FormData): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, { method: "POST", headers: csrf ? { "x-csrf-token": csrf } : {}, body: form, credentials: "same-origin" });
+  } catch {
+    throw new AppError("network", "We could not reach the server. Check your connection and try again.", 0);
+  }
+  const text = await res.text();
+  const data = text ? JSON.parse(text) : undefined;
+  if (!res.ok) throw new AppError(data?.code ?? "error", data?.message ?? (res.status === 413 ? "The file is too large." : "Something went wrong. Please try again."), res.status);
+  return data as T;
 }
 
 export async function loadSession(): Promise<User | null> {
@@ -56,6 +121,7 @@ export async function loadSession(): Promise<User | null> {
     const r = await api<{ user: User | null; csrfToken: string | null }>("GET", "/api/me");
     setCsrf(r.csrfToken);
     adoptUser(r.user);
+    if (r.user) await loadMine().catch(() => undefined);
     return r.user;
   } catch {
     adoptUser(null);
@@ -87,6 +153,7 @@ export async function loadPublic({ silent = false } = {}): Promise<void> {
       Object.assign(d, rest);
       d.users = [...(me ? [me] : []), ...users.filter((u) => u.id !== me?.id)];
       d.settings = { ...d.settings, ...settings };
+      applyMine(d);
     });
     setPublic("ready");
   } catch {
@@ -115,5 +182,18 @@ export async function refreshStudio(): Promise<void> {
 export function startedSession(r: { user: User; csrfToken: string }) {
   setCsrf(r.csrfToken);
   adoptUser(r.user);
+  void loadMine().catch(() => undefined);
   return r.user;
+}
+
+/** Studio grading: submissions, assignments, enrolments and learner names for the courses this person grades. */
+export async function loadGrading(): Promise<void> {
+  const r = await api<Pick<AppState, "submissions" | "assignments" | "enrolments" | "users">>("GET", "/api/studio/grading");
+  mutate((d) => {
+    const merge = <T extends { id: string }>(have: T[], add: T[]) => [...have.filter((x) => !add.some((y) => y.id === x.id)), ...add];
+    d.submissions = merge(d.submissions, r.submissions);
+    d.assignments = merge(d.assignments, r.assignments);
+    d.enrolments = merge(d.enrolments, r.enrolments);
+    d.users = [...d.users, ...r.users.filter((u) => !d.users.some((x) => x.id === u.id))];
+  });
 }

@@ -1,8 +1,11 @@
+import { api, loadMine } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { mutate, store } from "../store";
 import { AppError, delay, nowIso, uid } from "./base";
 
 /** One-time name correction request, approved by an admin (FR-CERT-06). Admin approval arrives in round 7. */
 export async function requestNameCorrection(certificateId: string, requestedName: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/me/certificates/${certificateId}/name-correction`, { name: requestedName }), await loadMine());
   await delay(250);
   const state = store.getState();
   const user = state.users.find((u) => u.id === state.sessionUserId);

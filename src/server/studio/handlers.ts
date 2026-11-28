@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { route, type Ctx } from "../api";
 import * as studio from "./courses";
+import * as grading from "./grading";
 
 const id = z.string().regex(/^[\w-]{3,64}$/);
 const text = (max: number) => z.string().max(max);
@@ -22,6 +23,7 @@ const question = z.object({ id: z.string().max(100), type: z.enum(["single", "mu
 
 const actor = (c: Ctx<unknown>) => ({ id: c.user!.id, permissions: c.user!.permissions });
 const PERM = ["course.manage_own", "course.manage"];
+const GRADE = ["assignment.grade"];
 const nullToUndefined = <T extends Record<string, unknown>>(o: T) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v === null ? undefined : v])) as T;
 
 export const studioHandlers = {
@@ -32,4 +34,7 @@ export const studioHandlers = {
   status: route({ permission: PERM, body: z.object({ action: z.enum(["submit", "approve", "reject", "unpublish", "archive"]), note: text(1000).optional() }) }, async (c) => { await studio.setCourseStatus(c.db, actor(c), c.params.id, c.body.action, c.body.note); return { ok: true }; }),
   quiz: route({ permission: PERM, body: z.object({ courseId: id, lessonId: z.string().max(64), title: text(200), passPct: z.number().int(), questions: z.array(question).max(200) }) }, async (c) => { await studio.saveQuiz(c.db, actor(c), { id: c.params.id, ...c.body }); return { ok: true }; }),
   assignment: route({ permission: PERM, body: z.object({ courseId: id, lessonId: z.string().max(64), title: text(200), brief: text(10000), rubric: z.array(text(300)).max(20), maxMb: z.number().int() }) }, async (c) => { await studio.saveAssignment(c.db, actor(c), { id: c.params.id, ...c.body }); return { ok: true }; }),
+  grading: route({ permission: GRADE }, async (c) => grading.gradingData(c.db, actor(c))),
+  grade: route({ permission: GRADE, body: z.object({ scores: z.array(z.number().int()).max(20), feedback: text(5000), outcome: z.enum(["graded", "revision"]) }) }, async (c) => { await grading.gradeSubmission(c.db, actor(c), c.params.id, c.body); return { ok: true }; }),
+  announce: route({ permission: PERM, body: z.object({ title: text(200), body: text(5000) }) }, async (c) => { await grading.postAnnouncement(c.db, actor(c), { courseId: c.params.id, ...c.body }); return { ok: true }; }),
 };

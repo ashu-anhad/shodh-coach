@@ -97,6 +97,7 @@ export async function updateNotifPrefs(prefs: NotifPrefs): Promise<void> {
 }
 
 export function markNotificationRead(id: string) {
+  if (API_MODE) void api("POST", "/api/me/notifications/read", { ids: [id] }).catch(() => undefined);
   mutate((d) => {
     const n = d.notifications.find((x) => x.id === id);
     if (n) n.read = true;
@@ -104,6 +105,7 @@ export function markNotificationRead(id: string) {
 }
 
 export function markAllNotificationsRead() {
+  if (API_MODE) void api("POST", "/api/me/notifications/read", {}).catch(() => undefined);
   mutate((d) => {
     for (const n of d.notifications) if (n.userId === d.sessionUserId) n.read = true;
   });

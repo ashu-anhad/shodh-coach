@@ -1,4 +1,4 @@
-import { api, refreshStudio } from "../api/client";
+import { api, loadGrading, refreshStudio } from "../api/client";
 import { API_MODE } from "../api/mode";
 import { can } from "../permissions";
 import { allLessons } from "../selectors";
@@ -257,6 +257,7 @@ export async function endSession(sessionId: string, recordingAvailable: boolean)
 
 /** Grades a submission with the rubric, or asks for a revision (FR-ASM-05, FR-INS-14). */
 export async function gradeSubmission(submissionId: string, input: { scores: number[]; feedback: string; outcome: "graded" | "revision" }): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/studio/submissions/${submissionId}/grade`, input), await loadGrading());
   await delay(250);
   const user = me("assignment.grade");
   const state = store.getState();
@@ -280,6 +281,11 @@ export async function gradeSubmission(submissionId: string, input: { scores: num
 // ---- Announcements ----
 
 export async function postAnnouncement(input: { courseId: string; title: string; body: string }): Promise<void> {
+  if (API_MODE) {
+    await api("POST", `/api/studio/courses/${input.courseId}/announcements`, { title: input.title, body: input.body });
+    mutate((d) => { d.announcements.unshift({ id: uid("an"), courseId: input.courseId, authorId: d.sessionUserId ?? "", title: input.title.trim(), body: input.body.trim(), createdAt: nowIso() }); }); // shown in the studio list at once
+    return;
+  }
   await delay(250);
   const user = me();
   const course = editableCourse(user, input.courseId);

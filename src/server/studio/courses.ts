@@ -21,7 +21,7 @@ async function instructorIdsOf(db: Db, courseId: string) {
 }
 
 /** Managers edit every course; an instructor only the courses they teach. */
-async function editable(db: Db, actor: Actor, courseId: string) {
+export async function editable(db: Db, actor: Actor, courseId: string) {
   if (!mayStudio(actor)) throw new AppError("forbidden", "You don't have permission to do this.", 403);
   const [row] = await db.select().from(t.courses).where(eq(t.courses.id, courseId)).limit(1);
   if (!row) throw new AppError("not_found", "Course not found.", 404);

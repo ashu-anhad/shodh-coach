@@ -1,3 +1,5 @@
+import { api, apiForm, loadMine, loadPublic } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { newCertificateNo, VIDEO_COMPLETE_AT } from "../learning";
 import { mutate, store } from "../store";
 import { allLessons, courseMinutes, isEnrolmentLive } from "../selectors";
@@ -70,6 +72,12 @@ function completeInDraft(d: AppState, user: User, course: Course, lesson: Lesson
 
 /** Saves the playback position. Past 90% the lesson counts as watched (FR-CRS-03). Returns true when this call completed it. */
 export async function saveProgress(lessonId: string, positionSec: number): Promise<boolean> {
+  if (API_MODE) {
+    const { completed } = await api<{ completed: boolean }>("POST", `/api/learn/lessons/${lessonId}/progress`, { positionSec });
+    if (completed) await loadMine();
+    else mutate((d) => { const row = d.progress.find((p) => p.userId === d.sessionUserId && p.lessonId === lessonId); if (row && row.status !== "completed") row.positionSec = positionSec; });
+    return completed;
+  }
   const user = me();
   const { course, lesson } = findLesson(store.getState(), lessonId);
   requireAccess(store.getState(), user.id, course.id);
@@ -90,6 +98,7 @@ export async function saveProgress(lessonId: string, positionSec: number): Promi
 
 /** Manual "mark as complete" for reading, file and link lessons, and to undo it. */
 export async function setLessonComplete(lessonId: string, complete: boolean): Promise<void> {
+  if (API_MODE) return void (await api("PUT", `/api/learn/lessons/${lessonId}/complete`, { complete }), await loadMine());
   await delay(120);
   const user = me();
   const { course, lesson } = findLesson(store.getState(), lessonId);
@@ -117,6 +126,13 @@ export function scoreQuiz(quiz: Quiz, answers: Record<string, string[]>): number
 }
 
 export async function submitQuiz(quizId: string, answers: Record<string, string[]>): Promise<QuizAttempt> {
+  if (API_MODE) {
+    // The reply carries the quiz with its answers, which the result screen shows.
+    const r = await api<{ attempt: QuizAttempt; quiz: Quiz }>("POST", `/api/learn/quizzes/${quizId}/attempts`, { answers });
+    mutate((d) => { d.quizzes = [...d.quizzes.filter((q) => q.id !== quizId), r.quiz]; });
+    await loadMine();
+    return r.attempt;
+  }
   await delay();
   const user = me();
   const state = store.getState();
@@ -138,7 +154,15 @@ export async function submitQuiz(quizId: string, answers: Record<string, string[
 
 const ALLOWED_FILES = /\.(pdf|docx?|xlsx?|pptx?|zip|txt)$/i;
 
-export async function submitAssignment(assignmentId: string, input: { text: string; fileName?: string; fileSizeBytes?: number }): Promise<Submission> {
+export async function submitAssignment(assignmentId: string, input: { text: string; fileName?: string; fileSizeBytes?: number; file?: File }): Promise<Submission> {
+  if (API_MODE) {
+    const form = new FormData();
+    form.set("text", input.text);
+    if (input.file) form.set("file", input.file);
+    const { submission } = await apiForm<{ submission: Submission }>(`/api/learn/assignments/${assignmentId}/submission`, form);
+    await loadMine();
+    return submission;
+  }
   await delay(300);
   const user = me();
   const state = store.getState();
@@ -166,6 +190,11 @@ export const REVIEW_MIN_PROGRESS_PCT = 25;
 
 /** One review per learner per course, editable (FR-REV-01..03). Needs some progress first. */
 export async function saveReview(input: { courseId: string; rating: number; text: string }): Promise<Review> {
+  if (API_MODE) {
+    const { review } = await api<{ review: Review }>("PUT", "/api/learn/reviews", input);
+    await Promise.all([loadMine(), loadPublic({ silent: true })]); // the course rating changed
+    return review;
+  }
   await delay(250);
   const user = me();
   const state = store.getState();

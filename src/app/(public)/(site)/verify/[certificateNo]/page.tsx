@@ -2,15 +2,33 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { useEffect, useState } from "react";
 
+import { FullPageSpinner } from "~/components/layout/FullPageSpinner";
 import { PageTitle } from "~/components/layout/PageTitle";
+import { api } from "~/lib/api/client";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime } from "~/lib/format";
 import { useAppState } from "~/lib/hooks";
+import type { Certificate } from "~/lib/types";
+
+type Shown = Pick<Certificate, "certificateNo" | "recipientName" | "title" | "hours" | "issuedAt" | "status" | "revokedReason">;
 
 export default function VerifyResultPage() {
   const { certificateNo } = useParams<{ certificateNo: string }>();
   const no = decodeURIComponent(certificateNo).toUpperCase();
-  const cert = useAppState((s) => s.certificates.find((c) => c.certificateNo === no));
+  const local = useAppState((s) => s.certificates.find((c) => c.certificateNo === no));
+  // API mode asks the server, which knows every certificate; the browser store only holds the learner's own.
+  const [remote, setRemote] = useState<{ no: string; cert: Shown | null } | null>(null);
+  useEffect(() => {
+    if (!API_MODE) return;
+    let live = true;
+    api<{ certificate: Shown }>("GET", `/api/certificates/${encodeURIComponent(no)}`)
+      .then((r) => live && setRemote({ no, cert: r.certificate }), () => live && setRemote({ no, cert: null }));
+    return () => { live = false; };
+  }, [no]);
+  if (API_MODE && remote?.no !== no) return <FullPageSpinner />;
+  const cert: Shown | undefined = API_MODE ? (remote?.cert ?? undefined) : local;
   return (
     <div className="max-w-xl">
       <PageTitle>Certificate verification</PageTitle>

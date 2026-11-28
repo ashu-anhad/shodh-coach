@@ -1,12 +1,19 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (backend B2 done)
+**Last updated:** 28 Nov 2026 (backend B3 done)
 **Working branch:** `develop`. Nothing from Step 1 is committed yet (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
 
-**Backend phases B0, B1 (identity) and B2 (catalogue and content) are built and tested (236 unit tests, all passing; typecheck and lint clean). Full browser suites are run only once, at the end of B8. B1 and B2 are uncommitted on `develop`. Next: B3 (learning: enrolments, player progress, quizzes, assignments, reviews, certificates). Sample data is deliberately not loaded into Supabase.**
+**Backend phases B0, B1 (identity), B2 (catalogue and content) and B3 (learning) are built and tested (254 unit tests, all passing; lint clean; production build passes). B1 and B2 are committed (`a944652`); B3 is uncommitted on `develop`. Full browser suites are run only once, at the end of B8, so B3 has not been clicked through in API mode yet. Next: B4 (commerce). Sample data is deliberately not loaded into Supabase.**
+
+B3 delivered: `src/server/learning/` (service, handlers, 18 integration tests) and `src/server/studio/grading.ts`.
+- Learner: "my learning" slice at `/api/me/learning` (enrolments, progress, attempts, submissions, own reviews, certificates, announcements, notifications, quizzes without answers, lesson text and links, enrolled courses that are not public). Free enrolment (`/api/learn/enrol`), progress and resume, completion at 90% for video, manual completion, quiz marking on the server (answers come back only in the submit reply), assignment submit as a multipart form with the file kept in PostgreSQL (`/api/submissions/[id]/file` for the learner and graders), reviews with the course rating recomputed, completion and certificate issue (course and learning path; one per course enforced by the database; notification plus queued email), one-time name correction request, public verification `/api/certificates/[no]`, mark notifications read.
+- Access: every lesson change needs a live enrolment (expired and revoked do not count), and drip and sequential locks are checked on the server. The public catalogue no longer carries lesson text or links except for preview lessons.
+- Studio: grading queue data (`/api/studio/grading`), grade or ask for a revision (`/api/studio/submissions/[id]/grade`), announcements (`/api/studio/courses/[id]/announcements`). Instructors grade only courses they teach; content managers and TAs grade all.
+- Browser: `loadMine()` in `src/lib/api/client.ts` runs after login and session check and keeps other people's rows (grading views); learning, certificate, notification, studio grading and announcement services call the API in API mode; the verify page asks the server.
+- Moved out of B3 (see `docs/decisions.md`): doubts go to B5, the certificate PDF goes to B4 with invoice PDFs, and paid enrolment comes with B4 orders. In API mode the certificate is still "print to PDF" and lesson doubts are not saved.
 
 B2 delivered: public snapshot from the database (`src/server/catalogue/`, `/api/public`, 60 s cache with ETag, cleared on every studio change), search (`/api/search`, full-text plus trigram), resource downloads with access checks, server-rendered SEO for course, bundle and live pages plus `sitemap.ts` and `robots.ts`, and studio authoring (`src/server/studio/`, `/api/studio/*`: list, create, details, curriculum that keeps progress by lesson id, review workflow with audit and notifications, quiz and assignment builders). Shared validation rules in `src/lib/studioRules.ts` run in the browser and on the server. In API mode the studio and admin layouts load the editable courses (`StudioData`), and studio services call the API, then refresh the catalogue quietly.
 
@@ -143,7 +150,7 @@ Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are th
 
 ## Uncommitted work
 
-Backend B1 and B2 (everything after `18b2c20`) are uncommitted on `develop`. Older note:
+Backend B3 (everything after `a944652`) is uncommitted on `develop`. B1 and B2 are committed in `a944652`. Older note (Step 1 has since been committed):
 
 Everything from Step 1 is uncommitted on `develop`: the new `src/`, `e2e/`, `package.json` and lock file, config files, `Makefile`, `.github/workflows/ci.yml` (and the deleted `deploy-staging.yml`), the removed `api/` and `web/`, BRD v2.0, the rewritten docs and stale banners. Say if you want a commit. Suggested split: (1) remove old code, (2) BRD v2 and docs, (3) the new app.
 

@@ -47,7 +47,11 @@ export async function assembleCourses(db: Db, courseRows: (typeof t.courses.$inf
 export async function buildPublicSnapshot(db: Db): Promise<PublicSnapshot> {
   const courseRows = await db.select().from(t.courses).where(eq(t.courses.status, "published")).orderBy(asc(t.courses.createdAt), asc(t.courses.id));
   const ids = courseRows.map((c) => c.id);
-  const courses = (await assembleCourses(db, courseRows)).map(({ reviewNote: _note, ...c }) => { void _note; return c as Course; }); // an internal review note is never public
+  // An internal review note is never public, and lesson text and links are only for preview lessons; enrolled learners get the rest from /api/me/learning.
+  const courses = (await assembleCourses(db, courseRows)).map(({ reviewNote: _note, ...c }) => {
+    void _note;
+    return { ...c, sections: c.sections.map((s) => ({ ...s, lessons: s.lessons.map((l) => (l.isPreview ? l : { ...l, body: undefined, url: undefined })) })) } as Course;
+  });
   const instrRows = ids.length ? await db.select().from(t.courseInstructors).where(inArray(t.courseInstructors.courseId, ids)) : [];
 
   const bundleRows = await db.select().from(t.bundles).where(eq(t.bundles.status, "published"));

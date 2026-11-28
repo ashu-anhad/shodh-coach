@@ -1,3 +1,5 @@
+import { adoptMine, api } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { GSTIN_PATTERN, type CheckoutItem, financialYear, quote } from "../pricing";
 import { isEnrolmentLive } from "../selectors";
 import { STATES } from "~/data/taxonomy";
@@ -169,7 +171,9 @@ export async function refreshOrder(orderId: string): Promise<Order> {
 }
 
 /** Free course: instant enrolment with no billing form and no invoice (FR-PAY-01, free courses). */
-export async function enrolFree(courseId: string): Promise<Order> {
+/** Enrols in a free course. In API mode there is no order for it yet (orders arrive with commerce, B4), so it returns null. */
+export async function enrolFree(courseId: string): Promise<Order | null> {
+  if (API_MODE) return void adoptMine(await api("POST", "/api/learn/enrol", { courseId })), null;
   await delay();
   const user = me();
   const state = store.getState();
