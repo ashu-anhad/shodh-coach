@@ -1,8 +1,12 @@
-import { whatsappLink } from "~/config/site";
+"use client";
 
-/** Floating pre-sales chat button (FR-WEB-17). */
+import { site, whatsappLink } from "~/config/site";
+import { useAppState } from "~/lib/hooks";
+
+/** Floating pre-sales chat button (FR-WEB-17), to the number saved in Admin, Settings, Branding. */
 export function WhatsAppButton() {
-  const href = whatsappLink();
+  const saved = useAppState((s) => s.settings.branding.whatsapp);
+  const href = whatsappLink(saved || site.whatsappNumber);
   if (!href) return null;
   return (
     <a

@@ -4,7 +4,7 @@ import { FAQ } from "./faq";
 import { LEGAL } from "./legal";
 
 export const DEFAULT_SETTINGS: SiteSettings = {
-  branding: { name: "ShodhCoach", tagline: "Learning and support for PhD scholars in India.", supportEmail: "support@shodhcoach.com", whatsapp: "919800000000" },
+  branding: { name: "ShodhCoach", tagline: "Learning and support for PhD scholars in India.", supportEmail: "support@shodhcoach.com", whatsapp: "918896522295" },
   tax: { legalName: "ShodhCoach (placeholder legal name)", gstin: "27AAAAA0000A1Z5", stateCode: "27", sac: "999293", address: "Pune, Maharashtra, India", defaultRateBp: 1800 },
   refund: { windowDays: 7, maxConsumedPct: 20, sessionHours: 24, membershipHours: 48 },
   integrations: {
