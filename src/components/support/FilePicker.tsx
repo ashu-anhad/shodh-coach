@@ -2,18 +2,18 @@
 
 import { useId, useState } from "react";
 
-import { checkFiles, MAX_ATTACHMENTS, MAX_FILE_MB, type UploadedFile } from "~/lib/services/doubts";
+import { checkFiles, MAX_ATTACHMENTS, MAX_FILE_MB, type UploadedFile } from "~/lib/support";
 
-/** Attachment picker. The prototype keeps only file names and sizes, not the files. */
+/** Attachment picker. The files are sent to the server in API mode; the demo keeps only their names and sizes. */
 export function FilePicker({ files, onChange }: { files: UploadedFile[]; onChange: (files: UploadedFile[]) => void }) {
   const id = useId();
   const [error, setError] = useState("");
   return (
     <div>
       <label htmlFor={id} className="block font-medium">Attachments (optional)</label>
-      <p className="text-sm text-muted">Up to {MAX_ATTACHMENTS} files, {MAX_FILE_MB} MB each: images, PDF, Word, Excel, CSV or SPSS output.</p>
+      <p className="text-sm text-muted">Up to {MAX_ATTACHMENTS} files, {MAX_FILE_MB} MB in total: images, PDF, Word, Excel, CSV or SPSS output.</p>
       <input id={id} type="file" multiple className="mt-1 block min-h-tap" onChange={(e) => {
-        const picked = [...(e.target.files ?? [])].map((f) => ({ name: f.name, size: f.size }));
+        const picked = [...(e.target.files ?? [])].map((f) => ({ name: f.name, size: f.size, file: f }));
         const next = [...files, ...picked];
         const problem = checkFiles(next);
         setError(problem ?? "");

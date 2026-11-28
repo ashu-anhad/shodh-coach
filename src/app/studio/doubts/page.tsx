@@ -13,7 +13,9 @@ import { Checkbox, Select, Textarea } from "~/components/ui/fields";
 import { formatDateTime } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { can } from "~/lib/permissions";
-import { DOUBT_SLA_HOURS, planTier, staffReplyDoubt, staffTakeDoubt } from "~/lib/services/doubts";
+import { planTier, staffReplyDoubt, staffTakeDoubt } from "~/lib/services/doubts";
+import { doubtDueAt } from "~/lib/support";
+import { AttachmentList } from "~/components/support/AttachmentList";
 import { errorMessage } from "~/lib/services/base";
 import { scopedCourses } from "~/lib/studio";
 import { toast } from "~/lib/toast";
@@ -35,7 +37,7 @@ export default function DoubtInboxPage() {
 
   const courses = useMemo(() => scopedCourses(app, user), [app, user]);
   const ids = useMemo(() => new Set(courses.map((c) => c.id)), [courses]);
-  const dueOf = (d: Doubt) => new Date(new Date(d.createdAt).getTime() + DOUBT_SLA_HOURS[planTier(app, d.userId, new Date(now ?? 0))] * 3600e3);
+  const dueOf = (d: Doubt) => doubtDueAt(d, planTier(app, d.userId, new Date(now ?? 0)));
   const isOverdue = (d: Doubt) => now !== null && WAITING.includes(d.status) && dueOf(d).getTime() < now;
 
   const list = useMemo(
@@ -78,7 +80,7 @@ export default function DoubtInboxPage() {
               <h2 className="font-display text-lg font-semibold">{open.title ?? open.text.slice(0, 60)}</h2>
               <p className="text-sm text-muted">From {nameOf(open.userId)} · {planTier(app, open.userId, new Date(now ?? 0)) === "none" ? "no plan" : `${planTier(app, open.userId, new Date(now ?? 0))} plan`}</p>
               <div className="mt-3 grid gap-2">
-                <div className="rounded-md bg-neutral-50 p-3"><p className="whitespace-pre-line">{open.text}</p>{open.attachments && open.attachments.length > 0 && <p className="mt-1 text-sm text-muted">Files: {open.attachments.join(", ")}</p>}</div>
+                <div className="rounded-md bg-neutral-50 p-3"><p className="whitespace-pre-line">{open.text}</p><AttachmentList className="mt-1 text-sm text-muted" names={open.attachments} urls={open.attachmentUrls} /></div>
                 {open.replies.map((r) => <div key={r.id} className={`rounded-md p-3 ${r.role === "staff" ? "bg-accent-50" : "bg-neutral-50"}`}><p className="text-sm font-medium">{r.byName} <span className="font-normal text-muted">· {formatDateTime(r.createdAt, "datetime", user?.timeZone)}</span></p><p className="whitespace-pre-line">{r.text}</p></div>)}
               </div>
               {open.rating && <p className="mt-2 text-sm" role="status">The learner rated the last answer {open.rating === "helpful" ? "helpful" : "not helpful"}.</p>}
@@ -91,7 +93,7 @@ export default function DoubtInboxPage() {
                   try { await staffReplyDoubt(open.id, user.id, reply); setReply(""); toast.success("Answer sent"); } catch (err) { setError(errorMessage(err)); }
                 }}>
                   <Textarea label="Your answer" rows={4} value={reply} onChange={(e) => setReply(e.target.value)} />
-                  <div className="flex flex-wrap gap-2"><Button type="submit">Send answer</Button>{(open.status === "open" || open.status === "reopened") && <Button type="button" variant="secondary" onClick={() => staffTakeDoubt(open.id)}>Mark in progress</Button>}</div>
+                  <div className="flex flex-wrap gap-2"><Button type="submit">Send answer</Button>{(open.status === "open" || open.status === "reopened") && <Button type="button" variant="secondary" onClick={() => staffTakeDoubt(open.id).catch((err) => setError(errorMessage(err)))}>Mark in progress</Button>}</div>
                 </form>
               )}
             </>

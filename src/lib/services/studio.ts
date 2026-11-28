@@ -1,9 +1,10 @@
-import { api, loadGrading, refreshStudio } from "../api/client";
+import { api, loadGrading, loadMentorDesk, loadPublic, loadStudioLive, refreshStudio } from "../api/client";
 import { API_MODE } from "../api/mode";
 import { can } from "../permissions";
 import { allLessons } from "../selectors";
 import { courseReadiness, canEditCourse, rubricGrade, slugify } from "../studio";
 import { checkAssignment, checkCourseDetails, checkCurriculum, checkNewCourseTitle, checkQuiz } from "../studioRules";
+import { checkMeetingUrl } from "../support";
 import { mutate, store } from "../store";
 import type { AppState, Assignment, Course, Lesson, Mentor, Quiz, Section, SessionType, User } from "../types";
 import { AppError, delay, nowIso, uid } from "./base";
@@ -178,8 +179,13 @@ export async function saveAssignment(a: Assignment): Promise<void> {
 
 export async function saveSession(input: {
   id?: string; title: string; description: string; type: SessionType; startsAt: string; durationMin: number; capacity?: number;
-  access: "public" | "registered" | "course" | "paid"; courseId?: string; stageId?: number; pricePaise?: number; hostIds?: string[];
+  access: "public" | "registered" | "course" | "paid"; courseId?: string; stageId?: number; pricePaise?: number; hostIds?: string[]; joinUrl?: string;
 }): Promise<string> {
+  if (API_MODE) {
+    const { id: saved } = await api<{ id: string }>(input.id ? "PUT" : "POST", input.id ? `/api/studio/live/${input.id}` : "/api/studio/live", { ...input, id: undefined });
+    await Promise.all([loadStudioLive(), loadPublic({ silent: true })]);
+    return saved;
+  }
   await delay(250);
   const user = me(["session.manage_own", "session.manage"]);
   const state = store.getState();
@@ -192,12 +198,14 @@ export async function saveSession(input: {
   if (input.capacity !== undefined && (input.capacity < 1 || (existing && input.capacity < existing.registered))) throw new AppError("capacity", existing ? `Capacity can't be lower than the ${existing.registered} people already registered.` : "Capacity must be at least 1.", 422);
   if (input.access === "course" && !input.courseId) throw new AppError("course_required", "Choose the course whose learners may join.", 422);
   if (input.access === "paid" && !(input.pricePaise && input.pricePaise > 0)) throw new AppError("price_required", "Set a ticket price above zero.", 422);
+  const urlProblem = checkMeetingUrl(input.joinUrl ?? "");
+  if (urlProblem) throw new AppError("join_url", urlProblem, 422);
   const id = existing?.id ?? uid("s");
   let slug = existing?.slug ?? slugify(input.title);
   if (!existing) while (state.sessions.some((s) => s.slug === slug)) slug = `${slugify(input.title)}-${Math.random().toString(36).slice(2, 5)}`;
   mutate((d) => {
     const base = existing ?? { id, slug, registered: 0, joinUrl: `https://meet.example.com/shodhcoach-${id}`, status: "scheduled" as const, materials: [] };
-    const s = { ...base, title: input.title.trim(), description: input.description.trim(), type: input.type, startsAt: input.startsAt, durationMin: input.durationMin, capacity: input.capacity, access: input.access, courseId: input.access === "course" ? input.courseId : undefined, stageId: input.stageId, pricePaise: input.access === "paid" ? input.pricePaise : undefined, hostIds: input.hostIds?.length ? input.hostIds : (existing?.hostIds ?? [user.id]) };
+    const s = { ...base, ...(input.joinUrl !== undefined && { joinUrl: input.joinUrl.trim() || base.joinUrl }), title: input.title.trim(), description: input.description.trim(), type: input.type, startsAt: input.startsAt, durationMin: input.durationMin, capacity: input.capacity, access: input.access, courseId: input.access === "course" ? input.courseId : undefined, stageId: input.stageId, pricePaise: input.access === "paid" ? input.pricePaise : undefined, hostIds: input.hostIds?.length ? input.hostIds : (existing?.hostIds ?? [user.id]) };
     const i = d.sessions.findIndex((x) => x.id === id);
     if (i >= 0) d.sessions[i] = s;
     else d.sessions.push(s);
@@ -210,6 +218,7 @@ export async function saveSession(input: {
 
 /** Cancels a session, tells registrants and refunds paid tickets (FR-INS-12). */
 export async function cancelSession(sessionId: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/studio/live/${sessionId}/cancel`), await Promise.all([loadStudioLive(), loadPublic({ silent: true })]));
   await delay(250);
   const user = me(["session.manage_own", "session.manage"]);
   const s = store.getState().sessions.find((x) => x.id === sessionId);
@@ -231,6 +240,7 @@ export async function cancelSession(sessionId: string): Promise<void> {
 }
 
 export async function markAttendance(registrationId: string, status: "attended" | "absent" | "registered"): Promise<void> {
+  if (API_MODE) return void (await api("PUT", `/api/studio/registrations/${registrationId}`, { status }), await loadStudioLive());
   await delay(100);
   me(["session.manage_own", "session.manage"]);
   mutate((d) => {
@@ -241,6 +251,7 @@ export async function markAttendance(registrationId: string, status: "attended" 
 
 /** Marks the session finished and says whether a recording is attached (FR-LIVE-13). */
 export async function endSession(sessionId: string, recordingAvailable: boolean): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/studio/live/${sessionId}/end`, { recordingAvailable }), await Promise.all([loadStudioLive(), loadPublic({ silent: true })]));
   await delay(200);
   const user = me(["session.manage_own", "session.manage"]);
   const s = store.getState().sessions.find((x) => x.id === sessionId);
@@ -303,7 +314,8 @@ export async function postAnnouncement(input: { courseId: string; title: string;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 /** A mentor's weekly hours, buffer, daily limit and prices (FR-INS-16). */
-export async function saveAvailability(patch: Pick<Mentor, "weekly" | "bufferMin" | "maxPerDay" | "price30Paise" | "price60Paise">): Promise<void> {
+export async function saveAvailability(patch: Pick<Mentor, "weekly" | "bufferMin" | "maxPerDay" | "price30Paise" | "price60Paise"> & { meetingUrl?: string }): Promise<void> {
+  if (API_MODE) return void (await api("PUT", "/api/studio/mentoring/availability", patch), await Promise.all([loadMentorDesk(), loadPublic({ silent: true })]));
   await delay(200);
   const user = me("mentoring.manage_own");
   if (!store.getState().mentors.some((m) => m.userId === user.id)) throw new AppError("not_mentor", "You are not set up as a mentor.", 403);
@@ -319,6 +331,8 @@ export async function saveAvailability(patch: Pick<Mentor, "weekly" | "bufferMin
   if (patch.bufferMin < 0 || patch.bufferMin > 60) throw new AppError("buffer", "The buffer must be between 0 and 60 minutes.", 422);
   if (patch.maxPerDay < 1 || patch.maxPerDay > 8) throw new AppError("max", "Sessions per day must be between 1 and 8.", 422);
   if (patch.price30Paise < 0 || patch.price60Paise < 0) throw new AppError("price", "Prices can't be negative.", 422);
+  const urlProblem = checkMeetingUrl(patch.meetingUrl ?? "");
+  if (urlProblem) throw new AppError("meeting_url", urlProblem, 422);
   mutate((d) => {
     const m = d.mentors.find((x) => x.userId === user.id);
     if (m) Object.assign(m, patch);
@@ -326,6 +340,7 @@ export async function saveAvailability(patch: Pick<Mentor, "weekly" | "bufferMin
 }
 
 export async function markNoShow(bookingId: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/studio/bookings/${bookingId}/no-show`), await loadMentorDesk());
   await delay(120);
   const user = me("mentoring.manage_own");
   mutate((d) => {

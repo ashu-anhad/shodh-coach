@@ -1,12 +1,13 @@
-import { and, eq, gt, inArray, isNull, lte, or, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from "drizzle-orm";
 
 import { GRACE_DAYS } from "~/lib/selectors";
+import { HOLD_MINUTES } from "~/lib/support";
 import { recordAudit } from "../audit";
 import type { Subscription } from "~/lib/types";
 import { invalidatePublic } from "../catalogue/cache";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
-import { invoiceNo, mail, nextNumber, notify } from "./ledger";
+import { CANCELLED_BY_LEARNER, invoiceNo, mail, nextNumber, notify } from "./ledger";
 import { siteSettings, type OrderRow } from "./state";
 
 const DAY = 86400e3;
@@ -69,6 +70,42 @@ export async function activateMembership(tx: Db, userId: string, planId: string,
   return end;
 }
 
+/**
+ * Confirms a paid mentoring booking. The mentor row is locked first, as when booking, so this cannot race a new booking.
+ * The booking is confirmed only if it is still ahead, the learner did not cancel it, and nobody else holds the time (a
+ * confirmed booking or an unpaid one inside its 30-minute hold, buffer included). Otherwise nothing is given and the
+ * payment is flagged for a refund. This covers late payments after a hold ran out.
+ */
+async function confirmBooking(tx: Db, bookingId: string, userId: string, orderId: string, orderNote: string | null, now: Date): Promise<boolean> {
+  const [peek] = await tx.select({ mentorId: t.bookings.mentorId }).from(t.bookings).where(and(eq(t.bookings.id, bookingId), eq(t.bookings.userId, userId))).limit(1);
+  if (!peek) return false;
+  const [mentor] = await tx.select({ bufferMin: t.mentors.bufferMin }).from(t.mentors).where(eq(t.mentors.userId, peek.mentorId)).for("update").limit(1);
+  const [b] = await tx.select().from(t.bookings).where(eq(t.bookings.id, bookingId)).for("update").limit(1);
+  if (b.status !== "pending_payment" && b.status !== "cancelled") return false;
+  if (b.startsAt <= now || (b.status === "cancelled" && orderNote === CANCELLED_BY_LEARNER)) return false;
+  const pad = (mentor?.bufferMin ?? 0) * 60_000;
+  const from = new Date(b.startsAt.getTime() - pad);
+  const to = new Date(b.startsAt.getTime() + b.durationMin * 60_000 + pad);
+  const clash = await tx.select({ id: t.bookings.id }).from(t.bookings).where(and(
+    eq(t.bookings.mentorId, b.mentorId), ne(t.bookings.id, b.id), lt(t.bookings.startsAt, to),
+    sql`${t.bookings.startsAt} + make_interval(mins => ${t.bookings.durationMin}) > ${from.toISOString()}::timestamptz`,
+    or(eq(t.bookings.status, "booked"), and(eq(t.bookings.status, "pending_payment"), gt(t.bookings.createdAt, new Date(now.getTime() - HOLD_MINUTES * 60_000)))),
+  )).limit(1);
+  if (clash.length) return false;
+  await tx.update(t.bookings).set({ status: "booked", orderId, cancelledAt: null }).where(eq(t.bookings.id, bookingId));
+  return true;
+}
+
+/** A paid ticket: a seat, unless the session was cancelled or is over by the time the payment arrives (then it is flagged for a refund). */
+async function seatTicket(tx: Db, sessionId: string, user: { id: string; fullName: string; email: string }, now: Date): Promise<boolean> {
+  const [s] = await tx.select().from(t.liveSessions).where(eq(t.liveSessions.id, sessionId)).for("update").limit(1);
+  if (!s || s.status === "cancelled" || s.status === "ended" || s.startsAt.getTime() + s.durationMin * 60_000 <= now.getTime()) return false;
+  const reg = await tx.insert(t.sessionRegistrations).values({ sessionId, userId: user.id, name: user.fullName, email: user.email, status: "registered", createdAt: now }).onConflictDoNothing().returning({ id: t.sessionRegistrations.id });
+  if (!reg.length) return false;
+  await tx.update(t.liveSessions).set({ registered: sql`${t.liveSessions.registered} + 1` }).where(eq(t.liveSessions.id, sessionId));
+  return true;
+}
+
 export interface FulfilResult { order: OrderRow; granted: number }
 
 /**
@@ -99,14 +136,9 @@ export async function fulfil(tx: Db, orderId: string, pay: { method: string; pay
       const links = await tx.select({ courseId: t.bundleCourses.courseId }).from(t.bundleCourses).where(eq(t.bundleCourses.bundleId, item.refId));
       for (const l of links) granted += Number(await enrol(tx, user.id, l.courseId, "bundle", orderId, now));
     } else if (item.type === "session") {
-      const reg = await tx.insert(t.sessionRegistrations).values({ sessionId: item.refId, userId: user.id, name: user.fullName, email: user.email, status: "registered", createdAt: now }).onConflictDoNothing().returning({ id: t.sessionRegistrations.id });
-      if (reg.length) {
-        await tx.update(t.liveSessions).set({ registered: sql`${t.liveSessions.registered} + 1` }).where(eq(t.liveSessions.id, item.refId));
-        granted++;
-      }
+      granted += Number(await seatTicket(tx, item.refId, user, now));
     } else if (item.type === "mentoring") {
-      const booked = await tx.update(t.bookings).set({ status: "booked", orderId }).where(and(eq(t.bookings.id, item.refId), eq(t.bookings.userId, user.id), inArray(t.bookings.status, ["pending_payment", "cancelled"]))).returning({ id: t.bookings.id });
-      granted += booked.length;
+      granted += Number(await confirmBooking(tx, item.refId, user.id, orderId, order.failureReason, now));
     } else if (item.type === "membership") {
       await activateMembership(tx, user.id, item.refId, (item.billing as Subscription["billing"]) ?? "monthly", orderId, now);
       granted++;

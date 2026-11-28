@@ -2,6 +2,8 @@ import { hash } from "@node-rs/argon2";
 import { sql } from "drizzle-orm";
 
 import { createSeedState } from "~/data/seed";
+import { membershipOf } from "~/lib/selectors";
+import { doubtDueAt, tierOf } from "~/lib/support";
 import type { AppState } from "~/lib/types";
 import type { Db } from "./db/client";
 import * as t from "./db/schema";
@@ -80,9 +82,9 @@ export async function seedDatabase(db: Db, state: AppState = createSeedState()) 
   await db.insert(t.liveSessions).values(state.sessions.map((s) => ({ id: s.id, slug: s.slug, title: s.title, description: s.description, type: s.type, startsAt: dd(s.startsAt), durationMin: s.durationMin, hostIds: s.hostIds, capacity: s.capacity ?? null, registered: s.registered, access: s.access, courseId: s.courseId ?? null, stageId: s.stageId ?? null, pricePaise: s.pricePaise ?? null, joinUrl: s.joinUrl, status: s.status, recordingAvailable: !!s.recordingAvailable, materials: s.materials })));
   await db.insert(t.sessionRegistrations).values(state.registrations.map((r) => ({ id: r.id, sessionId: r.sessionId, userId: r.userId ?? null, name: r.name, email: r.email, status: r.status, createdAt: dd(r.createdAt) })));
   if (state.sessionFeedback.length) await db.insert(t.sessionFeedback).values(state.sessionFeedback.map((f) => ({ id: f.id, sessionId: f.sessionId, userId: f.userId, rating: f.rating, comment: f.comment, createdAt: dd(f.createdAt) })));
-  await db.insert(t.mentors).values(state.mentors.map((m) => ({ userId: m.userId, headline: m.headline, bio: m.bio, expertise: m.expertise, tools: m.tools, languages: m.languages, price30Paise: m.price30Paise, price60Paise: m.price60Paise, rating: String(m.rating), ratingCount: m.ratingCount, weekly: m.weekly, bufferMin: m.bufferMin, maxPerDay: m.maxPerDay })));
+  await db.insert(t.mentors).values(state.mentors.map((m) => ({ userId: m.userId, headline: m.headline, bio: m.bio, expertise: m.expertise, tools: m.tools, languages: m.languages, price30Paise: m.price30Paise, price60Paise: m.price60Paise, rating: String(m.rating), ratingCount: m.ratingCount, weekly: m.weekly, bufferMin: m.bufferMin, maxPerDay: m.maxPerDay, meetingUrl: m.meetingUrl ?? `https://meet.example.com/shodhcoach-${m.userId}` })));
   if (state.bookings.length) await db.insert(t.bookings).values(state.bookings.map((b) => ({ id: b.id, mentorId: b.mentorId, userId: b.userId, startsAt: dd(b.startsAt), durationMin: b.durationMin, agenda: b.agenda, attachments: b.attachments, pricePaise: b.pricePaise, paidWith: b.paidWith, orderId: b.orderId ?? null, status: b.status, meetingUrl: b.meetingUrl, notes: b.notes ?? null, actionItems: b.actionItems, rescheduledCount: b.rescheduledCount, createdAt: dd(b.createdAt), cancelledAt: d(b.cancelledAt) })));
-  await db.insert(t.doubts).values(state.doubts.map((x) => ({ id: x.id, userId: x.userId, courseId: x.courseId ?? null, lessonId: x.lessonId ?? null, title: x.title ?? null, category: x.category ?? null, text: x.text, attachments: x.attachments ?? [], status: x.status, rating: x.rating ?? null, assigneeId: x.assigneeId ?? null, escalated: !!x.escalated, createdAt: dd(x.createdAt) })));
+  await db.insert(t.doubts).values(state.doubts.map((x) => ({ id: x.id, userId: x.userId, courseId: x.courseId ?? null, lessonId: x.lessonId ?? null, title: x.title ?? null, category: x.category ?? null, text: x.text, attachments: x.attachments ?? [], status: x.status, rating: x.rating ?? null, assigneeId: x.assigneeId ?? null, escalated: !!x.escalated, createdAt: dd(x.createdAt), dueAt: doubtDueAt(x, tierOf(state.plans.find((p) => p.id === membershipOf(state.subscriptions, x.userId, new Date(x.createdAt))?.planId)?.code)) })));
   const replies = state.doubts.flatMap((x) => x.replies.map((r) => ({ id: r.id, doubtId: x.id, authorId: r.by, authorName: r.byName, role: r.role, text: r.text, createdAt: dd(r.createdAt) })));
   if (replies.length) await db.insert(t.doubtReplies).values(replies);
   await db.insert(t.tickets).values(state.tickets.map((x) => ({ id: x.id, ticketNo: x.ticketNo, userId: x.userId, category: x.category, priority: x.priority, subject: x.subject, status: x.status, assigneeId: x.assigneeId ?? null, createdAt: dd(x.createdAt), updatedAt: dd(x.updatedAt) })));
@@ -96,6 +98,7 @@ export async function seedDatabase(db: Db, state: AppState = createSeedState()) 
   await db.insert(t.auditLog).values(state.audit.map((a) => ({ id: a.id, actorId: a.actorId, action: a.action, entity: a.entity, detail: a.detail, createdAt: dd(a.createdAt) })));
   await db.execute(sql`update counters set value = ${state.counters.order} where name = 'order'`);
   await db.execute(sql`update counters set value = ${state.counters.invoice} where name = 'invoice'`);
+  await db.execute(sql`update counters set value = ${state.tickets.reduce((m, x) => Math.max(m, Number(x.ticketNo.replace("TK-", "")) || 0), 0)} where name = 'ticket'`);
   await db.insert(t.schedules).values([
     { name: "session-reminders", kind: "sessions.remind", everySeconds: 900 }, { name: "membership-renewals", kind: "memberships.renew", everySeconds: 3600 },
     { name: "doubt-sla", kind: "doubts.sla", everySeconds: 900 }, { name: "pending-orders", kind: "orders.expire", everySeconds: 120 },

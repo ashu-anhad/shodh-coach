@@ -190,6 +190,8 @@ export interface Mentor {
   weekly: { weekday: number; start: string; end: string }[]; // weekday 0=Sun
   bufferMin: number;
   maxPerDay: number;
+  /** The mentor's own meeting link (decision D6), shown only to the mentor, staff and booked learners. */
+  meetingUrl?: string;
 }
 
 export type ResourceKind = "template" | "checklist" | "guide" | "dataset" | "syntax";
@@ -496,8 +498,12 @@ export interface Doubt {
   title?: string;
   category?: DoubtCategory;
   text: string;
-  attachments?: string[]; // file names: the prototype stores no files
+  attachments?: string[]; // file names: the demo stores no files
+  /** Download links in API mode, one per attachment ("" when no file is stored). */
+  attachmentUrls?: string[];
   status: "open" | "in_progress" | "answered" | "resolved" | "reopened";
+  /** The answer deadline set by the server from the plan when asked (or reopened); the demo works it out from createdAt. */
+  dueAt?: string;
   rating?: "helpful" | "not_helpful";
   assigneeId?: string;
   escalated?: boolean;
@@ -513,6 +519,7 @@ export interface MentoringBooking {
   durationMin: 30 | 60;
   agenda: string;
   attachments: string[];
+  attachmentUrls?: string[];
   pricePaise: number; // what the learner paid, 0 when a credit was used
   paidWith: "order" | "credit";
   orderId?: string;
@@ -632,6 +639,8 @@ export interface AppState {
   submissions: Submission[];
   doubts: Doubt[];
   bookings: MentoringBooking[];
+  /** API mode: when each mentor is already booked, with no names (from the public data). The demo reads `bookings`. */
+  mentorBusy?: { mentorId: string; start: string; durationMin: number }[];
   tickets: SupportTicket[];
   sessionFeedback: SessionFeedback[];
   announcements: Announcement[];

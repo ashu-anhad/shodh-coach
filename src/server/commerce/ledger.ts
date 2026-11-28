@@ -8,13 +8,15 @@ import * as t from "../db/schema";
 import { enqueue } from "../jobs/runner";
 
 export const PENDING_MINUTES = 30;
+/** The reason on an unpaid mentoring order whose booking the learner cancelled: a late payment for it must not book the slot again. */
+export const CANCELLED_BY_LEARNER = "The learner cancelled the booking.";
 export const pad6 = (n: number) => String(n).padStart(6, "0");
 
 /**
  * The next number of a series (order, invoice, credit_note). The counter row stays locked until the transaction ends, so
  * numbers are gapless: a transaction that rolls back gives its number back, and two at once can never get the same one.
  */
-export async function nextNumber(tx: Db, name: "order" | "invoice" | "credit_note"): Promise<number> {
+export async function nextNumber(tx: Db, name: "order" | "invoice" | "credit_note" | "ticket"): Promise<number> {
   const rows = rowsOf<{ value: number }>(await tx.execute(sql`update counters set value = value + 1 where name = ${name} returning value`));
   if (!rows.length) throw new Error(`counter ${name} is missing`);
   return rows[0].value;

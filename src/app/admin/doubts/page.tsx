@@ -12,7 +12,8 @@ import { Checkbox, Select, Textarea } from "~/components/ui/fields";
 import { formatDateTime } from "~/lib/format";
 import { useAppState } from "~/lib/hooks";
 import { assignDoubt, adminReplyDoubt } from "~/lib/services/admin";
-import { DOUBT_SLA_HOURS, planTier } from "~/lib/services/doubts";
+import { planTier } from "~/lib/services/doubts";
+import { doubtDueAt } from "~/lib/support";
 import { useNow } from "~/lib/useNow";
 import type { Doubt } from "~/lib/types";
 
@@ -28,7 +29,7 @@ export default function AdminDoubtsPage() {
   const [reply, setReply] = useState("");
   const [error, setError] = useState("");
   const name = (id: string) => app.users.find((u) => u.id === id)?.fullName ?? id;
-  const due = (d: Doubt) => new Date(d.createdAt).getTime() + DOUBT_SLA_HOURS[planTier(app, d.userId, new Date(now ?? 0))] * 3600e3;
+  const due = (d: Doubt) => doubtDueAt(d, planTier(app, d.userId, new Date(now ?? 0))).getTime();
   const late = (d: Doubt) => now !== null && WAITING.includes(d.status) && due(d) < now;
   const rows = useMemo(() => app.doubts.filter((d) => (!status || d.status === status) && (!overdue || late(d))), // eslint-disable-next-line react-hooks/exhaustive-deps
     [app.doubts, status, overdue, now]);

@@ -20,7 +20,7 @@ export function SessionForm({ session, onDone }: { session?: LiveSession; onDone
   const [v, setV] = useState({
     title: session?.title ?? "", description: session?.description ?? "", type: (session?.type ?? "webinar") as SessionType, start: session ? toLocal(session.startsAt) : "",
     duration: String(session?.durationMin ?? 60), capacity: session?.capacity ? String(session.capacity) : "", access: session?.access ?? "public", courseId: session?.courseId ?? "",
-    price: session?.pricePaise ? String(session.pricePaise / 100) : "", stageId: session?.stageId !== undefined ? String(session.stageId) : "",
+    price: session?.pricePaise ? String(session.pricePaise / 100) : "", stageId: session?.stageId !== undefined ? String(session.stageId) : "", joinUrl: session?.joinUrl ?? "",
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,6 +35,7 @@ export function SessionForm({ session, onDone }: { session?: LiveSession; onDone
         const id = await saveSession({
           id: session?.id, title: v.title, description: v.description, type: v.type, startsAt: fromLocal(v.start), durationMin: Number(v.duration), capacity: v.capacity ? Number(v.capacity) : undefined,
           access: v.access, courseId: v.courseId || undefined, stageId: v.stageId === "" ? undefined : Number(v.stageId), pricePaise: v.price ? Math.round(Number(v.price) * 100) : undefined,
+          ...(v.joinUrl || session?.joinUrl ? { joinUrl: v.joinUrl } : {}),
         });
         toast.success(session ? "Session updated" : "Session created");
         onDone(id);
@@ -53,6 +54,7 @@ export function SessionForm({ session, onDone }: { session?: LiveSession; onDone
       </div>
       {v.access === "course" && <Select label="Course" value={v.courseId} onChange={(e) => set("courseId", e.target.value)} placeholder="Choose" options={app.courses.filter((c) => c.status === "published").map((c) => ({ value: c.id, label: c.title }))} />}
       {v.access === "paid" && <Input label="Ticket price (₹, including GST)" inputMode="decimal" value={v.price} onChange={(e) => set("price", e.target.value)} />}
+      <Input label="Meeting link (optional)" hint="Paste the Zoom or Google Meet link (https). Registered people see it 15 minutes before the start." type="url" inputMode="url" value={v.joinUrl} onChange={(e) => set("joinUrl", e.target.value)} />
       <Button type="submit" loading={busy} className="self-start">{session ? "Save changes" : "Create session"}</Button>
     </form>
   );

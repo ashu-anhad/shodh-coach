@@ -17,9 +17,8 @@ import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { SESSION_TYPE_LABEL } from "~/lib/selectors";
 import { cancelRegistration, eligibility, myRegistration, registerForSession } from "~/lib/services/sessions";
 import { errorMessage } from "~/lib/services/base";
+import { JOIN_WINDOW_MIN } from "~/lib/support";
 import { toast } from "~/lib/toast";
-
-const JOIN_WINDOW_MIN = 15;
 
 export default function LiveDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -73,8 +72,10 @@ export default function LiveDetailPage() {
     action = (
       <div className="grid gap-2">
         <p className="font-medium text-success">{reg.status === "waitlist" ? "You are on the waitlist" : "You are registered"}</p>
-        {canJoin ? <Button fullWidth href={session.joinUrl}>Join now</Button> : reg.status === "registered" && <p className="text-sm text-muted">The join link appears here {JOIN_WINDOW_MIN} minutes before the start.</p>}
-        <Button variant="secondary" fullWidth disabled={busy} onClick={() => run(() => cancelRegistration(reg.id), "Registration cancelled")}>Cancel registration</Button>
+        {canJoin ? (session.joinUrl ? <Button fullWidth href={session.joinUrl}>Join now</Button> : <p className="text-sm">The host has not added the meeting link yet. Reload this page in a minute.</p>) : reg.status === "registered" && <p className="text-sm text-muted">The join link appears here {JOIN_WINDOW_MIN} minutes before the start.</p>}
+        {session.access === "paid" && reg.status === "registered"
+          ? <p className="text-sm text-muted">To cancel a paid ticket, request a refund from <Link className="underline" href="/orders">your order</Link> (until {app.settings.refund.sessionHours} hours before the start).</p>
+          : <Button variant="secondary" fullWidth disabled={busy} onClick={() => run(() => cancelRegistration(reg.id), "Registration cancelled")}>Cancel registration</Button>}
       </div>
     );
   } else if (!check.ok && check.reason === "login") {

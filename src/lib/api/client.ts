@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 import { AppError } from "~/lib/errors";
 import { mutate } from "~/lib/store";
 import type { RefundItemCheck } from "~/lib/pricing";
-import type { AppState, User } from "~/lib/types";
+import type { AppState, LiveSession, Mentor, User } from "~/lib/types";
 
 type AppSettings = AppState["settings"];
 
@@ -50,6 +50,9 @@ export function adoptUser(user: User | null) {
       d.sessionUserId = user.id;
     } else {
       d.sessionUserId = null;
+      overlays.clear();
+      d.sessions = d.sessions.map((x) => (x.joinUrl ? { ...x, joinUrl: "" } : x));
+      d.mentors = d.mentors.map(({ meetingUrl: _m, ...m }) => (void _m, m));
       if (mine) {
         d.reviews = d.reviews.filter((r) => !mine!.reviews.some((m) => m.id === r.id));
         for (const k of MINE_LISTS) (d[k] as unknown[]) = [];
@@ -66,9 +69,27 @@ type MyLearning = Pick<AppState, "enrolments" | "progress" | "quizAttempts" | "s
 };
 export type RefundCheck = { items: RefundItemCheck[]; refundablePaise: number };
 type MyCommerce = Pick<AppState, "orders" | "refunds" | "subscriptions"> & { refundChecks: Record<string, RefundCheck>; settings: Pick<AppSettings, "tax" | "refund"> };
-type Mine = MyLearning & MyCommerce;
-const MINE_LISTS = ["enrolments", "progress", "quizAttempts", "submissions", "certificates", "announcements", "notifications", "orders", "refunds", "subscriptions"] as const;
+type MySupport = Pick<AppState, "registrations" | "sessionFeedback" | "bookings" | "doubts" | "tickets"> & { sessions: LiveSession[] };
+type Mine = MyLearning & MyCommerce & MySupport;
+const MINE_LISTS = ["enrolments", "progress", "quizAttempts", "submissions", "certificates", "announcements", "notifications", "orders", "refunds", "subscriptions", "registrations", "sessionFeedback", "bookings", "doubts", "tickets"] as const;
+const NO_SUPPORT: MySupport = { registrations: [], sessionFeedback: [], bookings: [], doubts: [], tickets: [], sessions: [] };
 let mine: Mine | null = null;
+
+/**
+ * Staff views (studio sessions, mentor desk, doubt inbox, support desk) laid over the store. They are kept here and laid on
+ * again after every catalogue refresh, so a quiet refresh never drops a join link or someone else's doubt from an open screen.
+ */
+const overlays = new Map<string, (d: AppState) => void>();
+const mergeById = <T extends { id: string }>(have: T[], add: T[]) => [...have.filter((x) => !add.some((y) => y.id === x.id)), ...add];
+type PersonLite = Pick<User, "id" | "fullName"> & Partial<Pick<User, "email" | "roles">>;
+const mergeUsers = (d: AppState, people: PersonLite[]) => {
+  const known = new Set(d.users.map((u) => u.id));
+  d.users = [...d.users, ...people.filter((u) => !known.has(u.id)).map((u) => ({ email: "", password: "", roles: ["learner"], status: "active", emailVerified: true, onboarded: true, policiesAccepted: true, marketingOptIn: false, createdAt: "", ...u }) as unknown as User)];
+};
+function overlay(key: string, apply: (d: AppState) => void) {
+  overlays.set(key, apply);
+  mutate(apply);
+}
 
 /** What the refund policy allows for one of my orders, as the server decided it (API mode only). */
 export const refundCheckFor = (orderId: string): RefundCheck | undefined => mine?.refundChecks[orderId];
@@ -80,12 +101,14 @@ export const refundCheckFor = (orderId: string): RefundCheck | undefined => mine
  */
 function applyMine(d: AppState) {
   if (!mine) return;
-  const own = (x: { userId?: string }) => x.userId === undefined || x.userId === d.sessionUserId; // staff views (grading, finance) hold other people's rows too
+  // Staff views (grading, finance, support) hold other people's rows too, guests' registrations included. Announcements have no owner.
+  const own = (k: (typeof MINE_LISTS)[number], x: { userId?: string }) => k === "announcements" || x.userId === d.sessionUserId;
   if (mine.settings) d.settings = { ...d.settings, tax: mine.settings.tax, refund: mine.settings.refund };
   for (const k of MINE_LISTS) {
     const ids = new Set((mine[k] as { id?: string }[]).map((x) => x.id));
-    (d[k] as unknown[]) = [...(d[k] as { id?: string; userId?: string }[]).filter((x) => !own(x) && !(x.id && ids.has(x.id))), ...mine[k]];
+    (d[k] as unknown[]) = [...(d[k] as { id?: string; userId?: string }[]).filter((x) => !own(k, x) && !(x.id && ids.has(x.id))), ...mine[k]];
   }
+  d.sessions = mergeById(d.sessions, mine.sessions); // my sessions carry their join links, and stay listed if cancelled
   d.reviews = [...mine.reviews, ...d.reviews.filter((r) => !mine!.reviews.some((m) => m.id === r.id))];
   const known = new Set(d.courses.map((c) => c.id));
   d.courses = [...d.courses, ...mine.courses.filter((c) => !known.has(c.id))];
@@ -100,14 +123,22 @@ function applyMine(d: AppState) {
 }
 
 export async function loadMine(): Promise<void> {
-  const [learning, commerce] = await Promise.all([api<MyLearning>("GET", "/api/me/learning"), api<MyCommerce>("GET", "/api/me/commerce")]);
-  mine = { ...learning, ...commerce };
+  const [learning, commerce, support] = await Promise.all([api<MyLearning>("GET", "/api/me/learning"), api<MyCommerce>("GET", "/api/me/commerce"), api<MySupport>("GET", "/api/me/support")]);
+  mine = { ...learning, ...commerce, ...support };
   mutate(applyMine);
 }
 
 /** For services: take a fresh copy of my learning data that a change returned. */
 export function adoptMine(data: MyLearning) {
-  mine = mine ? { ...mine, ...data } : { ...data, orders: [], refunds: [], subscriptions: [], refundChecks: {}, settings: undefined as unknown as MyCommerce["settings"] };
+  mine = mine ? { ...mine, ...data } : { ...data, ...NO_SUPPORT, orders: [], refunds: [], subscriptions: [], refundChecks: {}, settings: undefined as unknown as MyCommerce["settings"] };
+  mutate(applyMine);
+}
+
+/** After a change to my sessions, bookings, doubts or tickets: fetch just that part again. */
+export async function loadSupport(): Promise<void> {
+  const support = await api<MySupport>("GET", "/api/me/support");
+  if (!mine) return loadMine();
+  mine = { ...mine, ...support };
   mutate(applyMine);
 }
 
@@ -163,6 +194,7 @@ export async function loadPublic({ silent = false } = {}): Promise<void> {
       d.users = [...(me ? [me] : []), ...users.filter((u) => u.id !== me?.id)];
       d.settings = { ...d.settings, ...settings };
       applyMine(d);
+      overlays.forEach((apply) => apply(d));
     });
     setPublic("ready");
   } catch {
@@ -219,4 +251,45 @@ export async function loadAdminCommerce(): Promise<{ flaggedPayments: { id: stri
     d.users = [...d.users, ...r.users.filter((u) => !known.has(u.id)).map((u) => ({ ...u, password: "", roles: ["learner"], status: "active", emailVerified: true, onboarded: true, policiesAccepted: true, marketingOptIn: false, createdAt: "" }) as unknown as User)];
   });
   return { flaggedPayments: r.flaggedPayments };
+}
+
+// ---- Live sessions, mentoring and support desks (staff) ----
+
+/** Studio: the sessions this person runs (all for session managers), with join links, registrations and feedback. */
+export async function loadStudioLive(): Promise<void> {
+  const r = await api<Pick<AppState, "sessions" | "registrations" | "sessionFeedback">>("GET", "/api/studio/live");
+  overlay("live", (d) => {
+    d.sessions = mergeById(d.sessions, r.sessions);
+    d.registrations = mergeById(d.registrations, r.registrations);
+    d.sessionFeedback = mergeById(d.sessionFeedback, r.sessionFeedback);
+  });
+}
+
+/** Studio: the mentor's own bookings, their learners' names, and their profile with the meeting link. */
+export async function loadMentorDesk(): Promise<void> {
+  const r = await api<{ mentor: Mentor | null; bookings: AppState["bookings"]; users: PersonLite[] }>("GET", "/api/studio/mentoring");
+  overlay("mentoring", (d) => {
+    d.bookings = mergeById(d.bookings, r.bookings);
+    if (r.mentor) d.mentors = [...d.mentors.filter((m) => m.userId !== r.mentor!.userId), r.mentor];
+    mergeUsers(d, r.users);
+  });
+}
+
+/** Studio doubt inbox and the admin doubt monitor: the doubts this person may answer, with the askers' names and plans. */
+export async function loadStaffDoubts(): Promise<void> {
+  const r = await api<{ doubts: AppState["doubts"]; users: PersonLite[]; subscriptions: AppState["subscriptions"] }>("GET", "/api/studio/doubts");
+  overlay("doubts", (d) => {
+    d.doubts = mergeById(d.doubts, r.doubts);
+    d.subscriptions = mergeById(d.subscriptions, r.subscriptions.filter((x) => x.userId !== d.sessionUserId));
+    mergeUsers(d, r.users);
+  });
+}
+
+/** Admin support desk: recent tickets with internal notes, and the people on them. */
+export async function loadSupportDesk(): Promise<void> {
+  const r = await api<{ tickets: AppState["tickets"]; users: PersonLite[] }>("GET", "/api/admin/support");
+  overlay("tickets", (d) => {
+    d.tickets = mergeById(d.tickets, r.tickets);
+    mergeUsers(d, r.users);
+  });
 }

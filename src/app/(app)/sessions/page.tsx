@@ -58,7 +58,7 @@ function SessionItem({ s, reg, now, zone, userId }: { s: LiveSession; reg?: Sess
       </div>
       <p className="mt-1 inline-flex items-center gap-2 text-sm"><Icon name="calendar" className="size-4" />{formatDateTime(s.startsAt, "datetime", zone)} · {s.durationMin} min</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {canJoin && <Button size="sm" href={s.joinUrl}>Join now</Button>}
+        {canJoin && (s.joinUrl ? <Button size="sm" href={s.joinUrl}>Join now</Button> : <span className="text-sm">Meeting link not added yet</span>)}
         {reg && !ended && reg.status === "registered" && !canJoin && <span className="self-center text-sm text-muted">Join link opens {JOIN_BEFORE_MIN} min before.</span>}
         {!ended && s.status !== "cancelled" && (
           <>

@@ -13,6 +13,7 @@ import { Select } from "~/components/ui/fields";
 import { formatDateTime } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { DOUBT_QUOTA, DOUBT_SLA_HOURS, generalDoubtsThisMonth, planTier } from "~/lib/services/doubts";
+import { doubtDueAt } from "~/lib/support";
 import { useNow } from "~/lib/useNow";
 
 export default function DoubtsPage() {
@@ -40,7 +41,7 @@ export default function DoubtsPage() {
         <ul className="grid gap-3">
           {mine.map((d) => {
             const waiting = d.status === "open" || d.status === "in_progress" || d.status === "reopened";
-            const due = new Date(new Date(d.createdAt).getTime() + DOUBT_SLA_HOURS[tier] * 3600e3).toISOString();
+            const due = doubtDueAt(d, tier).toISOString();
             return (
               <li key={d.id} className="rounded-lg border border-neutral-200 bg-white p-4">
                 <div className="flex flex-wrap items-center gap-2"><h2 className="font-display text-lg font-semibold"><Link className="hover:underline" href={`/doubts/${d.id}`}>{d.title ?? d.text.slice(0, 70)}</Link></h2><Badge tone={DOUBT_STATUS[d.status].tone}>{DOUBT_STATUS[d.status].label}</Badge></div>

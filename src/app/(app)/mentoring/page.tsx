@@ -6,12 +6,14 @@ import { Suspense, useMemo, useState } from "react";
 
 import { PageHeader } from "~/components/layout/PageHeader";
 import { PageTitle } from "~/components/layout/PageTitle";
+import { AttachmentList } from "~/components/support/AttachmentList";
 import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { EmptyState } from "~/components/ui/EmptyState";
 import { Modal } from "~/components/ui/Modal";
 import { Textarea } from "~/components/ui/fields";
 import { Tabs } from "~/components/ui/Tabs";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime, formatPaise } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { errorMessage } from "~/lib/services/base";
@@ -53,7 +55,7 @@ function BookingCard({ b, now }: { b: MentoringBooking; now: number | null }) {
       </div>
       <p className="mt-1">{formatDateTime(b.startsAt, "datetime", zone)} · {b.durationMin} min · {b.paidWith === "credit" ? "included in your plan" : formatPaise(b.pricePaise)}</p>
       <p className="mt-2 text-sm text-muted">Agenda: {b.agenda}</p>
-      {b.attachments.length > 0 && <p className="text-sm text-muted">Files: {b.attachments.join(", ")}</p>}
+      <AttachmentList names={b.attachments} urls={b.attachmentUrls} />
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
 
       {b.status === "completed" && (
@@ -68,7 +70,7 @@ function BookingCard({ b, now }: { b: MentoringBooking; now: number | null }) {
       )}
 
       <div className="mt-3 flex flex-wrap gap-2">
-        {canJoin && <Button href={b.meetingUrl}>Join now</Button>}
+        {canJoin && (b.meetingUrl ? <Button href={b.meetingUrl}>Join now</Button> : <p className="self-center text-sm">Your mentor has not added the meeting link yet. If it is still missing at the start, open a support ticket.</p>)}
         {upcoming && !canJoin && <p className="self-center text-sm text-muted">The meeting link opens {JOIN_BEFORE_MIN} minutes before the start.</p>}
         {b.status === "pending_payment" && order && <Button href={`/checkout/${order.orderNo}/status`}>Complete payment</Button>}
         {b.status === "booked" && upcoming && <Button variant="secondary" onClick={() => setResched(true)} disabled={!early || b.rescheduledCount >= MAX_RESCHEDULES}>Reschedule</Button>}
@@ -78,7 +80,7 @@ function BookingCard({ b, now }: { b: MentoringBooking; now: number | null }) {
       </div>
       {upcoming && !early && <p className="mt-1 text-xs text-muted">Within {CANCEL_FREE_HOURS} hours: it can no longer be rescheduled, and a cancellation is not refunded.</p>}
 
-      {awaitingNotes && (
+      {awaitingNotes && !API_MODE && (
         <details className="mt-3 rounded-md border border-dashed border-neutral-300 p-3 text-sm">
           <summary className="cursor-pointer font-medium">Prototype: act as the mentor</summary>
           <Textarea label="Session notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />

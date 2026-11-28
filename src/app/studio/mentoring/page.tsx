@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { NeedPermission } from "~/components/studio/NeedPermission";
 import { PageHeader } from "~/components/layout/PageHeader";
 import { PageTitle } from "~/components/layout/PageTitle";
+import { AttachmentList } from "~/components/support/AttachmentList";
 import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { Modal } from "~/components/ui/Modal";
@@ -27,6 +28,7 @@ function Availability({ mentor }: { mentor: Mentor }) {
   const [max, setMax] = useState(String(mentor.maxPerDay));
   const [p30, setP30] = useState(String(mentor.price30Paise / 100));
   const [p60, setP60] = useState(String(mentor.price60Paise / 100));
+  const [link, setLink] = useState(mentor.meetingUrl ?? "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const patch = (i: number, w: Partial<Window>) => setWeekly(weekly.map((x, j) => (j === i ? { ...x, ...w } : x)));
@@ -36,7 +38,7 @@ function Availability({ mentor }: { mentor: Mentor }) {
       e.preventDefault();
       setBusy(true);
       setError("");
-      try { await saveAvailability({ weekly, bufferMin: Number(buffer), maxPerDay: Number(max), price30Paise: Math.round(Number(p30) * 100), price60Paise: Math.round(Number(p60) * 100) }); toast.success("Availability saved"); } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); }
+      try { await saveAvailability({ weekly, bufferMin: Number(buffer), maxPerDay: Number(max), price30Paise: Math.round(Number(p30) * 100), price60Paise: Math.round(Number(p60) * 100), ...(mentor.meetingUrl !== undefined || link ? { meetingUrl: link } : {}) }); toast.success("Availability saved"); } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); }
     }}>
       {error && <p role="alert" className="rounded-md bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
       <fieldset className="grid gap-2"><legend className="mb-1 font-medium">Weekly hours (IST)</legend>
@@ -57,6 +59,7 @@ function Availability({ mentor }: { mentor: Mentor }) {
         <Input label="Price for 30 minutes (₹)" inputMode="decimal" value={p30} onChange={(e) => setP30(e.target.value)} />
         <Input label="Price for 60 minutes (₹)" inputMode="decimal" value={p60} onChange={(e) => setP60(e.target.value)} />
       </div>
+      <Input label="Your meeting link" hint="Your Zoom or Google Meet room (https). Booked learners see it on their Mentoring page." type="url" inputMode="url" value={link} onChange={(e) => setLink(e.target.value)} />
       <Button type="submit" loading={busy} className="self-start">Save availability</Button>
     </form>
   );
@@ -96,7 +99,7 @@ export default function StudioMentoringPage() {
       <PageHeader title="Mentoring" description="Set when you can be booked, then keep notes for each session." />
       {!mentor ? <p role="status" className="rounded-md bg-warning-50 p-3">You are not set up as a mentor yet. Ask a content manager to add you.</p> : (
         <div className="grid gap-10">
-          <section aria-labelledby="av"><h2 id="av" className="mb-3 text-xl font-semibold">Availability and prices</h2><Availability mentor={mentor} /></section>
+          <section aria-labelledby="av"><h2 id="av" className="mb-3 text-xl font-semibold">Availability and prices</h2><Availability key={mentor.meetingUrl ?? "loading"} mentor={mentor} /></section>
           <section aria-labelledby="bk"><h2 id="bk" className="mb-3 text-xl font-semibold">Bookings</h2>
             {mine.length === 0 ? <p className="text-muted">No bookings yet.</p> : (
               <ul className="grid gap-3">{mine.map((b) => {
@@ -106,9 +109,9 @@ export default function StudioMentoringPage() {
                     <div className="flex flex-wrap items-center gap-2"><span className="font-medium">{nameOf(b.userId)}</span><Badge tone={b.status === "booked" ? "success" : b.status === "completed" ? "neutral" : "danger"}>{b.status.replace("_", " ")}</Badge></div>
                     <p className="text-sm text-muted">{formatDateTime(b.startsAt, "datetime", user?.timeZone)} · {b.durationMin} min</p>
                     <p className="mt-1 text-sm">Agenda: {b.agenda}</p>
-                    {b.attachments.length > 0 && <p className="text-sm text-muted">Files: {b.attachments.join(", ")}</p>}
+                    <AttachmentList names={b.attachments} urls={b.attachmentUrls} />
                     <div className="mt-2 flex flex-wrap gap-2">
-                      {b.status === "booked" && !over && <Button size="sm" href={b.meetingUrl}>Meeting link</Button>}
+                      {b.status === "booked" && !over && (b.meetingUrl ? <Button size="sm" href={b.meetingUrl}>Meeting link</Button> : <span className="text-sm text-danger">Add your meeting link under Availability</span>)}
                       {(b.status === "completed" || (b.status === "booked" && over)) && <Button size="sm" variant="secondary" onClick={() => setNotesFor(b.id)}>{b.notes ? "Edit notes" : "Add notes"}<span className="sr-only"> for {nameOf(b.userId)}</span></Button>}
                       {b.status === "booked" && over && <Button size="sm" variant="ghost" onClick={() => markNoShow(b.id)}>Mark as no-show</Button>}
                     </div>

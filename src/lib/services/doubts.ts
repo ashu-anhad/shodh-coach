@@ -1,41 +1,28 @@
-import { isEnrolmentLive, membershipOf } from "../selectors";
+import { api, apiForm, loadStaffDoubts, loadSupport } from "../api/client";
+import { API_MODE } from "../api/mode";
+import { membershipOf, isEnrolmentLive } from "../selectors";
 import { mutate, store } from "../store";
+import { checkFiles, DOUBT_QUOTA, istMonth, tierOf, type PlanTier, type UploadedFile } from "../support";
 import type { AppState, Doubt, DoubtCategory, User } from "../types";
 import { AppError, delay, nowIso, uid } from "./base";
 
-/** Out-of-scope (general) questions per calendar month by plan (FR-SUP-08). Questions inside a course you own are unlimited. */
-export const DOUBT_QUOTA = { none: 3, basic: 5, pro: 15, premium: 50 } as const;
-/** Answer targets in hours by plan (FR-SUP-04). */
-export const DOUBT_SLA_HOURS = { none: 48, basic: 48, pro: 24, premium: 24 } as const;
-export type PlanTier = keyof typeof DOUBT_QUOTA;
+export { checkFiles, DOUBT_QUOTA, DOUBT_SLA_HOURS, MAX_ATTACHMENTS, MAX_FILE_MB, type PlanTier, type UploadedFile } from "../support";
 
 export function planTier(state: AppState, userId: string | undefined, now: Date): PlanTier {
   const sub = membershipOf(state.subscriptions, userId, now);
-  const code = state.plans.find((p) => p.id === sub?.planId)?.code;
-  return code ?? "none";
+  return tierOf(state.plans.find((p) => p.id === sub?.planId)?.code);
 }
-
-const istMonth = (iso: string | Date) => new Date(new Date(iso).getTime() + 5.5 * 3600e3).toISOString().slice(0, 7);
 
 export function generalDoubtsThisMonth(state: AppState, userId: string, now: Date): number {
   return state.doubts.filter((d) => d.userId === userId && !d.courseId && istMonth(d.createdAt) === istMonth(now)).length;
 }
 
-export interface UploadedFile {
-  name: string;
-  size: number;
-}
-const ALLOWED = /\.(png|jpe?g|gif|pdf|docx?|xlsx?|csv|sav|spv|txt)$/i;
-export const MAX_ATTACHMENTS = 3;
-export const MAX_FILE_MB = 10;
-
-export function checkFiles(files: UploadedFile[]): string | null {
-  if (files.length > MAX_ATTACHMENTS) return `Attach at most ${MAX_ATTACHMENTS} files.`;
-  for (const f of files) {
-    if (!ALLOWED.test(f.name)) return `“${f.name}” is not allowed. Use an image, PDF, Word, Excel, CSV or SPSS file.`;
-    if (f.size > MAX_FILE_MB * 1024 * 1024) return `“${f.name}” is larger than ${MAX_FILE_MB} MB.`;
-  }
-  return null;
+/** A form with the JSON fields and the picked files, for the routes that take attachments. */
+export function attachmentForm(data: unknown, files: UploadedFile[] = []): FormData {
+  const form = new FormData();
+  form.set("data", JSON.stringify(data));
+  for (const f of files) if (f.file) form.append("files", f.file, f.name);
+  return form;
 }
 
 function me(): User {
@@ -56,6 +43,14 @@ export interface NewDoubt {
 
 /** Post a doubt from a lesson, a course or the support page (FR-SUP-01). General questions count against the monthly quota. */
 export async function postDoubt(input: NewDoubt): Promise<Doubt> {
+  if (API_MODE) {
+    const fileProblem = checkFiles(input.files ?? []);
+    if (fileProblem) throw new AppError("bad_file", fileProblem, 422);
+    const { files, ...data } = input;
+    const { doubt } = await apiForm<{ doubt: Doubt }>("/api/doubts", attachmentForm(data, files));
+    await loadSupport();
+    return doubt;
+  }
   await delay(200);
   const user = me();
   const state = store.getState();
@@ -83,6 +78,7 @@ export async function postDoubt(input: NewDoubt): Promise<Doubt> {
 }
 
 export async function replyToDoubt(doubtId: string, text: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/doubts/${doubtId}/replies`, { text }), await loadSupport());
   await delay(150);
   const user = me();
   if (text.trim().length < 2) throw new AppError("too_short", "Write a reply.", 422);
@@ -95,6 +91,7 @@ export async function replyToDoubt(doubtId: string, text: string): Promise<void>
 }
 
 export async function resolveDoubt(doubtId: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/doubts/${doubtId}/resolve`), await loadSupport());
   await delay(120);
   const user = me();
   mutate((d) => {
@@ -105,6 +102,7 @@ export async function resolveDoubt(doubtId: string): Promise<void> {
 
 /** Rate the answer: helpful or not (FR-SUP-05). A "not helpful" rating reopens the doubt. */
 export async function rateDoubt(doubtId: string, rating: "helpful" | "not_helpful"): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/doubts/${doubtId}/rate`, { rating }), await loadSupport());
   await delay(120);
   const user = me();
   mutate((d) => {
@@ -116,8 +114,9 @@ export async function rateDoubt(doubtId: string, rating: "helpful" | "not_helpfu
   });
 }
 
-/** An instructor or support reply. The studio inbox (round 6) uses this; for now the doubt page has a prototype control. */
+/** An instructor or support reply, from the studio inbox or the admin doubt monitor. The server checks who may answer. */
 export async function staffReplyDoubt(doubtId: string, staffId: string, text: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/studio/doubts/${doubtId}/replies`, { text }), await loadStaffDoubts());
   await delay(200);
   mutate((d) => {
     const doubt = d.doubts.find((x) => x.id === doubtId);
@@ -132,6 +131,7 @@ export async function staffReplyDoubt(doubtId: string, staffId: string, text: st
 
 /** Staff take a doubt into work ("in progress") so others see it is handled. */
 export async function staffTakeDoubt(doubtId: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/studio/doubts/${doubtId}/take`), await loadStaffDoubts());
   await delay(100);
   mutate((d) => {
     const doubt = d.doubts.find((x) => x.id === doubtId);

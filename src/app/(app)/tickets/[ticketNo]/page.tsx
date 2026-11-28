@@ -10,6 +10,7 @@ import { TICKET_STATUS } from "~/components/support/status";
 import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { Textarea } from "~/components/ui/fields";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { errorMessage } from "~/lib/services/base";
@@ -54,7 +55,7 @@ export default function TicketPage() {
         </form>
       )}
 
-      {!closed && (
+      {!closed && !API_MODE && (
         <details className="mt-8 max-w-3xl rounded-md border border-dashed border-neutral-300 p-3 text-sm">
           <summary className="cursor-pointer font-medium">Prototype: reply as support</summary>
           <p className="mt-1 text-muted">The agent screen, with internal notes and canned replies, is in the admin area (round 7).</p>

@@ -2,13 +2,17 @@ import { renewMemberships } from "../commerce/membership";
 import { sweepPendingOrders } from "../commerce/orders";
 import { pushRefundToGateway } from "../commerce/refunds";
 import { emailLog } from "../db/schema";
+import { sendReminders } from "../live/reminders";
+import { escalateOverdue } from "../support/doubts";
 import type { Handlers } from "./runner";
 
-/** The job kinds the app can run. Later phases add reminders and SLA checks here. */
+/** The job kinds the app can run. Every handler is safe to run twice. */
 export const handlers: Handlers = {
   noop: async () => {},
   "orders.expire": async (_job, { db, providers }) => void (await sweepPendingOrders(db, providers.payments, providers.clock.now())),
   "memberships.renew": async (_job, { db, providers }) => void (await renewMemberships(db, providers.clock.now())),
+  "sessions.remind": async (_job, { db, providers }) => void (await sendReminders(db, providers.clock.now())),
+  "doubts.sla": async (_job, { db, providers }) => void (await escalateOverdue(db, providers.clock.now())),
   "payments.refund": async (job, { db, providers }) => pushRefundToGateway(db, providers.payments, String(job.payload.refundId)),
   "email.send": async (job, { db, providers }) => {
     const { to, subject, text, template } = job.payload as { to: string; subject: string; text: string; template?: string };

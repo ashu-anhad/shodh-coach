@@ -1,18 +1,16 @@
+import { api, apiForm, loadMentorDesk, loadMine, loadPublic, loadSupport } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { type Slot, availableSlots } from "../slots";
 import { membershipOf } from "../selectors";
 import { mutate, store } from "../store";
+import { BOOKING_DAYS_AHEAD, CANCEL_FREE_HOURS, checkFiles, holdsSlot, istMonth, MAX_RESCHEDULES, MONTHLY_CREDITS, priceFor, type UploadedFile } from "../support";
 import type { AppState, Mentor, MentoringBooking, Order, User } from "../types";
 import { AppError, delay, nowIso, uid } from "./base";
-import { checkFiles, type UploadedFile } from "./doubts";
+import { attachmentForm } from "./doubts";
 import { createOrder } from "./orders";
 import { autoRefundInDraft } from "./refunds";
 
-export const CANCEL_FREE_HOURS = 24;
-export const MAX_RESCHEDULES = 2;
-export const MONTHLY_CREDITS = { premium: 1 } as Record<string, number>;
-export const BOOKING_DAYS_AHEAD = 14;
-
-const istMonth = (iso: string | Date) => new Date(new Date(iso).getTime() + 5.5 * 3600e3).toISOString().slice(0, 7);
+export { BOOKING_DAYS_AHEAD, CANCEL_FREE_HOURS, HOLD_MINUTES, MAX_RESCHEDULES, MONTHLY_CREDITS, priceFor } from "../support";
 
 function me(): User {
   const s = store.getState();
@@ -22,23 +20,20 @@ function me(): User {
 }
 
 const live = (b: MentoringBooking) => b.status === "booked" || b.status === "pending_payment";
-/** An unpaid booking holds its slot for 30 minutes. */
-export const HOLD_MINUTES = 30;
-const holdsSlot = (b: MentoringBooking, now = Date.now()) => b.status === "booked" || (b.status === "pending_payment" && now - new Date(b.createdAt).getTime() < HOLD_MINUTES * 60e3);
 
-/** Slots already taken for a mentor, including bookings still waiting for payment. */
+/**
+ * Times already taken for a mentor, including bookings still waiting for payment. In API mode the store holds only my own
+ * bookings, so the server's list of booked times (no names) is used instead.
+ */
 export const bookedSlots = (state: AppState, mentorId: string, exceptId?: string) =>
-  state.bookings.filter((b) => b.mentorId === mentorId && holdsSlot(b) && b.id !== exceptId).map((b) => ({ start: b.startsAt, durationMin: b.durationMin }));
+  API_MODE
+    ? (state.mentorBusy ?? []).filter((b) => b.mentorId === mentorId)
+    : state.bookings.filter((b) => b.mentorId === mentorId && holdsSlot(b) && b.id !== exceptId).map((b) => ({ start: b.startsAt, durationMin: b.durationMin }));
 
 /** Plan benefit on mentoring: Pro 10%, Premium 20% (the plan's discount). */
 export function memberDiscountPct(state: AppState, userId: string, now: Date): number {
   const sub = membershipOf(state.subscriptions, userId, now);
   return state.plans.find((p) => p.id === sub?.planId)?.discountPct ?? 0;
-}
-
-export function priceFor(mentor: Mentor, durationMin: 30 | 60, discountPct: number): number {
-  const base = durationMin === 30 ? mentor.price30Paise : mentor.price60Paise;
-  return Math.round(base * (100 - discountPct) / 100);
 }
 
 /** Included sessions left this month on the member's plan (Premium has one a month). */
@@ -69,6 +64,14 @@ export interface NewBooking {
  * and is confirmed when that order is paid. The caller then opens the payment window for the returned order.
  */
 export async function bookMentoring(input: NewBooking): Promise<{ booking: MentoringBooking; order?: Order }> {
+  if (API_MODE) {
+    const fileProblem = checkFiles(input.files ?? []);
+    if (fileProblem) throw new AppError("bad_file", fileProblem, 422);
+    const { files, ...data } = input;
+    const r = await apiForm<{ booking: MentoringBooking; order?: Order }>("/api/mentoring/bookings", attachmentForm(data, files));
+    await Promise.all([loadMine(), loadPublic({ silent: true })]);
+    return r;
+  }
   await delay(300);
   const user = me();
   const state = store.getState();
@@ -114,6 +117,11 @@ const hoursUntil = (iso: string, now: Date) => (new Date(iso).getTime() - now.ge
 
 /** Free up to 24 hours before; later cancellations are not refunded (FR-SUP-16). */
 export async function cancelBooking(bookingId: string): Promise<{ refunded: boolean }> {
+  if (API_MODE) {
+    const r = await api<{ refunded: boolean }>("POST", `/api/mentoring/bookings/${bookingId}/cancel`);
+    await Promise.all([loadMine(), loadPublic({ silent: true })]);
+    return r;
+  }
   await delay(250);
   const user = me();
   const now = new Date();
@@ -133,6 +141,7 @@ export async function cancelBooking(bookingId: string): Promise<{ refunded: bool
 }
 
 export async function rescheduleBooking(bookingId: string, newStart: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/mentoring/bookings/${bookingId}/reschedule`, { start: newStart }), await Promise.all([loadSupport(), loadPublic({ silent: true })]));
   await delay(250);
   const user = me();
   const state = store.getState();
@@ -153,14 +162,17 @@ export async function rescheduleBooking(bookingId: string, newStart: string): Pr
 
 /** The learner ticks off action items the mentor wrote down (FR-SUP-17). */
 export function toggleActionItem(bookingId: string, itemId: string) {
+  let done = false;
   mutate((d) => {
     const item = d.bookings.find((b) => b.id === bookingId && b.userId === d.sessionUserId)?.actionItems.find((i) => i.id === itemId);
-    if (item) item.done = !item.done;
+    if (item) done = item.done = !item.done;
   });
+  if (API_MODE) void api("PUT", `/api/mentoring/bookings/${bookingId}/action-items/${itemId}`, { done }).then(() => loadSupport(), () => loadSupport()).catch(() => undefined);
 }
 
-/** The mentor's notes after a session (FR-SUP-17). The studio (round 6) uses this; the booking card has a prototype control meanwhile. */
+/** The mentor's notes after a session (FR-SUP-17), from the studio. */
 export async function addSessionNotes(bookingId: string, notes: string, actionItems: string[]): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/studio/bookings/${bookingId}/notes`, { notes, actionItems }), await loadMentorDesk());
   await delay(200);
   mutate((d) => {
     const b = d.bookings.find((x) => x.id === bookingId);

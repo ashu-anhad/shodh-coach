@@ -4,9 +4,10 @@ import { DEFAULT_SETTINGS, DEFAULT_SITE_CONTENT } from "~/data/admin";
 import type { AppState, Course, LiveSession, NotifPrefs, User } from "~/lib/types";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
+import { busyFor, toMentor } from "../live/mentoring";
 
-/** What any visitor may see. It has no emails, no join links, no drafts, no quiz answers and no private settings. */
-export type PublicSnapshot = Pick<AppState, "stages" | "categories" | "courses" | "bundles" | "sessions" | "resources" | "testimonials" | "helpArticles" | "plans" | "mentors" | "instructors" | "users" | "reviews" | "siteContent"> & {
+/** What any visitor may see. It has no emails, no join or meeting links, no drafts, no quiz answers, no private settings, and mentors' booked times without names. */
+export type PublicSnapshot = Pick<AppState, "stages" | "categories" | "courses" | "bundles" | "sessions" | "resources" | "testimonials" | "helpArticles" | "plans" | "mentors" | "instructors" | "users" | "reviews" | "siteContent" | "mentorBusy"> & {
   settings: Pick<AppState["settings"], "branding" | "maintenance">;
 };
 
@@ -44,7 +45,7 @@ export async function assembleCourses(db: Db, courseRows: (typeof t.courses.$inf
   }));
 }
 
-export async function buildPublicSnapshot(db: Db): Promise<PublicSnapshot> {
+export async function buildPublicSnapshot(db: Db, now = new Date()): Promise<PublicSnapshot> {
   const courseRows = await db.select().from(t.courses).where(eq(t.courses.status, "published")).orderBy(asc(t.courses.createdAt), asc(t.courses.id));
   const ids = courseRows.map((c) => c.id);
   // An internal review note is never public, and lesson text and links are only for preview lessons; enrolled learners get the rest from /api/me/learning.
@@ -71,6 +72,7 @@ export async function buildPublicSnapshot(db: Db): Promise<PublicSnapshot> {
   }));
 
   const mentorRows = await db.select().from(t.mentors);
+  const mentorBusy = await busyFor(db, null, now);
   const profileRows = await db.select().from(t.instructorProfiles);
   const peopleIds = new Set<string>([...instrRows.map((i) => i.userId), ...mentorRows.map((m) => m.userId), ...profileRows.map((p) => p.userId), ...sessions.flatMap((s) => s.hostIds)]);
   const people = peopleIds.size ? await db.select().from(t.users).where(inArray(t.users.id, [...peopleIds])) : [];
@@ -96,7 +98,8 @@ export async function buildPublicSnapshot(db: Db): Promise<PublicSnapshot> {
     testimonials: testimonials.filter((x) => x.consent).map((x) => ({ id: x.id, name: x.name, roleLine: x.roleLine, quote: x.quote, courseId: x.courseId ?? undefined, featured: true, consent: true })),
     helpArticles: help.map((a) => ({ id: a.id, slug: a.slug, category: a.category, title: a.title, body: a.body, helpful: a.helpful })),
     plans: plans.map((p) => ({ id: p.id, code: p.code as never, name: p.name, tagline: p.tagline, monthlyPaise: p.monthlyPaise, annualPaise: p.annualPaise, features: p.features as string[], highlight: p.highlight || undefined, includesAllCourses: p.includesAllCourses, liveAccess: p.liveAccess, discountPct: p.discountPct })),
-    mentors: mentorRows.map((m) => ({ userId: m.userId, headline: m.headline, bio: m.bio, expertise: m.expertise, tools: m.tools, languages: m.languages, price30Paise: m.price30Paise, price60Paise: m.price60Paise, rating: Number(m.rating), ratingCount: m.ratingCount, weekly: m.weekly as never, bufferMin: m.bufferMin, maxPerDay: m.maxPerDay })),
+    mentors: mentorRows.map((m) => toMentor(m)),
+    mentorBusy,
     instructors: profileRows.map((p) => ({ userId: p.userId, headline: p.headline, bio: p.bio, credentials: p.credentials as string[], isLead: p.isLead || undefined })),
     users: people.map(publicUser),
     reviews: reviewRows.filter((r) => r.status === "visible").map((r) => ({ id: r.id, courseId: r.courseId, authorName: r.authorName, rating: r.rating, text: r.text, createdAt: r.createdAt.toISOString(), reply: (r.reply as never) ?? undefined, status: "visible" as const })),

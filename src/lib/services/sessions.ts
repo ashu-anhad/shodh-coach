@@ -1,3 +1,5 @@
+import { api, loadPublic, loadSupport } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { mutate, store } from "../store";
 import type { AppState, LiveSession, SessionRegistration, User } from "../types";
 import { AppError, delay, nowIso, uid } from "./base";
@@ -28,6 +30,11 @@ export const myRegistration = (state: AppState, sessionId: string, user: User | 
   user ? state.registrations.find((r) => r.sessionId === sessionId && r.userId === user.id && r.status !== "cancelled") : undefined;
 
 export async function registerForSession(input: { sessionId: string; user: User | null; name?: string; email?: string }): Promise<SessionRegistration> {
+  if (API_MODE) {
+    const { registration } = await api<{ registration: SessionRegistration }>("POST", `/api/live/${input.sessionId}/register`, input.user ? {} : { name: input.name, email: input.email });
+    await Promise.all([input.user ? loadSupport() : undefined, loadPublic({ silent: true })]);
+    return registration;
+  }
   await delay();
   const state = store.getState();
   const session = state.sessions.find((s) => s.id === input.sessionId);
@@ -62,6 +69,7 @@ export async function registerForSession(input: { sessionId: string; user: User 
 
 /** Cancel a registration; the oldest waitlisted person is promoted into the freed seat (FR-LIVE-05). */
 export async function cancelRegistration(registrationId: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/live/registrations/${registrationId}/cancel`), await Promise.all([loadSupport(), loadPublic({ silent: true })]));
   await delay();
   mutate((d) => {
     const reg = d.registrations.find((r) => r.id === registrationId);
@@ -80,6 +88,7 @@ export async function cancelRegistration(registrationId: string): Promise<void> 
 
 /** Post-session feedback: a rating and comment, once per learner (FR-LIVE-17). */
 export async function submitSessionFeedback(input: { sessionId: string; userId: string; rating: number; comment: string }): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/live/${input.sessionId}/feedback`, { rating: input.rating, comment: input.comment }), await loadSupport());
   await delay(200);
   const state = store.getState();
   const session = state.sessions.find((s) => s.id === input.sessionId);

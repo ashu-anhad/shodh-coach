@@ -1,4 +1,4 @@
-import { api, loadAdminCommerce } from "../api/client";
+import { api, loadAdminCommerce, loadStaffDoubts, loadSupportDesk } from "../api/client";
 import { API_MODE } from "../api/mode";
 import { ALL_PERMISSIONS, can } from "../permissions";
 import { GSTIN_PATTERN, quote } from "../pricing";
@@ -489,9 +489,10 @@ export async function adminReplyTicket(ticketId: string, text: string, status: "
 }
 
 export async function addInternalNote(ticketId: string, text: string): Promise<void> {
-  await delay(100);
   const me = staff("support.manage");
   if (text.trim().length < 3) throw new AppError("too_short", "Write the note.", 422);
+  if (API_MODE) return void (await api("POST", `/api/admin/tickets/${ticketId}/notes`, { text }), await loadSupportDesk());
+  await delay(100);
   mutate((d) => {
     const t = d.tickets.find((x) => x.id === ticketId);
     if (t) (t.internalNotes ??= []).push({ id: uid("in"), by: me.id, byName: me.fullName, text: text.trim(), createdAt: nowIso() });
@@ -499,8 +500,9 @@ export async function addInternalNote(ticketId: string, text: string): Promise<v
 }
 
 export async function updateTicket(ticketId: string, patch: { assigneeId?: string; priority?: "low" | "normal" | "high"; status?: "open" | "pending" | "resolved" | "closed" }): Promise<void> {
-  await delay(100);
   const me = staff("support.manage");
+  if (API_MODE) return void (await api("PUT", `/api/admin/tickets/${ticketId}`, "assigneeId" in patch ? { ...patch, assigneeId: patch.assigneeId ?? null } : patch), await loadSupportDesk());
+  await delay(100);
   mutate((d) => {
     const t = d.tickets.find((x) => x.id === ticketId);
     if (!t) return;
@@ -511,8 +513,9 @@ export async function updateTicket(ticketId: string, patch: { assigneeId?: strin
 }
 
 export async function assignDoubt(doubtId: string, assigneeId: string | undefined, escalate = false): Promise<void> {
-  await delay(100);
   const me = staff("support.manage");
+  if (API_MODE) return void (await api("POST", `/api/admin/doubts/${doubtId}/assign`, { assigneeId: assigneeId ?? null, escalate }), await loadStaffDoubts());
+  await delay(100);
   mutate((d) => {
     const x = d.doubts.find((y) => y.id === doubtId);
     if (!x) return;

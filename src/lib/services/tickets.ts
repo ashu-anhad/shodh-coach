@@ -1,9 +1,11 @@
+import { api, loadSupport, loadSupportDesk } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { mutate, store } from "../store";
+import { TICKET_PRIORITY as PRIORITY } from "../support";
 import type { SupportTicket, TicketCategory, User } from "../types";
 import { AppError, delay, nowIso, uid } from "./base";
 
-const PRIORITY: Record<TicketCategory, SupportTicket["priority"]> = { payment: "high", access: "high", technical: "normal", account: "normal", other: "low" };
-export const TICKET_CATEGORY: Record<TicketCategory, string> = { payment: "Payment or refund", access: "Course access", technical: "Technical problem", account: "Account", other: "Something else" };
+export { TICKET_CATEGORY } from "../support";
 
 function me(): User {
   const s = store.getState();
@@ -14,6 +16,11 @@ function me(): User {
 
 /** Support tickets are for non-academic problems: payments, access, technical issues (FR-SUP-21). */
 export async function createTicket(input: { category: TicketCategory; subject: string; message: string }): Promise<SupportTicket> {
+  if (API_MODE) {
+    const { ticket } = await api<{ ticket: SupportTicket }>("POST", "/api/tickets", input);
+    await loadSupport();
+    return ticket;
+  }
   await delay(250);
   const user = me();
   if (input.subject.trim().length < 5) throw new AppError("subject_required", "Add a short subject (5 characters or more).", 422);
@@ -33,6 +40,7 @@ export async function createTicket(input: { category: TicketCategory; subject: s
 }
 
 export async function replyToTicket(ticketId: string, text: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/tickets/${ticketId}/replies`, { text }), await loadSupport());
   await delay(150);
   const user = me();
   if (text.trim().length < 2) throw new AppError("too_short", "Write a reply.", 422);
@@ -46,6 +54,7 @@ export async function replyToTicket(ticketId: string, text: string): Promise<voi
 }
 
 export async function closeTicket(ticketId: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/tickets/${ticketId}/close`), await loadSupport());
   await delay(120);
   const user = me();
   mutate((d) => {
@@ -57,8 +66,9 @@ export async function closeTicket(ticketId: string): Promise<void> {
   });
 }
 
-/** A support agent's reply. The admin screen (round 7) uses this; the ticket page has a prototype control meanwhile. */
+/** A support agent's reply, from the admin support desk. */
 export async function staffReplyTicket(ticketId: string, staffId: string, text: string, status: SupportTicket["status"] = "pending"): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/admin/tickets/${ticketId}/replies`, { text, status: status === "closed" ? "resolved" : status }), await loadSupportDesk());
   await delay(200);
   mutate((d) => {
     const t = d.tickets.find((x) => x.id === ticketId);
