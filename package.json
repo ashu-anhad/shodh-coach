@@ -16,6 +16,7 @@
     "db:migrate": "node --env-file=.env.local node_modules/drizzle-kit/bin.cjs migrate",
     "db:check": "node --env-file=.env.local scripts/db-check.mjs",
     "db:seed": "node --env-file=.env.local --import tsx scripts/seed.mts",
+    "db:bootstrap": "node --env-file=.env.local --import tsx scripts/bootstrap.mts",
     "db:schedule": "node --env-file=.env.local scripts/schedule-jobs.mjs",
     "db:verify": "node --env-file=.env.local --import tsx scripts/data-check.mts",
     "db:admin": "node --env-file=.env.local scripts/make-admin.mjs",
