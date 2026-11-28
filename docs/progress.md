@@ -1,12 +1,12 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (backend B5 built, tested, not committed)
-**Working branch:** `develop`. B5 is uncommitted (see "Uncommitted work").
+**Last updated:** 28 Nov 2026 (backend B5 done, committed and migrated)
+**Working branch:** `develop`. Nothing is uncommitted (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
 
-**Backend phases B0 to B5 (live and support) are built and tested: 337 unit and integration tests pass, lint and typecheck are clean, the production build passes (`npm run check`). B5 is not committed yet; B4 is `8e497df`, B3 `11b35fd` (pushed to `origin/develop`). Migration `0004_live_support` is NOT applied to Supabase yet (run `npm run db:migrate`, then `npm run db:check`). Full browser suites run only once, at the end of B8; B5 was checked over HTTP in tests and on a real `next dev` server in API mode (sign-up, ticket, doubt with a file, support slice, file download rights, staff routes refused, job runner). Next: commit B5 when the founder agrees, apply migration 0004, then B6 (studio, admin and video).**
+**Backend phases B0 to B5 (live and support) are built and tested: 337 unit and integration tests pass, lint and typecheck are clean, the production build passes (`npm run check`). B5 is committed in `a4a43ad`, B4 in `8e497df`, B3 in `11b35fd` (all pushed to `origin/develop`). Migration `0004_live_support` was applied to Supabase on 28 Nov 2026 (`npm run db:check` passes: 55 tables, row-level security on all, no public grants). Full browser suites run only once, at the end of B8; B5 was checked over HTTP in tests and on a real `next dev` server in API mode (sign-up, ticket, doubt with a file, support slice, file download rights, staff routes refused, job runner). Next: B6 (studio, admin and video). Sample data is deliberately not loaded into Supabase.**
 
 B5 delivered: `src/server/live/` (sessions, mentoring, reminders, handlers; 23 integration tests in `live.test.ts`), `src/server/support/` (doubts, tickets, plan, handlers; 10 integration tests in `support.test.ts`), `src/server/messages.ts` (notifications, queued email, email preferences), `src/server/uploads.ts` (attachment forms and downloads), shared rules in `src/lib/support.ts` (3 unit tests), migration `drizzle/0004_live_support.sql` (doubt deadlines and file ids, booking file ids, mentor meeting link, `reminders_sent` with row-level security, deadline backfill, ticket counter, the two schedules).
 - Live sessions: `/api/live/[id]/register` (guests and learners; public, logged-in or course-learner sessions; paid tickets go through checkout; guests rate limited 20 an hour per network, and become leads), waitlist with promotion on cancellation and when seats are added, `/api/live/registrations/[id]/cancel` (a paid ticket is cancelled by a refund request instead), `/api/live/[id]/feedback`. Join links only for seated registrants (`/api/me/support`), never in `/api/public`.
@@ -176,7 +176,7 @@ Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are th
 
 ## Uncommitted work
 
-**B5 is uncommitted** on `develop`: the new `src/server/live/`, `src/server/support/`, `src/server/messages.ts`, `src/server/uploads.ts`, `src/lib/support.ts` (and test), `src/components/support/AttachmentList.tsx`, 34 new route files under `src/app/api/`, migration `drizzle/0004_live_support.sql` with its snapshot and journal entry, and edits to the schema, seed, job handlers, API wrapper, public snapshot, commerce fulfilment, browser services, API client, pages and these docs. Suggested commit: "backend: live and support (B5)". Migration 0004 is not applied to Supabase. B4 is `8e497df`, B3 is `11b35fd`, B1 and B2 are `a944652`, all pushed to `origin/develop`. Migration 0003 is applied to Supabase. Older note (Step 1 has since been committed):
+Nothing is uncommitted. B5 is `a4a43ad`, B4 is `8e497df`, B3 is `11b35fd`, B1 and B2 are `a944652`, all pushed to `origin/develop`. Migrations 0000 to 0004 are applied to Supabase. Older note (Step 1 has since been committed):
 
 Everything from Step 1 is uncommitted on `develop`: the new `src/`, `e2e/`, `package.json` and lock file, config files, `Makefile`, `.github/workflows/ci.yml` (and the deleted `deploy-staging.yml`), the removed `api/` and `web/`, BRD v2.0, the rewritten docs and stale banners. Say if you want a commit. Suggested split: (1) remove old code, (2) BRD v2 and docs, (3) the new app.
 
@@ -196,7 +196,6 @@ The old Python and React code is in git history, not deleted from it. `b885c74` 
 
 ## Open items waiting on the founder
 
-- **Supabase (B5):** apply migration `0004_live_support` (`npm run db:migrate`, then `npm run db:check`).
 - **Scheduler (D1):** something must call `/api/jobs/run` every minute for reminders, doubt escalation, pending orders and renewals (Supabase `pg_cron` with `pg_net`, or Vercel Cron if the plan allows every minute).
 - **Mentors (B5, D6):** each mentor adds a meeting link under Studio, Mentoring, Availability; hosts paste a link on each live session.
 - **Razorpay (B4):** test keys for staging (`PAYMENT_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`), auto-capture on, the webhook URL and events in `docs/qa/payment-matrix.md`; KYC for live keys (D7). Then run the manual matrix on staging.
