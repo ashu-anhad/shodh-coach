@@ -1,6 +1,8 @@
 import { passwordProblem } from "../password";
 import { mutate, store } from "../store";
 import type { NotifPrefs, ScholarProfile, User } from "../types";
+import { adoptUser, api } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { AppError, delay, nowIso, uid } from "./base";
 
 function me(): User {
@@ -17,6 +19,7 @@ export interface OnboardingInput {
 
 /** Finishes the four-step questionnaire (FR-PROF-01). The stage comes from the PhD status answer. */
 export async function completeOnboarding(input: OnboardingInput): Promise<void> {
+  if (API_MODE) { adoptUser((await api<{ user: User }>("POST", "/api/me/onboarding", input)).user); return; }
   await delay();
   const user = me();
   const digits = input.mobile?.replace(/\D/g, "").slice(-10);
@@ -38,6 +41,7 @@ export interface ProfileUpdate {
 }
 
 export async function updateProfile(input: ProfileUpdate): Promise<void> {
+  if (API_MODE) { adoptUser((await api<{ user: User }>("PUT", "/api/me/profile", input)).user); return; }
   await delay();
   const user = me();
   const name = input.fullName.trim();
@@ -56,6 +60,7 @@ export async function updateProfile(input: ProfileUpdate): Promise<void> {
 
 /** Change stage on the personal roadmap (FR-PROF-03). */
 export async function setStage(stageId: number): Promise<void> {
+  if (API_MODE) { const u = me(); if (u.profile) adoptUser((await api<{ user: User }>("PUT", "/api/me/profile", { fullName: u.fullName, mobile: u.mobile, timeZone: u.timeZone, profile: { ...u.profile, stageId } })).user); return; }
   await delay(120);
   const user = me();
   mutate((d) => {
@@ -65,6 +70,7 @@ export async function setStage(stageId: number): Promise<void> {
 }
 
 export async function changePassword(current: string, next: string): Promise<void> {
+  if (API_MODE) { await api("POST", "/api/me/password", { current, next }); return; }
   await delay();
   const user = me();
   if (user.password !== current) throw new AppError("wrong_password", "Your current password is incorrect.", 403);
@@ -78,6 +84,7 @@ export async function changePassword(current: string, next: string): Promise<voi
 }
 
 export async function updateNotifPrefs(prefs: NotifPrefs): Promise<void> {
+  if (API_MODE) { adoptUser((await api<{ user: User }>("PUT", "/api/me/notification-prefs", prefs)).user); return; }
   await delay(150);
   const user = me();
   mutate((d) => {
@@ -104,6 +111,7 @@ export function markAllNotificationsRead() {
 
 /** Personal data download (FR-AUTH-10). The real version is a background job; the prototype returns it at once. */
 export async function exportMyData(): Promise<{ filename: string; json: string }> {
+  if (API_MODE) return { filename: "my-shodhcoach-data.json", json: JSON.stringify(await api("GET", "/api/me/export"), null, 2) };
   await delay(400);
   const user = me();
   const s = store.getState();
@@ -124,6 +132,7 @@ export async function exportMyData(): Promise<{ filename: string; json: string }
 
 /** Deletion request (FR-AUTH-11): a 30-day grace period during which it can be cancelled. */
 export async function requestDeletion(): Promise<void> {
+  if (API_MODE) { adoptUser((await api<{ user: User }>("POST", "/api/me/deletion", {})).user); return; }
   await delay();
   const user = me();
   mutate((d) => {
@@ -135,6 +144,7 @@ export async function requestDeletion(): Promise<void> {
 }
 
 export async function cancelDeletion(): Promise<void> {
+  if (API_MODE) { adoptUser((await api<{ user: User }>("DELETE", "/api/me/deletion")).user); return; }
   await delay(150);
   const user = me();
   mutate((d) => {

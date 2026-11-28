@@ -1,6 +1,9 @@
+import { api, refreshStudio } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { can } from "../permissions";
 import { allLessons } from "../selectors";
 import { courseReadiness, canEditCourse, rubricGrade, slugify } from "../studio";
+import { checkAssignment, checkCourseDetails, checkCurriculum, checkNewCourseTitle, checkQuiz } from "../studioRules";
 import { mutate, store } from "../store";
 import type { AppState, Assignment, Course, Lesson, Mentor, Quiz, Section, SessionType, User } from "../types";
 import { AppError, delay, nowIso, uid } from "./base";
@@ -27,10 +30,15 @@ function editableCourse(user: User, courseId: string): Course {
 const hueOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % 360;
 
 export async function createCourse(input: { title: string; instructorId?: string }): Promise<Course> {
+  if (API_MODE) {
+    const { id } = await api<{ id: string }>("POST", "/api/studio/courses", input);
+    await refreshStudio();
+    return store.getState().courses.find((c) => c.id === id)!;
+  }
   await delay(250);
   const user = me(["course.manage_own", "course.manage"]);
   const title = input.title.trim();
-  if (title.length < 5) throw new AppError("title_required", "Give the course a title of at least 5 characters.", 422);
+  checkNewCourseTitle(title);
   const state = store.getState();
   const n = state.courses.length;
   const id = `c${String(n).padStart(2, "0")}-${Math.random().toString(36).slice(2, 5)}`;
@@ -52,22 +60,12 @@ export type CourseDetailsPatch = Partial<Pick<Course, "title" | "subtitle" | "de
 
 /** Saves details, pricing and SEO. Prices are whole paise and include GST. */
 export async function updateCourse(courseId: string, patch: CourseDetailsPatch): Promise<void> {
+  if (API_MODE) return void (await api("PUT", `/api/studio/courses/${courseId}`, patch), await refreshStudio());
   await delay(200);
   const user = me();
   const course = editableCourse(user, courseId);
   const next = { ...course, ...patch };
-  if (next.title.trim().length < 5) throw new AppError("title_required", "The title needs at least 5 characters.", 422);
-  if (!Number.isInteger(next.pricePaise) || next.pricePaise < 0) throw new AppError("bad_price", "The price must be zero or more.", 422);
-  if (next.compareAtPaise !== undefined && next.compareAtPaise <= next.pricePaise) throw new AppError("bad_compare", "The original price must be higher than the sale price. Leave it empty for no sale.", 422);
-  if (next.saleEndsAt && !next.compareAtPaise) throw new AppError("sale_needs_price", "Add the original price to run a sale.", 422);
-  if (next.accessDays !== null && next.accessDays !== undefined && next.accessDays < 1) throw new AppError("bad_access", "Access must be at least 1 day, or lifetime.", 422);
-  if (patch.slug !== undefined) {
-    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(next.slug)) throw new AppError("bad_slug", "The web address can only use lowercase letters, numbers and hyphens.", 422);
-    if (store.getState().courses.some((c) => c.slug === next.slug && c.id !== courseId)) throw new AppError("slug_taken", "That web address is already used by another course.", 409);
-  }
-  if (next.seoTitle && next.seoTitle.length > 70) throw new AppError("seo_title", "Keep the SEO title under 70 characters.", 422);
-  if (next.seoDescription && next.seoDescription.length > 160) throw new AppError("seo_desc", "Keep the SEO description under 160 characters.", 422);
-  if (next.instructorIds.length === 0) throw new AppError("instructor_required", "A course needs at least one instructor.", 422);
+  checkCourseDetails(next, { slugChanged: patch.slug !== undefined, slugTaken: store.getState().courses.some((c) => c.slug === next.slug && c.id !== courseId) });
   mutate((d) => {
     const c = d.courses.find((x) => x.id === courseId);
     if (c) Object.assign(c, patch);
@@ -95,22 +93,11 @@ function reconcileAssessments(d: AppState, course: Course) {
 
 /** Saves the whole curriculum (order, sections, lessons). Quiz and assignment lessons get their content records. */
 export async function saveCurriculum(courseId: string, sections: Section[]): Promise<void> {
+  if (API_MODE) return void (await api("PUT", `/api/studio/courses/${courseId}/curriculum`, { sections }), await refreshStudio());
   await delay(250);
   const user = me();
   editableCourse(user, courseId);
-  if (sections.length === 0) throw new AppError("no_sections", "Keep at least one section.", 422);
-  const seen = new Set<string>();
-  for (const s of sections) {
-    if (s.title.trim().length < 2) throw new AppError("section_title", "Every section needs a title.", 422);
-    for (const l of s.lessons) {
-      if (l.title.trim().length < 2) throw new AppError("lesson_title", "Every lesson needs a title.", 422);
-      if (seen.has(l.id)) throw new AppError("duplicate", "A lesson appears twice.", 422);
-      seen.add(l.id);
-      if (!Number.isFinite(l.durationMin) || l.durationMin < 0 || l.durationMin > 600) throw new AppError("duration", `“${l.title}”: the length must be between 0 and 600 minutes.`, 422);
-      if (l.dripDays !== undefined && (l.dripDays < 0 || !Number.isInteger(l.dripDays))) throw new AppError("drip", `“${l.title}”: release days must be a whole number of 0 or more.`, 422);
-      if (l.type === "link" && l.url && !/^https?:\/\//.test(l.url)) throw new AppError("url", `“${l.title}”: the link must start with http:// or https://.`, 422);
-    }
-  }
+  checkCurriculum(sections);
   mutate((d) => {
     const c = d.courses.find((x) => x.id === courseId)!;
     c.sections = structuredClone(sections);
@@ -125,6 +112,7 @@ export type CourseAction = "submit" | "approve" | "reject" | "unpublish" | "arch
 
 /** Submit for review (owner), then a content manager approves, rejects or unpublishes (FR-INS-09). */
 export async function setCourseStatus(courseId: string, action: CourseAction, note?: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/studio/courses/${courseId}/status`, { action, note }), await refreshStudio());
   await delay(250);
   const user = me();
   const state = store.getState();
@@ -157,16 +145,14 @@ export async function setCourseStatus(courseId: string, action: CourseAction, no
 // ---- Quizzes and assignments ----
 
 export async function saveQuiz(quiz: Quiz): Promise<void> {
+  if (API_MODE) {
+    const { id, ...body } = quiz;
+    return void (await api("PUT", `/api/studio/quizzes/${id}`, body), await refreshStudio());
+  }
   await delay(200);
   const user = me();
   editableCourse(user, quiz.courseId);
-  if (quiz.passPct < 1 || quiz.passPct > 100) throw new AppError("pass_mark", "The pass mark must be between 1 and 100.", 422);
-  for (const [i, q] of quiz.questions.entries()) {
-    if (q.text.trim().length < 3) throw new AppError("question", `Question ${i + 1} needs text.`, 422);
-    if (q.options.length < 2 || q.options.some((o) => !o.text.trim())) throw new AppError("options", `Question ${i + 1} needs at least two options, all filled in.`, 422);
-    if (q.correct.length === 0) throw new AppError("correct", `Question ${i + 1} needs a correct answer.`, 422);
-    if (q.type !== "multi" && q.correct.length > 1) throw new AppError("correct", `Question ${i + 1} can have only one correct answer.`, 422);
-  }
+  checkQuiz(quiz);
   mutate((d) => {
     const i = d.quizzes.findIndex((x) => x.id === quiz.id);
     if (i >= 0) d.quizzes[i] = structuredClone(quiz);
@@ -174,12 +160,14 @@ export async function saveQuiz(quiz: Quiz): Promise<void> {
 }
 
 export async function saveAssignment(a: Assignment): Promise<void> {
+  if (API_MODE) {
+    const { id, ...body } = a;
+    return void (await api("PUT", `/api/studio/assignments/${id}`, body), await refreshStudio());
+  }
   await delay(200);
   const user = me();
   editableCourse(user, a.courseId);
-  if (a.brief.trim().length < 20) throw new AppError("brief", "Describe the task in at least 20 characters.", 422);
-  if (a.rubric.filter((r) => r.trim()).length < 1) throw new AppError("rubric", "Add at least one marking criterion.", 422);
-  if (a.maxMb < 1 || a.maxMb > 25) throw new AppError("size", "The file limit must be between 1 and 25 MB.", 422);
+  checkAssignment(a);
   mutate((d) => {
     const i = d.assignments.findIndex((x) => x.id === a.id);
     if (i >= 0) d.assignments[i] = { ...a, rubric: a.rubric.filter((r) => r.trim()) };

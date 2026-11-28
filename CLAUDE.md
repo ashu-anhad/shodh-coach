@@ -21,8 +21,14 @@ Learning and support platform for PhD scholars (India). Requirements: `docs/brd-
 | `npm run check` | lint + typecheck + unit tests + production build (what CI runs) |
 | `npm run lint` / `typecheck` / `test` | one check at a time |
 | `npm run e2e` | browser smoke test against a running dev server (needs Chrome) |
+| `npm run e2e:api` | browser test of API mode: starts its own server with an in-memory PostgreSQL (needs Chrome) |
 | `npm run db:generate` | create a new migration from changes to `src/server/db/schema.ts` |
+| `npm run db:seed` | load the sample data into the database in `.env.local` (`-- --reset` wipes it first; development only) |
 | `npm run db:migrate` / `db:check` | apply migrations to the database in `.env.local` / check the connection and security setup |
+
+## Running the backend
+
+Demo mode (default) uses sample data in the browser. API mode (`NEXT_PUBLIC_MODE=api`) calls the real backend under `src/app/api`, code in `src/server`. For local work without Supabase set `DATABASE_URL=pglite://memory` (in-memory PostgreSQL with the real migrations). Tests: unit and integration tests run on the same in-memory database. Run the full browser suites only at the end of backend phase B8.
 
 ## Conventions (do not break these)
 

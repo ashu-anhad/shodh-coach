@@ -13,6 +13,8 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npx drizzle-kit check # migrations match their history
+      - run: npx drizzle-kit generate --name ci_drift_check 2>&1 | tee /tmp/drift.txt; grep -q "No schema changes" /tmp/drift.txt # the schema file and the migrations agree
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run test

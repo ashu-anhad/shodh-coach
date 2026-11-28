@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "~/components/ui/Button";
+import { API_MODE } from "~/lib/api/mode";
 import { homeFor } from "~/config/navigation";
 import { DEMO_ACCOUNTS, DEMO_GROUPS, DEMO_PASSWORD } from "~/data/people";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
@@ -16,6 +17,11 @@ import { StoreHydrator } from "./StoreHydrator";
 
 /** Prototype-only panel: jump between demo accounts, reset the sample data, open the mock mailbox. */
 export function DemoBar() {
+  // The store loader lives here, so it stays mounted in API mode where the demo controls are hidden.
+  return API_MODE ? <StoreHydrator /> : <DemoControls />;
+}
+
+function DemoControls() {
   const [open, setOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const { user } = useCurrentUser();

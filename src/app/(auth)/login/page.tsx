@@ -12,6 +12,7 @@ import { Button } from "~/components/ui/Button";
 import { FormField } from "~/components/ui/FormField";
 import { Input } from "~/components/ui/fields";
 import { homeFor, safeNext } from "~/config/navigation";
+import { API_MODE } from "~/lib/api/mode";
 import { DEMO_ACCOUNTS, DEMO_GROUPS, DEMO_PASSWORD } from "~/data/people";
 import { useAppState } from "~/lib/hooks";
 import { login } from "~/lib/services/auth";
@@ -58,7 +59,7 @@ export default function LoginPage() {
       </div>
       <p className="mt-6 text-center text-sm">New here? <Link href="/signup" className="font-medium text-accent-800 underline">Create an account</Link></p>
 
-      <details className="mt-6 rounded-md border border-dashed border-neutral-300 p-3 text-sm">
+      {!API_MODE && <details className="mt-6 rounded-md border border-dashed border-neutral-300 p-3 text-sm">
         <summary className="cursor-pointer font-medium">Prototype: sign in as a demo account</summary>
         <p className="mt-2 text-muted">Password for all demo accounts: <code>{DEMO_PASSWORD}</code></p>
         {DEMO_GROUPS.map((g) => (
@@ -78,7 +79,7 @@ export default function LoginPage() {
             </ul>
           </section>
         ))}
-      </details>
+      </details>}
     </>
   );
 }

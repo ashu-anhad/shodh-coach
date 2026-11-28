@@ -3,13 +3,14 @@
  * localStorage and shared across tabs. Components read it through hooks (hooks.ts) and change it only
  * through services (services/*), which stand in for the future API.
  */
-import { createSeedState, SEED_VERSION } from "~/data/seed";
+import { createEmptyState, createSeedState, SEED_VERSION } from "~/data/seed";
+import { API_MODE } from "./api/mode";
 import type { AppState } from "./types";
 
 export const STORAGE_KEY = "shodhcoach.demo";
 
 // Same object on the server and on the client's first render, so hydration always matches.
-const seedSnapshot: AppState = createSeedState();
+const seedSnapshot: AppState = API_MODE ? createEmptyState() : createSeedState();
 let state: AppState = seedSnapshot;
 let hydrated = false;
 let persistTimer: ReturnType<typeof setTimeout> | undefined;
@@ -19,6 +20,7 @@ const hydratedListeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 function persistNow() {
+  if (API_MODE) return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -27,7 +29,7 @@ function persistNow() {
 }
 
 function persistSoon() {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || API_MODE) return;
   clearTimeout(persistTimer);
   persistTimer = setTimeout(persistNow, 250);
 }
@@ -68,7 +70,8 @@ export const hydration = {
 /** Load saved data once, after the first client render. Also follows changes made in other tabs. */
 export function hydrate() {
   if (hydrated || typeof window === "undefined") return;
-  const saved = load(window.localStorage.getItem(STORAGE_KEY));
+  // In API mode the server is the source of truth, so nothing is read from or written to the browser.
+  const saved = API_MODE ? null : load(window.localStorage.getItem(STORAGE_KEY));
   if (saved) state = saved;
   hydrated = true;
   hydratedListeners.forEach((l) => l());

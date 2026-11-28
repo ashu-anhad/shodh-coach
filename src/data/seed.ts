@@ -178,3 +178,15 @@ export function createSeedState(): AppState {
     leads: LEADS, mailbox: [], tokens: [], audit: AUDIT, counters: { order: 40, invoice: 40 },
   });
 }
+
+
+/**
+ * The starting state in API mode: no demo data at all. The catalogue arrives from /api/public and the logged-in user's own
+ * data from the server. Settings, content defaults and the role table stay so pages have something to read while loading.
+ */
+export function createEmptyState(): AppState {
+  const seed = createSeedState() as unknown as Record<string, unknown>;
+  const empty: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(seed)) empty[k] = Array.isArray(v) ? [] : v && typeof v === "object" && ["carts"].includes(k) ? {} : v;
+  return empty as unknown as AppState;
+}

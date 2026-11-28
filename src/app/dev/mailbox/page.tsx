@@ -8,12 +8,17 @@ import { PageTitle } from "~/components/layout/PageTitle";
 import { Button } from "~/components/ui/Button";
 import { Card } from "~/components/ui/Card";
 import { EmptyState } from "~/components/ui/EmptyState";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime } from "~/lib/format";
 import { useAppState } from "~/lib/hooks";
+import { useServerOutbox } from "~/lib/api/outbox";
+import type { MailMessage } from "~/lib/types";
 
 /** Prototype only: every email and SMS the app would send lands here instead. */
 export default function MailboxPage() {
-  const mail = useAppState((s) => s.mailbox);
+  const local = useAppState((s) => s.mailbox);
+  const server = useServerOutbox();
+  const mail: MailMessage[] = API_MODE ? server : local;
   return (
     <main id="main" className="mx-auto w-full max-w-3xl px-4 py-8">
       <PageTitle>Mock mailbox</PageTitle>

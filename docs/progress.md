@@ -1,10 +1,14 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (Round 7 done)
+**Last updated:** 28 Nov 2026 (backend B2 done)
 **Working branch:** `develop`. Nothing from Step 1 is committed yet (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
+
+**Backend phases B0, B1 (identity) and B2 (catalogue and content) are built and tested (236 unit tests, all passing; typecheck and lint clean). Full browser suites are run only once, at the end of B8. B1 and B2 are uncommitted on `develop`. Next: B3 (learning: enrolments, player progress, quizzes, assignments, reviews, certificates). Sample data is deliberately not loaded into Supabase.**
+
+B2 delivered: public snapshot from the database (`src/server/catalogue/`, `/api/public`, 60 s cache with ETag, cleared on every studio change), search (`/api/search`, full-text plus trigram), resource downloads with access checks, server-rendered SEO for course, bundle and live pages plus `sitemap.ts` and `robots.ts`, and studio authoring (`src/server/studio/`, `/api/studio/*`: list, create, details, curriculum that keeps progress by lesson id, review workflow with audit and notifications, quiz and assignment builders). Shared validation rules in `src/lib/studioRules.ts` run in the browser and on the server. In API mode the studio and admin layouts load the editable courses (`StudioData`), and studio services call the API, then refresh the catalogue quietly.
 
 **Backend (Step 2) plan:** drafted in [`docs/backend-plan.md`](backend-plan.md). It needs the founder's decisions D1 to D10 before phase B0 starts. Suggested order: finish Round 8 first.
 
@@ -138,6 +142,8 @@ If this file and the code disagree, trust the code and fix the file.
 Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are the largest.
 
 ## Uncommitted work
+
+Backend B1 and B2 (everything after `18b2c20`) are uncommitted on `develop`. Older note:
 
 Everything from Step 1 is uncommitted on `develop`: the new `src/`, `e2e/`, `package.json` and lock file, config files, `Makefile`, `.github/workflows/ci.yml` (and the deleted `deploy-staging.yml`), the removed `api/` and `web/`, BRD v2.0, the rewritten docs and stale banners. Say if you want a commit. Suggested split: (1) remove old code, (2) BRD v2 and docs, (3) the new app.
 

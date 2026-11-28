@@ -73,6 +73,10 @@ export const bundles = pgTable("bundles", {
 });
 export const bundleCourses = pgTable("bundle_courses", { bundleId: text("bundle_id").notNull().references(() => bundles.id, { onDelete: "cascade" }), courseId: text("course_id").notNull().references(() => courses.id), position: integer("position").notNull().default(0) }, (t) => [primaryKey({ columns: [t.bundleId, t.courseId] })]);
 
+export const instructorProfiles = pgTable("instructor_profiles", { userId: text("user_id").primaryKey().references(() => users.id, { onDelete: "cascade" }), headline: text("headline").notNull().default(""), bio: text("bio").notNull().default(""), credentials: jsonb("credentials").notNull().default(sql`'[]'::jsonb`), isLead: boolean("is_lead").notNull().default(false) });
+export const testimonials = pgTable("testimonials", { id: id(), name: text("name").notNull(), roleLine: text("role_line").notNull().default(""), quote: text("quote").notNull(), courseId: text("course_id"), featured: boolean("featured").notNull().default(false), consent: boolean("consent").notNull().default(false) });
+export const helpArticles = pgTable("help_articles", { id: id(), slug: text("slug").notNull().unique(), category: text("category").notNull(), title: text("title").notNull(), body: text("body").notNull(), helpful: integer("helpful").notNull().default(0) });
+
 export const files = pgTable("files", { id: id(), name: text("name").notNull(), mime: text("mime").notNull(), sizeBytes: integer("size_bytes").notNull(), data: bytea("data").notNull(), ownerId: text("owner_id"), createdAt: createdAt() });
 export const resources = pgTable("resources", {
   id: id(), title: text("title").notNull(), description: text("description").notNull(), kind: text("kind").notNull(), stageId: integer("stage_id"), discipline: text("discipline").notNull().default("Any"), access: text("access").notNull().default("registered"),

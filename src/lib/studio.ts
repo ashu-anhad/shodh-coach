@@ -24,7 +24,7 @@ export interface Readiness {
 }
 
 /** What a course needs before it can be submitted for review. */
-export function courseReadiness(state: AppState, c: Course): Readiness {
+export function courseReadiness(state: Pick<AppState, "quizzes">, c: Course): Readiness {
   const problems: string[] = [];
   const lessons = allLessons(c);
   if (c.title.trim().length < 5) problems.push("Add a title of at least 5 characters.");

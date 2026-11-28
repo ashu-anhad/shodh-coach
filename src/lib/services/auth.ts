@@ -2,6 +2,8 @@ import { defaultNotifPrefs } from "~/data/people";
 import { passwordProblem } from "../password";
 import { mutate, store } from "../store";
 import type { AppState, User } from "../types";
+import { adoptUser, api, setCsrf, startedSession } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { AppError, delay, nowIso, uid } from "./base";
 
 const normalise = (email: string) => email.trim().toLowerCase();
@@ -29,6 +31,7 @@ function startSession(draft: AppState, userId: string) {
 }
 
 export async function login(email: string, password: string): Promise<User> {
+  if (API_MODE) return startedSession(await api<{ user: User; csrfToken: string }>("POST", "/api/auth/login", { email, password }));
   await delay();
   const user = findByEmail(store.getState(), email);
   // One message for "no such email" and "wrong password", so emails can't be probed.
@@ -49,6 +52,7 @@ export interface SignupInput {
 }
 
 export async function signup(input: SignupInput): Promise<User> {
+  if (API_MODE) return startedSession(await api<{ user: User; csrfToken: string }>("POST", "/api/auth/signup", input));
   await delay();
   if (!(input.acceptTerms && input.acceptPrivacy && input.acceptIntegrity)) {
     throw new AppError("consent_required", "Accept the Terms, the Privacy Policy and the Academic Integrity Policy to continue.", 422);
@@ -75,6 +79,7 @@ export async function signup(input: SignupInput): Promise<User> {
 }
 
 export async function logout(): Promise<void> {
+  if (API_MODE) { await api("POST", "/api/auth/logout", {}).catch(() => undefined); setCsrf(null); adoptUser(null); return; }
   await delay(80);
   mutate((d) => {
     d.sessionUserId = null;
@@ -82,6 +87,7 @@ export async function logout(): Promise<void> {
 }
 
 export async function verifyEmail(token: string): Promise<User> {
+  if (API_MODE) { const r = await api<{ user: User }>("POST", "/api/auth/verify-email", { token }); const cur = store.getState().sessionUserId; if (cur === r.user.id) adoptUser(r.user); return r.user; }
   await delay();
   const record = store.getState().tokens.find((t) => t.token === token && t.kind === "verify_email");
   if (!record || record.usedAt) throw new AppError("invalid_token", "This link isn't valid. Request a new one.", 400);
@@ -97,6 +103,7 @@ export async function verifyEmail(token: string): Promise<User> {
 
 /** Always succeeds from the caller's point of view, so it can't reveal which emails exist. */
 export async function resendVerification(email: string): Promise<void> {
+  if (API_MODE) { await api("POST", "/api/auth/resend-verification", { email }); return; }
   await delay();
   mutate((d) => {
     const user = findByEmail(d, email);
@@ -108,6 +115,7 @@ export async function resendVerification(email: string): Promise<void> {
 }
 
 export async function forgotPassword(email: string): Promise<void> {
+  if (API_MODE) { await api("POST", "/api/auth/forgot-password", { email }); return; }
   await delay();
   mutate((d) => {
     const user = findByEmail(d, email);
@@ -120,6 +128,7 @@ export async function forgotPassword(email: string): Promise<void> {
 }
 
 export async function resetPassword(token: string, newPassword: string): Promise<void> {
+  if (API_MODE) { await api("POST", "/api/auth/reset-password", { token, password: newPassword }); return; }
   await delay();
   const record = store.getState().tokens.find((t) => t.token === token && t.kind === "reset_password");
   if (!record || record.usedAt) throw new AppError("invalid_token", "This link isn't valid. Request a new one.", 400);
@@ -137,6 +146,7 @@ export async function resetPassword(token: string, newPassword: string): Promise
 
 /** Mobile OTP login (FR-AUTH-03). The "SMS" lands in the prototype mailbox. */
 export async function requestOtp(mobile: string): Promise<void> {
+  if (API_MODE) { await api("POST", "/api/auth/otp/request", { mobile }); return; }
   await delay();
   const digits = mobile.replace(/\D/g, "").slice(-10);
   if (digits.length !== 10) throw new AppError("invalid_mobile", "Enter a 10-digit mobile number.", 422);
@@ -150,6 +160,7 @@ export async function requestOtp(mobile: string): Promise<void> {
 }
 
 export async function verifyOtp(mobile: string, code: string): Promise<User> {
+  if (API_MODE) return startedSession(await api<{ user: User; csrfToken: string }>("POST", "/api/auth/otp/verify", { mobile, code }));
   await delay();
   const digits = mobile.replace(/\D/g, "").slice(-10);
   const record = store.getState().tokens.find((t) => t.kind === "otp" && t.token === `${digits}:${code.trim()}` && !t.usedAt);
@@ -170,6 +181,7 @@ export interface GoogleProfile {
 
 /** Mock "Sign in with Google": links an existing account by email, or creates one that still needs to accept the policies. */
 export async function loginWithGoogle(profile: GoogleProfile): Promise<{ user: User; isNew: boolean }> {
+  if (API_MODE) { const r = await api<{ user: User; csrfToken: string; isNew: boolean }>("POST", "/api/auth/google/dev", { email: profile.email, name: profile.name }); return { user: startedSession(r), isNew: r.isNew }; }
   await delay(300);
   const existing = findByEmail(store.getState(), profile.email);
   if (existing) {
@@ -194,6 +206,7 @@ export async function loginWithGoogle(profile: GoogleProfile): Promise<{ user: U
 
 /** New Google users accept the policies on a consent screen before continuing (FR-AUTH-06). */
 export async function acceptPolicies(input: { terms: boolean; privacy: boolean; integrity: boolean; marketing: boolean }): Promise<void> {
+  if (API_MODE) { adoptUser((await api<{ user: User }>("POST", "/api/auth/accept-policies", input)).user); return; }
   await delay();
   if (!(input.terms && input.privacy && input.integrity)) {
     throw new AppError("consent_required", "Accept the Terms, the Privacy Policy and the Academic Integrity Policy to continue.", 422);
@@ -209,6 +222,7 @@ export async function acceptPolicies(input: { terms: boolean; privacy: boolean; 
 
 /** Prototype only: jump straight into a demo account without a password. */
 export function switchAccount(userId: string | null) {
+  if (API_MODE) return; // demo accounts only exist in demo mode
   mutate((d) => {
     if (userId) startSession(d, userId);
     else d.sessionUserId = null;
