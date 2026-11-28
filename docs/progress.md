@@ -1,14 +1,14 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (backend B7a, code hardening, built and checked; **uncommitted**)
-**Working branch:** `develop`. B7a is uncommitted (see "Uncommitted work").
+**Last updated:** 28 Nov 2026 (backend B7a, code hardening, built, checked, committed in `ccef4d4` and pushed)
+**Working branch:** `develop`. Nothing is uncommitted (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
 
-**B7 is split: B7a (code hardening) is built and checked but not committed; B7b (launch) waits on the founder's items in [`docs/go-live.md`](go-live.md).** Checks on 28 Nov: `npm run check` passes (lint clean, typecheck clean, 413 unit and integration tests in 35 files, production build); `npm run e2e` (demo) and `npm run e2e:api` both report "All checks passed"; `npm run e2e:audit` on a production build in API mode: 29 pages, no CSP violations, no WCAG 2.1 AA problems; load test at 500 users p95 4 ms, no errors; `npm run db:verify` run read-only against Supabase (all PASS except "no active super admin" and the warning that the schedules are overdue, both expected: no admin and no scheduler there yet). No migration in B7.
+**B7 is split: B7a (code hardening) is built, checked, committed in `ccef4d4` and pushed to `origin/develop`; B7b (launch) waits on the founder's items in [`docs/go-live.md`](go-live.md).** Checks on 28 Nov: `npm run check` passes (lint clean, typecheck clean, 413 unit and integration tests in 35 files, production build); `npm run e2e` (demo) and `npm run e2e:api` both report "All checks passed"; `npm run e2e:audit` on a production build in API mode: 29 pages, no CSP violations, no WCAG 2.1 AA problems; load test at 500 users p95 4 ms, no errors; `npm run db:verify` run read-only against Supabase (all PASS except "no active super admin" and the warning that the schedules are overdue, both expected: no admin and no scheduler there yet). No migration in B7.
 
-First step next session: ask the founder to commit B7a (suggested message "backend: hardening and launch prep (B7a)"), then work through `docs/go-live.md` section 1 with the founder. The first blocker is the live email provider (founder deferred it: "override for now"); build it as soon as the provider is chosen.
+First step next session: work through `docs/go-live.md` section 1 with the founder. The first blocker is the live email provider (founder deferred it: "override for now"); build it as soon as the provider is chosen.
 
 Founder's choices for B7 (28 Nov, in `docs/decisions.md`): email provider deferred; domain shodhcoach.com; error tracking is Vercel logs only; analytics is Vercel Web Analytics; scheduler is Supabase pg_cron; build live Google sign-in now; load test locally now, staging later.
 
@@ -214,7 +214,7 @@ Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are th
 
 ## Uncommitted work
 
-**B7a is uncommitted** on `develop`: the files listed under "B7a delivered" above, plus `package.json` and `package-lock.json` (`@vercel/analytics`, `axe-core`, new scripts), `.gitignore` (`.next-load/`) and the generated `AGENTS.md` if `next dev` touched it. No migration. Suggested single commit: "backend: hardening and launch prep (B7a)". B6 is `0a45c54`, B5 `a4a43ad`, B4 `8e497df`, B3 `11b35fd`, B1 and B2 `a944652`, all pushed to `origin/develop`; migrations 0000 to 0005 are applied to Supabase.
+Nothing is uncommitted. B7a is `ccef4d4` (pushed; no migration). B6 is `0a45c54`, B5 `a4a43ad`, B4 `8e497df`, B3 `11b35fd`, B1 and B2 `a944652`, all pushed to `origin/develop`; migrations 0000 to 0005 are applied to Supabase.
 
 ## Recovering the old code
 
