@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
-import { CourseCard, CoverArt, Stars } from "~/components/catalogue/Cards";
+import { CourseCard, CourseCover, CourseRating, Stars } from "~/components/catalogue/Cards";
 import { Icon } from "~/components/layout/Icon";
 import { NotFoundPage } from "~/components/layout/ErrorPages";
 import { PageTitle } from "~/components/layout/PageTitle";
@@ -86,8 +86,8 @@ export default function CourseDetailPage() {
           <h1 className="text-3xl font-semibold sm:text-4xl">{course.title}</h1>
           <p className="mt-2 text-lg text-muted">{course.subtitle}</p>
           <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            <Stars rating={course.rating} count={course.ratingCount} />
-            <span>{course.enrolmentCount.toLocaleString("en-IN")} learners</span>
+            <CourseRating course={course} />
+            {course.enrolmentCount > 0 && <span>{course.enrolmentCount.toLocaleString("en-IN")} learners</span>}
             <Badge>{LEVEL_LABEL[course.level]}</Badge>
             <Badge>{TYPE_LABEL[course.type]}</Badge>
             <span>{course.language}</span>
@@ -161,7 +161,7 @@ export default function CourseDetailPage() {
 
           <section aria-labelledby="reviews" className="mt-8">
             <h2 id="reviews" className="text-xl font-semibold">Reviews</h2>
-            <div className="mt-3 grid gap-6 sm:grid-cols-[10rem_1fr]">
+            {course.ratingCount === 0 ? <p className="mt-3 text-muted">No reviews yet. Learners can review the course once they have started it.</p> : <div className="mt-3 grid gap-6 sm:grid-cols-[10rem_1fr]">
               <div>
                 <p className="text-4xl font-semibold">{course.rating.toFixed(1)}</p>
                 <Stars rating={course.rating} />
@@ -176,9 +176,9 @@ export default function CourseDetailPage() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </div>}
             <ul className="mt-4 grid gap-4">
-              {mine.length === 0 && <li className="text-muted">No written reviews yet.</li>}
+              {mine.length === 0 && course.ratingCount > 0 && <li className="text-muted">No written reviews yet.</li>}
               {mine.map((r) => (
                 <li key={r.id} className="rounded-lg border border-neutral-200 bg-white p-4">
                   <div className="flex flex-wrap items-center gap-2"><Stars rating={r.rating} /><span className="font-medium">{r.authorName}</span><span className="text-sm text-muted">{formatDateTime(r.createdAt, "date")}</span></div>
@@ -201,7 +201,7 @@ export default function CourseDetailPage() {
 
         <aside className="lg:sticky lg:top-20 lg:self-start" aria-label="Buy this course">
           <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-            <CoverArt hue={course.hue} label={stage?.title} />
+            <CourseCover course={course} stageLabel={stage?.title} />
             <div className="mt-4 text-2xl"><Price paise={course.pricePaise} originalPaise={originalPriceIfOnSale(course)} /></div>
             <p className="text-xs text-muted">Includes GST</p>
             {onSale && course.saleEndsAt && <p className="mt-1 text-sm font-medium text-danger"><Countdown endsAt={course.saleEndsAt} prefix="Sale ends in" /></p>}
@@ -235,7 +235,7 @@ export default function CourseDetailPage() {
       </div>
 
       <Modal open={!!preview} onClose={() => setPreview(null)} title={preview?.title ?? ""} description="Free preview">
-        {preview && (preview.type === "video" ? <VideoPlayer source={{ kind: "lesson", id: preview.id }} title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} /> : <MockVideo title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} />)}
+        {preview && (preview.type === "video" ? <VideoPlayer source={{ kind: "lesson", id: preview.id }} title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} fallback={<CourseCover course={course} stageLabel={stage?.title} className="rounded-lg" />} /> : <MockVideo title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} />)}
       </Modal>
     </>
   );

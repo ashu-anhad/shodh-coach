@@ -10,7 +10,9 @@
 
 Found and fixed while switching (`1b7a08f`): with Supabase's transaction pooler, postgres.js pipelining made any request with more queries in flight than the pool hang forever (the public catalogue: 8 at once on a pool of 3); `max_pipeline: 1` in `src/server/db/client.ts`. Production after the fix: `/api/public` 1.9 s cold and 0.5 s warm, search 0.8 s, health reports 9 ms database latency.
 
-First step next session: add real content through Admin (courses, mentors, help, site content) or decide on draft test courses; then the rest of `docs/go-live.md` (Razorpay live, seller tax details and CA sign-off, Google OAuth client, backups and restore drill, uptime monitor, OTP decision, Vercel Analytics on). The founder should also reset the Singapore database password and the Resend API key (both pasted in chat) and update `.env.local` and Vercel.
+**Content (28 Nov):** 7 master courses are published (one per PhD stage), taught by Pallavi Singh (singhpallavi738@gmail.com, no password yet: she uses "Forgot password"); designed cover art; "New course" instead of empty ratings. Their videos and lesson files still need uploading in the studio, and Pallavi's profile (headline, bio, photo) needs her real details.
+
+First step next session: upload the course videos and files (or decide which lessons stay text), update Pallavi's profile, then add the remaining content through Admin (courses, mentors, help, site content) or decide on draft test courses; then the rest of `docs/go-live.md` (Razorpay live, seller tax details and CA sign-off, Google OAuth client, backups and restore drill, uptime monitor, OTP decision, Vercel Analytics on). The founder should also reset the Singapore database password and the Resend API key (both pasted in chat) and update `.env.local` and Vercel.
 
 Founder's choices for B7 (28 Nov, in `docs/decisions.md`): email through Resend (first deferred, then chosen the same day); domain shodhcoach.com; error tracking is Vercel logs only; analytics is Vercel Web Analytics; scheduler is Supabase pg_cron; build live Google sign-in now; load test locally now, staging later.
 

@@ -17,6 +17,7 @@
     "db:check": "node --env-file=.env.local scripts/db-check.mjs",
     "db:seed": "node --env-file=.env.local --import tsx scripts/seed.mts",
     "db:bootstrap": "node --env-file=.env.local --import tsx scripts/bootstrap.mts",
+    "db:seed-courses": "node --env-file=.env.local --import tsx scripts/seed-courses.mts",
     "db:schedule": "node --env-file=.env.local scripts/schedule-jobs.mjs",
     "db:verify": "node --env-file=.env.local --import tsx scripts/data-check.mts",
     "db:admin": "node --env-file=.env.local scripts/make-admin.mjs",

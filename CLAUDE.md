@@ -28,6 +28,7 @@ Learning and support platform for PhD scholars (India). Requirements: `docs/brd-
 | `npm run db:seed` | load the sample data into the database in `.env.local` (`-- --reset` wipes it first; development only) |
 | `npm run db:migrate` / `db:check` | apply migrations to the database in `.env.local` / check the connection and security setup |
 | `npm run db:bootstrap` | load role permissions, stages, categories and plans into a new database (no demo data; safe to rerun) |
+| `npm run db:seed-courses -- "Name" email` | publish the 7 master courses (one per PhD stage) taught by that instructor; skips courses already there |
 | `npm run db:verify` | read-only data checks (money, numbering, seats, jobs, scheduler) on the database in `.env.local` |
 | `npm run db:schedule` | plan, `-- --apply`, `-- --status` or `-- --remove` the pg_cron job that calls `/api/jobs/run` every minute |
 | `npm run db:admin -- <email>` | make an existing, verified account a super admin (the first admin on a new database) |

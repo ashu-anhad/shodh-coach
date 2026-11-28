@@ -54,7 +54,7 @@ export default function BundleDetailPage() {
         </div>
         <aside className="lg:sticky lg:top-20 lg:self-start" aria-label="Buy this bundle">
           <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
-            <CoverArt hue={bundle.hue} />
+            <CoverArt hue={bundle.hue} label={bundle.isLearningPath ? "Learning path" : "Bundle"} title={bundle.title} icon={bundle.isLearningPath ? "map" : "book"} />
             <div className="mt-4 text-2xl"><Price paise={bundle.pricePaise} originalPaise={value} /></div>
             <p className="text-xs text-muted">Includes GST</p>
             {savings > 0 && <p className="mt-2 font-medium text-success">You save {formatPaise(savings)} ({Math.round((savings / value) * 100)}%)</p>}

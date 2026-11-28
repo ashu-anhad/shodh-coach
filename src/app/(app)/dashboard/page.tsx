@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo } from "react";
 
-import { CourseCard, CoverArt } from "~/components/catalogue/Cards";
+import { CourseCard, CourseCover } from "~/components/catalogue/Cards";
 import { PageHeader } from "~/components/layout/PageHeader";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { Button } from "~/components/ui/Button";
@@ -61,7 +61,7 @@ export default function DashboardPage() {
 
       {resume && (
         <section aria-labelledby="resume" className="mb-8 flex flex-col gap-4 rounded-xl border border-accent-100 bg-accent-50 p-4 sm:flex-row sm:items-center">
-          <CoverArt hue={resume.course.hue} className="w-full sm:w-48" />
+          <CourseCover course={resume.course} className="w-full sm:w-48" />
           <div className="flex-1">
             <h2 id="resume" className="text-sm font-semibold tracking-wide text-accent-800 uppercase">Continue where you left off</h2>
             <p className="mt-1 font-display text-xl font-semibold">{resume.course.title}</p>
@@ -80,7 +80,7 @@ export default function DashboardPage() {
             {mine.map(({ course, pct }) => (
               <li key={course.id} className="rounded-lg border border-neutral-200 bg-white p-3">
                 <Link href={`/learn/${course.slug}`} className="block">
-                  <CoverArt hue={course.hue} />
+                  <CourseCover course={course} />
                   <h3 className="mt-3 line-clamp-2 font-display text-lg font-semibold">{course.title}</h3>
                 </Link>
                 <div className="mt-2 h-2 overflow-hidden rounded bg-neutral-200" role="progressbar" aria-label={`${course.title} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><div className="h-full bg-accent" style={{ width: `${pct}%` }} /></div>

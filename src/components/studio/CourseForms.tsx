@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 
-import { CoverArt } from "~/components/catalogue/Cards";
+import { CourseCover } from "~/components/catalogue/Cards";
 import { Button } from "~/components/ui/Button";
 import { Checkbox, Input, Select, Textarea } from "~/components/ui/fields";
 import { TOOLS } from "~/data/taxonomy";
@@ -119,10 +119,10 @@ export function SeoForm({ course }: { course: Course }) {
       {error && <p role="alert" className="rounded-md bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
       <div>
         <p className="font-medium">Cover</p>
-        <CoverArt hue={hue} label={course.title} className="mt-1 max-w-sm" />
+        <CourseCover course={{ ...course, hue }} className="mt-1 max-w-sm" />
         <label htmlFor="hue" className="mt-2 block text-sm">Cover colour</label>
         <input id="hue" type="range" min={0} max={360} value={hue} onChange={(e) => setHue(Number(e.target.value))} className="w-full max-w-sm" />
-        <p className="text-xs text-muted">The prototype generates covers. Image upload arrives with the backend.</p>
+        <p className="text-xs text-muted">Covers are generated from the title, category and this colour.</p>
       </div>
       <Input label="Web address" hint={`/courses/${slug}`} value={slug} onChange={(e) => setSlug(e.target.value)} />
       <Input label="SEO title" hint={`${seoTitle.length} of 70 characters`} value={seoTitle} onChange={(e) => setSeoTitle(e.target.value)} />
