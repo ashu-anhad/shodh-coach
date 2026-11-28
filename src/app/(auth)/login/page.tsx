@@ -3,10 +3,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
+import { GOOGLE_ERRORS, GoogleButton } from "~/components/auth/GoogleButton";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { Button } from "~/components/ui/Button";
 import { FormField } from "~/components/ui/FormField";
@@ -26,6 +27,12 @@ export default function LoginPage() {
   const users = useAppState((s) => s.users);
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: { email: "", password: "" } });
+
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- the reason Google sign-in failed is only known in the browser
+    if (code) setFormError(GOOGLE_ERRORS[code] ?? GOOGLE_ERRORS.google_failed);
+  }, []);
 
   async function signIn(email: string, password: string) {
     setFormError(null);
@@ -54,7 +61,7 @@ export default function LoginPage() {
 
       <div className="my-5 flex items-center gap-3 text-sm text-muted"><span className="h-px flex-1 bg-neutral-200" />or<span className="h-px flex-1 bg-neutral-200" /></div>
       <div className="flex flex-col gap-2">
-        <Button href="/login/google" variant="secondary" fullWidth>Continue with Google</Button>
+        <GoogleButton />
         <Button href="/login/otp" variant="secondary" fullWidth>Log in with a mobile OTP</Button>
       </div>
       <p className="mt-6 text-center text-sm">New here? <Link href="/signup" className="font-medium text-accent-800 underline">Create an account</Link></p>

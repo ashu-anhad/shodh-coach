@@ -5,6 +5,7 @@ import { type ZodType } from "zod";
 import { AppError } from "~/lib/errors";
 import { resolveSessionUser } from "./auth/sessions";
 import { getDb, type Db } from "./db/client";
+import { errorFields, log } from "./log";
 
 export interface SessionUser {
   id: string;
@@ -38,6 +39,8 @@ export interface RouteOptions<B> {
 }
 
 const MAX_BODY_BYTES = 1_000_000;
+/** Requests slower than this are logged, to watch the 500 ms p95 target (NFR-02) in production logs. */
+const SLOW_MS = 1_000;
 
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
   new Response(data === undefined ? null : JSON.stringify(data), { status: data === undefined ? 204 : status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
@@ -50,6 +53,8 @@ export function route<B = undefined>(opts: RouteOptions<B>, handler: (ctx: Ctx<B
   return async (req: Request, routeCtx?: { params?: Promise<Record<string, string>> | Record<string, string> }): Promise<Response> => {
     const requestId = req.headers.get("x-request-id") ?? randomUUID();
     const headers = { "x-request-id": requestId };
+    const started = Date.now();
+    const where = () => ({ requestId, method: req.method, path: safePath(req.url), ms: Date.now() - started });
     try {
       const db = (opts.getDb ?? getDb)();
       checkOrigin(req);
@@ -71,13 +76,23 @@ export function route<B = undefined>(opts: RouteOptions<B>, handler: (ctx: Ctx<B
       }
       const params = routeCtx?.params ? await routeCtx.params : {};
       const result = await handler({ req, db, body, user, params, requestId });
-      return result instanceof Response ? result : json(result, 200, headers);
+      const res = result instanceof Response ? result : json(result, 200, headers);
+      if (Date.now() - started > SLOW_MS) log("warn", "slow_request", { ...where(), status: res.status });
+      return res;
     } catch (e) {
-      if (e instanceof AppError) return json({ code: e.code, message: e.message }, e.status, headers);
-      console.error(`[${requestId}] unexpected error:`, e instanceof Error ? e.message : e);
+      if (e instanceof AppError) {
+        if (e.status >= 500) log("warn", "service_unavailable", { ...where(), status: e.status, code: e.code });
+        return json({ code: e.code, message: e.message }, e.status, headers);
+      }
+      log("error", "unexpected_error", { ...where(), status: 500, ...errorFields(e) });
       return json({ code: "internal", message: "Something went wrong. Please try again." }, 500, headers);
     }
   };
+}
+
+/** The path without the query string, which can carry tokens. */
+function safePath(url: string) {
+  try { return new URL(url).pathname; } catch { return ""; }
 }
 
 const SAFE = new Set(["GET", "HEAD", "OPTIONS"]);

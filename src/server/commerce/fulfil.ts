@@ -99,7 +99,7 @@ async function confirmBooking(tx: Db, bookingId: string, userId: string, orderId
 /** A paid ticket: a seat, unless the session was cancelled or is over by the time the payment arrives (then it is flagged for a refund). */
 async function seatTicket(tx: Db, sessionId: string, user: { id: string; fullName: string; email: string }, now: Date): Promise<boolean> {
   const [s] = await tx.select().from(t.liveSessions).where(eq(t.liveSessions.id, sessionId)).for("update").limit(1);
-  if (!s || s.status === "cancelled" || s.status === "ended" || s.startsAt.getTime() + s.durationMin * 60_000 <= now.getTime()) return false;
+  if (!s || s.access !== "paid" || s.status === "cancelled" || s.status === "ended" || s.startsAt.getTime() + s.durationMin * 60_000 <= now.getTime()) return false;
   const reg = await tx.insert(t.sessionRegistrations).values({ sessionId, userId: user.id, name: user.fullName, email: user.email, status: "registered", createdAt: now }).onConflictDoNothing().returning({ id: t.sessionRegistrations.id });
   if (!reg.length) return false;
   await tx.update(t.liveSessions).set({ registered: sql`${t.liveSessions.registered} + 1` }).where(eq(t.liveSessions.id, sessionId));

@@ -19,13 +19,14 @@ export function setDatabase(db: Db | undefined) {
 }
 
 /**
- * The shared database connection. `prepare: false` is required behind Supabase's transaction pooler, and a small
- * pool is enough because each serverless instance handles few requests at once.
+ * The shared database connection. `prepare: false` is required behind Supabase's transaction pooler. The pool is small
+ * (DB_POOL_MAX, default 3): in the B7 load test one instance ran out of CPU long before it ran out of connections.
  */
 export function getDb(): Db {
   if (g.__db) return g.__db;
-  const url = databaseUrl(loadEnv());
+  const env = loadEnv();
+  const url = databaseUrl(env);
   if (!url) throw new AppError("db_not_configured", "The database is not configured.", 503);
-  g.__db = drizzle(postgres(url, { max: 3, prepare: false, idle_timeout: 20, connect_timeout: 10 }), { schema });
+  g.__db = drizzle(postgres(url, { max: env.DB_POOL_MAX, prepare: false, idle_timeout: 20, connect_timeout: 10 }), { schema });
   return g.__db;
 }

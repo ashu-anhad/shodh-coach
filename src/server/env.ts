@@ -6,6 +6,9 @@ const schema = z.object({
   APP_URL: z.url().default("http://localhost:3000"),
   // Pooled connection for the running app (Supabase transaction pooler, port 6543).
   DATABASE_URL: z.string().optional(),
+  // Connections per server instance. Vercel runs many requests at once in one instance, so raise it with care: every
+  // instance holds this many connections to the Supabase pooler.
+  DB_POOL_MAX: z.coerce.number().int().min(1).max(20).default(3),
   // Direct connection for migrations, or its parts.
   DATABASE_DIRECT_URL: z.string().optional(),
   DB_HOST: z.string().optional(),
@@ -28,8 +31,11 @@ const schema = z.object({
   MUX_SIGNING_KEY_ID: z.string().optional(),
   MUX_SIGNING_KEY_PRIVATE: z.string().optional(),
   MUX_WEBHOOK_SECRET: z.string().optional(),
+  // Google sign-in (OAuth client of type "Web application"; redirect URI {APP_URL}/api/auth/google/callback).
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
   EMAIL_API_KEY: z.string().optional(),
-  EMAIL_FROM: z.string().default("ShodhCoach <no-reply@shodhcoach.in>"),
+  EMAIL_FROM: z.string().default("ShodhCoach <no-reply@shodhcoach.com>"),
 });
 
 export type Env = z.infer<typeof schema>;

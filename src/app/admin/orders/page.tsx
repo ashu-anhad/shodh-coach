@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import { AdminPage, useAction } from "~/components/admin/AdminPage";
 import { type Col, DataTable } from "~/components/admin/DataTable";
+import { FlaggedPayments } from "~/components/admin/FlaggedPayments";
 import { ORDER_STATUS } from "~/components/commerce/orderStatus";
 import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
@@ -71,6 +72,7 @@ export default function AdminOrdersPage() {
 
   return (
     <AdminPage title="Orders" description="Payments, invoices and offline payments." permission={["order.view"]} actions={manage ? <Button onClick={() => setOffline(true)}>Record offline payment</Button> : undefined}>
+      {API_MODE && <FlaggedPayments manage={manage} />}
       <DataTable rows={rows} columns={columns} rowKey={(o) => o.id} caption="Orders" csvName="orders" searchText={(o) => `${o.orderNo} ${name(o)} ${o.billing.email} ${o.paymentRef ?? ""}`} server={API_MODE ? { kind: "orders", filters: { status, from } } : undefined}
         filters={<><Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)} placeholder="All" options={Object.entries(ORDER_STATUS).map(([value, v]) => ({ value, label: v.label }))} /><Input label="Placed since" type="date" value={from} onChange={(e) => setFrom(e.target.value)} /></>} />
       <Modal open={!!detail} onClose={() => setOpen(null)} title={detail ? `Order ${detail.orderNo}` : ""} description={detail ? `${name(detail)} · ${detail.billing.email}` : ""}>
@@ -82,7 +84,7 @@ export default function AdminOrdersPage() {
             {detail.failureReason && <p className="text-danger">{detail.failureReason}</p>}
             {manage && <div className="flex flex-wrap gap-2">
               {detail.invoiceNo && <Button size="sm" variant="secondary" onClick={() => run(() => resendInvoice(detail.id), "Invoice sent")}>Resend invoice</Button>}
-              {detail.status === "pending" && <Button size="sm" onClick={async () => { if (await run(() => reconcileOrder(detail.id), "Order reconciled and fulfilled")) setOpen(null); }}>Reconcile now</Button>}
+              {(detail.status === "pending" || (API_MODE && (detail.status === "expired" || detail.status === "failed"))) && <Button size="sm" onClick={async () => { if (await run(() => reconcileOrder(detail.id), "Order reconciled and fulfilled")) setOpen(null); }}>Reconcile now</Button>}
             </div>}
           </div>
         )}

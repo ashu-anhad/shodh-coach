@@ -12,7 +12,7 @@ import { buildReviews } from "./reviews";
 import { CATEGORIES } from "./taxonomy";
 
 /** Bump when seed data changes in a way that should reset every browser's saved demo data. */
-export const SEED_VERSION = "b6-1";
+export const SEED_VERSION = "b7-1";
 
 const billing = (name: string, email: string) => ({ name, email, stateCode: "27", address: "Pune, Maharashtra" });
 

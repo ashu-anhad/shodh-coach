@@ -1,14 +1,13 @@
 import { z } from "zod";
 
 import { route, type Ctx } from "../api";
-import { limit } from "../auth/rate";
+import { clientIp, limit } from "../auth/rate";
 import { fileIndex, readAttachmentForm } from "../uploads";
 import * as mentoring from "./mentoring";
 import * as sessions from "./sessions";
 
 const id = z.string().regex(/^[\w-]{1,64}$/);
 const me = (c: Ctx<unknown>) => c.user!.id;
-const ip = (req: Request) => (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
 const HOUR = 3600;
 
 const sessionInput = z.object({
@@ -22,13 +21,14 @@ const newBooking = z.object({ mentorId: id, start: z.string().max(40), durationM
 export const liveHandlers = {
   // Learners and visitors
   register: route({ optionalAuth: true, body: z.object({ name: z.string().max(120).optional(), email: z.string().max(200).optional() }) }, async (c) => {
-    if (!c.user) await limit(c.db, `live:register:ip:${ip(c.req)}`, 20, HOUR, new Date(), "Too many registrations from this network. Please try again later.");
+    if (!c.user) await limit(c.db, `live:register:ip:${clientIp(c.req)}`, 20, HOUR, new Date(), "Too many registrations from this network. Please try again later.");
     return { registration: await sessions.register(c.db, c.user?.id ?? null, c.params.id, c.body) };
   }),
   cancelRegistration: route({ auth: true }, async (c) => { await sessions.cancelRegistration(c.db, me(c), c.params.id); return { ok: true }; }),
   feedback: route({ auth: true, body: z.object({ rating: z.number().int(), comment: z.string().max(2000) }) }, async (c) => { await sessions.submitFeedback(c.db, me(c), c.params.id, c.body); return { ok: true }; }),
 
   book: route({ auth: true }, async (c) => {
+    await limit(c.db, `book:${me(c)}`, 10, HOUR, new Date(), "Too many bookings in a short time. Please wait a while and try again.");
     const { body, files } = await readAttachmentForm(c.req, newBooking);
     return mentoring.book(c.db, me(c), body, files);
   }),

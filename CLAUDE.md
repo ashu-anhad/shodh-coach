@@ -4,6 +4,8 @@ Learning and support platform for PhD scholars (India). Requirements: `docs/brd-
 
 **Where the build stands and how to resume: [`docs/progress.md`](docs/progress.md). Read it first in a new session. Whenever you stop, pause or hand back work, update it first by following the "Update SOP" section in that file.**
 
+**Launch:** [`docs/go-live.md`](docs/go-live.md) (checklist) and [`docs/runbooks/`](docs/runbooks/) (deploy, rollback, restore, payments, secrets, load test).
+
 **What we are building now: Step 1, the full frontend with no backend. Plan, architecture, conventions and the screen inventory by round: [`docs/frontend-plan.md`](docs/frontend-plan.md).**
 
 ## Stack
@@ -25,6 +27,11 @@ Learning and support platform for PhD scholars (India). Requirements: `docs/brd-
 | `npm run db:generate` | create a new migration from changes to `src/server/db/schema.ts` |
 | `npm run db:seed` | load the sample data into the database in `.env.local` (`-- --reset` wipes it first; development only) |
 | `npm run db:migrate` / `db:check` | apply migrations to the database in `.env.local` / check the connection and security setup |
+| `npm run db:verify` | read-only data checks (money, numbering, seats, jobs, scheduler) on the database in `.env.local` |
+| `npm run db:schedule` | plan, `-- --apply`, `-- --status` or `-- --remove` the pg_cron job that calls `/api/jobs/run` every minute |
+| `npm run db:admin -- <email>` | make an existing, verified account a super admin (the first admin on a new database) |
+| `npm run e2e:audit` | browser audit of CSP violations and WCAG 2.1 AA (axe) on 29 pages; set `BASE` to a running server |
+| `npm run load-test -- --url <server>` | load test (see `docs/runbooks/load-test.md`); never against production |
 
 ## Running the backend
 

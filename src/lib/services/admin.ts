@@ -387,6 +387,11 @@ export async function resendInvoice(orderId: string): Promise<void> {
   });
 }
 
+/** API mode only: a flagged payment was refunded by hand in the gateway's dashboard. */
+export async function resolveFlaggedPayment(paymentId: string, note: string): Promise<void> {
+  await remote("POST", `/api/admin/payments/${paymentId}/resolve`, { note });
+}
+
 /** Marks a pending order paid after checking with the gateway (FR-ADM-14 "Reconcile now"). */
 export async function reconcileOrder(orderId: string): Promise<void> {
   if (API_MODE) return void (await remote("POST", `/api/admin/orders/${orderId}/reconcile`, undefined, loadAdminCommerce));

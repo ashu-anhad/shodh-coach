@@ -2,10 +2,11 @@ import { AppError } from "~/lib/errors";
 import type { Db } from "../db/client";
 import { loadEnv, need, type Env } from "../env";
 import { dbFileStore } from "./files";
+import { LiveGoogle } from "./google";
 import { MockEmail, MockGoogle, MockMessages, MockPayments, MockVideo, systemClock } from "./mock";
 import { MuxVideo } from "./mux";
 import { RazorpayPayments } from "./razorpay";
-import type { PaymentProvider, Providers, VideoProvider } from "./types";
+import type { GoogleProvider, PaymentProvider, Providers, VideoProvider } from "./types";
 
 /**
  * The providers for this run. In "mock" mode (the default, and always in tests) nothing leaves the machine. The live
@@ -59,9 +60,15 @@ export function videoProvider(env: Env = loadEnv()): VideoProvider {
   return new MuxVideo({ tokenId: need(env, "MUX_TOKEN_ID"), tokenSecret: need(env, "MUX_TOKEN_SECRET"), signingKeyId: need(env, "MUX_SIGNING_KEY_ID"), signingKeyPrivate: need(env, "MUX_SIGNING_KEY_PRIVATE"), webhookSecret: need(env, "MUX_WEBHOOK_SECRET") });
 }
 
+/** Live Google sign-in when both credentials are set; otherwise the development account chooser (never in production). */
+export function googleProvider(env: Env = loadEnv()): GoogleProvider {
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return mockProviders().google;
+  return new LiveGoogle({ clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET, redirectUri: `${env.APP_URL.replace(/\/$/, "")}/api/auth/google/callback` });
+}
+
 export function getProviders(db: Db, env = loadEnv()): Providers {
   if (env.PROVIDER_MODE === "live") throw new Error("Live providers are not built yet. Use PROVIDER_MODE=mock.");
-  return { clock: systemClock, ...mockProviders(), payments: paymentProvider(env), video: videoProvider(env), files: dbFileStore(db) };
+  return { clock: systemClock, ...mockProviders(), payments: paymentProvider(env), video: videoProvider(env), google: googleProvider(env), files: dbFileStore(db) };
 }
 
 export type * from "./types";

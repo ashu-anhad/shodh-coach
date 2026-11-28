@@ -91,8 +91,8 @@ export interface FileStore {
 export interface GoogleProfileLike { sub: string; email: string; name: string; emailVerified: boolean }
 export interface GoogleProvider {
   /** Where to send the browser to sign in. Null while Google is not configured. */
-  authUrl(state: string): string | null;
-  exchange(code: string): Promise<GoogleProfileLike>;
+  authUrl(p: { state: string; nonce: string; codeChallenge: string }): string | null;
+  exchange(p: { code: string; codeVerifier: string; nonce: string }): Promise<GoogleProfileLike>;
 }
 
 export interface Providers {

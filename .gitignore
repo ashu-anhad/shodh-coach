@@ -36,6 +36,7 @@ coverage/
 
 test-results/
 .next-api/
+.next-load/
 .vercel
 .env*
 !.env.example

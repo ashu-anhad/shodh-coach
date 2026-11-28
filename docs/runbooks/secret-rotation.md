@@ -1,43 +1,31 @@
-> **STALE (28 Nov 2026):** this document was written for the earlier Python/FastAPI + React stack, which has been replaced by Next.js + PostgreSQL only (BRD v2.0). Use it for requirements and business rules only. It will be rewritten for Step 2. Current plan: [`docs/frontend-plan.md`](../frontend-plan.md).
-
 # Runbook: rotate a secret
 
-**Use when:** a secret may have leaked (committed, pasted, laptop lost, ex-team member), on a schedule (every 12 months), or when a provider forces it.
-**Where secrets live:** AWS Secrets Manager `shodhcoach/prod/*`, injected into ECS tasks as environment variables. Staging uses the `.env` file on the staging server. GitHub only holds the OIDC role, no AWS keys.
+**Use when:** a secret may have leaked (pasted in chat, committed, a laptop lost), a person with access leaves, or on the yearly rotation.
+**Related:** [`deploy.md`](deploy.md) (the list of production settings).
 
 ## General steps
 
-1. Create the new value at the provider (keep the old one working if the provider allows two at once).
-2. Update Secrets Manager:
-   ```bash
-   aws secretsmanager put-secret-value --secret-id shodhcoach/prod/<NAME> --secret-string '<new>'
-   ```
-3. Force new tasks so they read it:
-   ```bash
-   for svc in api worker beat; do
-     aws ecs update-service --cluster shodhcoach --service $svc --force-new-deployment
-   done
-   ```
-4. Verify the feature that uses the secret (table below).
+1. Create the new value at the provider (or generate one: `openssl rand -base64 48`).
+2. Vercel, Settings, Environment Variables: edit the value for **Production** (and Preview if it has its own), mark it sensitive.
+3. Redeploy production (Deployments, the current one, Redeploy) so the new value is used.
+4. Check the feature that uses it (table below).
 5. Revoke the old value at the provider.
-6. If it leaked: check provider logs for misuse in the exposure window and note it in `docs/incidents/`.
+6. Update `.env.local` on machines that need it. Never commit a secret; `.env*` is git-ignored except `.env.example`.
 
 ## Per secret
 
-| Secret | Create new at | Effect of rotating | Verify |
-|---|---|---|---|
-| `SECRET_KEY` | generate: `python -c "import secrets; print(secrets.token_urlsafe(64))"` | invalidates email verification and email-change links in flight, and mock webhook signatures. Sessions live in Redis so users stay logged in | sign up a test user and verify the email |
-| `DATABASE_URL` password | RDS: `aws rds modify-db-instance --master-user-password` (or rotate the app user with `ALTER ROLE`) | brief connection errors during the switch: do it at low traffic | `/api/health` |
-| `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` | Razorpay dashboard → API keys → regenerate | old key stops at once: checkouts open during the switch fail; do it at low traffic | ₹1 test purchase |
-| `RAZORPAY_WEBHOOK_SECRET` | Razorpay dashboard → webhook → edit secret | webhooks fail signature until the app has the new secret: update the app **first**, then the dashboard, then run reconciliation for the gap | resend a webhook from the dashboard; check `/admin/orders` |
-| `MUX_TOKEN_ID` / `MUX_TOKEN_SECRET` | Mux dashboard → access tokens (create new, then delete old) | none if created first | upload a short video in the studio |
-| `MUX_SIGNING_KEY_ID` / `MUX_SIGNING_PRIVATE_KEY` | Mux → signing keys (create new, delete old after deploy) | playback tokens issued with the old key stop working when it's deleted: wait 6 h (token TTL) before deleting | play a lesson |
-| `MUX_WEBHOOK_SECRET` | Mux → webhooks | same pattern as Razorpay webhook | upload a video; it reaches `ready` |
-| `GOOGLE_CLIENT_SECRET` | Google Cloud console → credentials → add secret, then disable old | none if added first | Google login |
-| SES (IAM role) | uses the task IAM role, no static key | n/a | n/a |
-| `GITHUB_DISPATCH_TOKEN` | GitHub fine-grained token, repo-scoped, `contents: read` + `actions: write` | content rebuilds stop until updated | publish a course; workflow runs |
-| `SENTRY_DSN` | Sentry project → client keys | errors not reported until updated | trigger a test error |
+| Secret | Effect of changing it | Check after |
+|---|---|---|
+| `SESSION_SECRET` | not read by the code today (sessions are random tokens stored hashed in the database); reserved for future signing | none |
+| `CRON_SECRET` | the scheduler must send the new value: run `npm run db:schedule -- --apply` with the new value in `.env.local` | `npm run db:schedule -- --status` shows replies 200 |
+| Database password (Supabase) | Supabase, Database settings, reset password; update `DATABASE_URL` in Vercel and `DB_PASSWORD` locally | `/api/health` |
+| `RAZORPAY_KEY_SECRET` | Razorpay, API keys, regenerate; update Vercel | a test payment (test mode) or Admin, Orders, Reconcile now on a pending order |
+| `RAZORPAY_WEBHOOK_SECRET` | Razorpay, Webhooks, edit the secret; update Vercel at the same time (events in between fail and are retried by Razorpay) | Razorpay shows deliveries answered 200 |
+| `MUX_TOKEN_ID` / `MUX_TOKEN_SECRET` | Mux, Access tokens, create a new one (Mux Video and System, read and write), revoke the old | upload a short video in the studio |
+| `MUX_SIGNING_KEY_ID` / `MUX_SIGNING_KEY_PRIVATE` | Mux, Signing keys, create a new one; old playback tokens stop working when the old key is deleted | play a lesson video |
+| `MUX_WEBHOOK_SECRET` | Mux, Webhooks | a video upload turns "ready" without pressing "check status" |
+| `GOOGLE_CLIENT_SECRET` | Google Cloud, Credentials, the OAuth client, add a secret, then delete the old | Continue with Google |
 
-## Staging
+## Pending
 
-Edit `.env` on the staging server, then `docker compose up -d` to restart the containers. Staging and production must never share secrets.
+The first Mux token was pasted in chat on 28 Nov 2026 and must be replaced (see `docs/progress.md`, open items).

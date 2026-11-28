@@ -151,7 +151,7 @@ export async function requestOtp(mobile: string): Promise<void> {
   const digits = mobile.replace(/\D/g, "").slice(-10);
   if (digits.length !== 10) throw new AppError("invalid_mobile", "Enter a 10-digit mobile number.", 422);
   const user = store.getState().users.find((u) => u.mobile === digits);
-  if (!user) throw new AppError("mobile_not_found", "No account uses this mobile number. Sign up first.", 404);
+  if (!user) return; // same reply either way, so the form cannot reveal who has an account
   const code = String(100000 + Math.floor(Math.random() * 900000));
   mutate((d) => {
     d.tokens.push({ token: `${digits}:${code}`, userId: user.id, kind: "otp", expiresAt: new Date(Date.now() + 5 * 60e3).toISOString() });

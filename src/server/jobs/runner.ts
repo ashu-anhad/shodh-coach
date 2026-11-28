@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import type { Db } from "../db/client";
 import { rowsOf } from "../db/rows";
 import { jobs, schedules } from "../db/schema";
+import { log } from "../log";
 import type { Providers } from "../providers/types";
 
 export const MAX_ATTEMPTS = 5;
@@ -71,6 +72,7 @@ export async function runJobs(db: Db, handlers: Handlers, providers: Providers, 
       summary.done++;
     } catch (e) {
       const message = e instanceof Error ? e.message : String(e);
+      log(job.attempts >= MAX_ATTEMPTS ? "error" : "warn", job.attempts >= MAX_ATTEMPTS ? "job_failed" : "job_retry", { jobId: job.id, kind: job.kind, attempts: job.attempts, error: message });
       if (job.attempts >= MAX_ATTEMPTS) {
         await db.update(jobs).set({ status: "failed", lockedUntil: null, lastError: message }).where(sql`${jobs.id} = ${job.id}`);
         summary.failed++;

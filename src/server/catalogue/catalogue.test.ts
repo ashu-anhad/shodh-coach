@@ -80,7 +80,8 @@ describe("snapshot cache and route", () => {
     invalidatePublic();
     const res = await publicRoute(new Request("http://x/api/public"));
     expect(res.status).toBe(200);
-    expect(res.headers.get("cache-control")).toContain("s-maxage=60");
+    expect(res.headers.get("cache-control")).toBe("public, no-cache"); // browsers always revalidate
+    expect(res.headers.get("vercel-cdn-cache-control")).toContain("max-age=60");
     const etag = res.headers.get("etag")!;
     const again = await publicRoute(new Request("http://x/api/public", { headers: { "if-none-match": etag } }));
     expect(again.status).toBe(304);

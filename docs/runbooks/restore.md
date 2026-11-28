@@ -1,53 +1,51 @@
-> **STALE (28 Nov 2026):** this document was written for the earlier Python/FastAPI + React stack, which has been replaced by Next.js + PostgreSQL only (BRD v2.0). Use it for requirements and business rules only. It will be rewritten for Step 2. Current plan: [`docs/frontend-plan.md`](../frontend-plan.md).
-
 # Runbook: restore the database
 
-**Use when:** data was lost or corrupted (bad migration, bad script, accidental delete), or for the restore drill (go-live checklist, then every 3 months).
-**Targets:** lose at most 24 hours of data (RPO), service back within 4 hours (RTO) (NFR-08). With point-in-time recovery the real data loss is usually minutes.
+**Use when:** data is lost or damaged, or for the quarterly restore drill. **Targets (BRD NFR-07, NFR-08):** daily backups kept 30 days, point-in-time recovery, a copy in a separate location, RPO 24 hours or better, RTO 4 hours or better.
+**Related:** [`rollback.md`](rollback.md), [`payment-reconciliation.md`](payment-reconciliation.md).
 
 ## What exists
 
-| Backup | Where | Retention |
+| Backup | Where | Notes |
 |---|---|---|
-| RDS automated backups + transaction logs (point-in-time restore) | ap-south-1 | 14 days |
-| Daily snapshot copy | ap-southeast-1 | 30 days |
-| S3 `private` bucket object versions | ap-south-1 | per lifecycle rule |
+| Supabase daily backups | Supabase (Mumbai) | Pro plan: 7 days. Team plan: 14 days. More retention needs the PITR add-on or our own copies. |
+| Supabase point-in-time recovery (add-on) | Supabase | restore to any second in the retention window; this is what meets RPO well under 24 h |
+| Our own daily dump (to set up) | a separate location, for example an encrypted cloud bucket in another region | `pg_dump` of the direct connection, kept 30 days; covers "backups stored in a separate location" and 30-day retention |
+
+Uploaded files (assignments, attachments, resources, lesson PDFs) are stored **in PostgreSQL**, so a database restore includes them. Videos live in Mux and are not affected; their rows in `videos` point at Mux assets by id.
+
+**Founder decision needed:** the plan (Pro or Team), the PITR add-on, and where our own dump goes. Until these exist the targets above are not met (see `../go-live.md`).
 
 ## Option A: point-in-time restore (most incidents)
 
-1. **Pick the restore time:** a moment just before the damage, in UTC. Use logs, Sentry or the audit log to find it.
-2. **Restore to a new instance** (the original is untouched):
-   ```bash
-   export AWS_REGION=ap-south-1
-   aws rds restore-db-instance-to-point-in-time \
-     --source-db-instance-identifier shodhcoach-prod \
-     --target-db-instance-identifier shodhcoach-restore-$(date +%Y%m%d%H%M) \
-     --restore-time 2026-11-20T08:15:00Z \
-     --db-instance-class db.t4g.medium \
-     --db-subnet-group-name <subnet-group> \
-     --vpc-security-group-ids <rds-sg> \
-     --no-publicly-accessible
-   aws rds wait db-instance-available --db-instance-identifier <target-id>
-   ```
-3. **Check the restored data:** run a one-off ECS task (any API image) with `DATABASE_URL` pointing at the restored instance and inspect with `psql`:
-   - row counts for `orders`, `enrolments`, `users` against expectations
-   - the damaged rows look right
-4. **Choose one:**
-   - **Repair:** copy the affected rows from the restored instance into production (`pg_dump --data-only -t <table> --where ...` or targeted `INSERT ... SELECT` via `dblink`). Best when the damage is limited and production has newer valid data.
-   - **Switch over:** put the site in maintenance mode, scale `worker` and `beat` to 0, update the `DATABASE_URL` secret to the restored instance, redeploy `api`, `worker` and `beat`, then turn maintenance mode off. Orders paid between the restore time and the switch-over must be recovered by reconciliation (step 5).
-5. **Recover payments made after the restore point:** run reconciliation for that window (`payment-reconciliation.md`). Razorpay remains the source of truth for captured payments.
-6. **Clean up:** after a week of stability, delete the instance you're no longer using (take a final snapshot first).
+1. **Stop further damage:** roll back the app if a bug caused it ([`rollback.md`](rollback.md)). If needed, switch on maintenance mode in Admin, Settings.
+2. **Pick the restore time** (UTC): just before the damage. Use the audit log (`/admin/audit-log`), Vercel Logs and the `orders`/`jobs` timestamps.
+3. **Restore.** Supabase restores in place (the project is replaced by its state at that time). Before you do it:
+   - record what was written after the restore time and must be kept: payments (Razorpay dashboard), new sign-ups, support tickets (Admin lists, CSV export);
+   - take an on-demand backup of the current (damaged) state.
+   Then Supabase dashboard, Database, Backups, Point in time, choose the time, confirm. Expect downtime while it runs.
+4. **Check:** `npm run db:check` (security setup intact) and `npm run db:verify` (data checks).
+5. **Reconcile payments** captured after the restore time: [`payment-reconciliation.md`](payment-reconciliation.md) section B (Razorpay is the source of truth).
+6. Switch maintenance mode off, check `/api/health`, write the incident note.
 
-## Option B: from the cross-region snapshot (region outage or local backups unusable)
+## Option B: restore our own dump into a new project
 
-1. `aws rds describe-db-snapshots --region ap-southeast-1 --db-instance-identifier shodhcoach-prod` and pick the latest.
-2. Copy it back to ap-south-1 (`aws rds copy-db-snapshot`) or restore in ap-southeast-1 if ap-south-1 is down. The latter also needs the app stack in that region, which isn't pre-built at MVP: expect several hours.
-3. `aws rds restore-db-instance-from-db-snapshot ...`, then continue from Option A step 3.
+For a region or account problem, or to inspect old data without touching production.
 
-## Restore drill checklist (every 3 months)
+1. Create a new Supabase project (Mumbai), or use a scratch PostgreSQL.
+2. `psql "<new direct url>" -f shodhcoach-YYYY-MM-DD.sql` (or `pg_restore` for a custom-format dump).
+3. `npm run db:check` and `npm run db:verify` against it (point `.env.local` at it temporarily).
+4. To make it production: set `DATABASE_URL` in Vercel to the new project's pooler, redeploy, run `npm run db:schedule -- --apply` against the new database, update the Razorpay and Mux webhooks if the domain changed.
 
-- [ ] Option A restore to a temporary instance from 1 hour ago
-- [ ] Temporary API task reads orders and enrolments correctly
-- [ ] Time from start to verified: ______ (must be under 4 h)
-- [ ] Temporary instance deleted
-- [ ] Notes and any fixes to this runbook committed
+## Restore drill (every 3 months, and once before go-live)
+
+The drill proves the backups work and measures how long a restore takes. Never drill on production: restore a backup into a **new** project.
+
+1. Note the start time.
+2. Restore yesterday's backup (or our latest dump) into a new project (Supabase: "Restore to a new project" where the plan offers it, otherwise Option B).
+3. Run `npm run db:check` and `npm run db:verify` against it. Compare row counts of `users`, `orders`, `enrolments` with production (`select count(*)`): they should match up to the backup time.
+4. Open the app against it locally (`DATABASE_URL=<restored pooler url> NEXT_PUBLIC_MODE=api npm run dev`), log in as a staff account, open an order and an invoice PDF.
+5. Note the end time. Record below: date, who, backup used, minutes taken (must be under 240), problems found. Delete the scratch project.
+
+| Date | Who | Backup used | Minutes | Result |
+|---|---|---|---|---|
+| | | | | (not yet run: needs the founder's Supabase plan decision) |

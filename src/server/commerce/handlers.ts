@@ -4,7 +4,7 @@ import { AppError } from "~/lib/errors";
 import type { CheckoutItem } from "~/lib/pricing";
 import { route, type Ctx } from "../api";
 import { deliverQueued } from "../auth/handlers";
-import { limit } from "../auth/rate";
+import { clientIp, limit } from "../auth/rate";
 import { resolveSessionUser } from "../auth/sessions";
 import { loadEnv } from "../env";
 import { mockProviders, paymentProvider } from "../providers";
@@ -23,7 +23,7 @@ const items = z.array(item).min(1, "Your cart is empty.").max(20);
 const couponCode = z.string().trim().max(40).optional();
 const billing = z.object({ name: z.string().max(200), email: z.string().max(254), stateCode: z.string().max(4), address: z.string().max(500), gstin: z.string().max(20).optional(), acceptTerms: z.boolean() });
 const me = (c: Ctx<unknown>) => c.user!.id;
-const ip = (c: Ctx<unknown>) => (c.req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+const ip = (c: Ctx<unknown>) => clientIp(c.req);
 
 /** Invoices, credit notes and certificates are always downloads, never shown inline. */
 const pdf = ({ filename, data }: { filename: string; data: Buffer }) =>
@@ -103,6 +103,7 @@ export const commerceHandlers = {
 
   // ---- Finance (FR-ADM-14..17) ----
   admin: route({ permission: ["order.view"] }, async (c) => adminCommerce(c.db)),
+  resolvePayment: route({ permission: ["order.manage"], body: z.object({ note: z.string().max(500) }) }, async (c) => { await orders.resolveFlaggedPayment(c.db, me(c), c.params.id, c.body.note); return { ok: true }; }),
   reconcile: route({ permission: ["order.manage"] }, async (c) => { const order = await orders.adminReconcile(c.db, paymentProvider(), me(c), c.params.id); await deliverQueued(c); return { order }; }),
   resendInvoice: route({ permission: ["order.manage"] }, async (c) => { await orders.resendInvoice(c.db, me(c), c.params.id); await deliverQueued(c); return { ok: true }; }),
   offline: route({ permission: ["order.manage"], body: z.object({ email: z.string().max(254), items: z.array(z.object({ type: z.enum(["course", "bundle"]), id })).max(20), amountPaise: z.number().int().min(0).max(100_000_000), reference: z.string().max(120) }) }, async (c) => {

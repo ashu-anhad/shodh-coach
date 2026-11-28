@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
+import { GoogleButton } from "~/components/auth/GoogleButton";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { Button } from "~/components/ui/Button";
 import { FormField } from "~/components/ui/FormField";
@@ -106,7 +107,7 @@ export default function SignupPage() {
         <Button type="submit" size="lg" fullWidth loading={form.formState.isSubmitting}>Create account</Button>
       </form>
       <div className="my-5 flex items-center gap-3 text-sm text-muted"><span className="h-px flex-1 bg-neutral-200" />or<span className="h-px flex-1 bg-neutral-200" /></div>
-      <Button href="/login/google" variant="secondary" fullWidth>Continue with Google</Button>
+      <GoogleButton />
       <p className="mt-6 text-center text-sm">Already have an account? <Link href="/login" className="font-medium text-accent-800 underline">Log in</Link></p>
     </>
   );

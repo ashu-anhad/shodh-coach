@@ -66,6 +66,14 @@ export function homeFor(user: { roles: string[]; onboarded: boolean }): string {
 
 /** Only allow relative, same-origin paths as `next` (prevents open redirects). */
 export function safeNext(next: string | null | undefined, fallback = "/dashboard"): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return fallback;
-  return next;
+  if (!next || !next.startsWith("/") || next.startsWith("//")) return fallback;
+  // URL parsers drop tabs and newlines and read "\" as "/", so "/\t/evil.test" would become "//evil.test".
+  if (/[\u0000-\u001f\u007f\\]/.test(next)) return fallback;
+  const base = "https://same.invalid";
+  try {
+    const url = new URL(next, base);
+    return url.origin === base ? `${url.pathname}${url.search}${url.hash}` : fallback;
+  } catch {
+    return fallback;
+  }
 }

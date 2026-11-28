@@ -135,6 +135,6 @@ export class MockVideo implements VideoProvider {
 
 /** Until Google credentials exist the browser uses the prototype's account chooser through a development-only route. */
 export class MockGoogle {
-  authUrl() { return null; }
+  authUrl(): string | null { return null; }
   async exchange(): Promise<never> { throw new Error("Google sign-in is not configured"); }
 }

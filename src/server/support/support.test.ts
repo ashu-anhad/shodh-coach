@@ -127,7 +127,7 @@ describe("answer deadlines (FR-SUP-04): the escalation job runs once", () => {
     expect((await doubtRow(answered.id)).escalated).toBe(false);
     expect(await db.select().from(t.auditLog).where(and(eq(t.auditLog.action, "doubt.sla_breached"), eq(t.auditLog.entity, `Doubt ${late.id}`)))).toHaveLength(1);
     expect(await db.select().from(t.notifications).where(and(eq(t.notifications.userId, "u-support"), eq(t.notifications.title, "Doubt overdue"), eq(t.notifications.body, "Late question")))).toHaveLength(1);
-    expect(await emailsTo("support@shodhcoach.in", "past the answer deadline")).not.toHaveLength(0);
+    expect(await emailsTo("support@shodhcoach.com", "past the answer deadline")).not.toHaveLength(0);
   });
 });
 

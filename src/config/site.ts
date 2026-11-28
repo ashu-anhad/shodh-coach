@@ -5,10 +5,10 @@ export const site = {
   description: "Courses, live sessions and mentoring that guide research scholars from topic selection to the viva, ethically.",
   whatsappNumber: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER ?? "919800000000",
   whatsappText: "Hi ShodhCoach, I have a question about your courses.",
-  supportEmail: "support@shodhcoach.in",
+  supportEmail: "support@shodhcoach.com",
   // Placeholder seller details for invoices. Replace with the registered entity once the CA confirms them.
   seller: { legalName: "ShodhCoach (placeholder legal name)", gstin: "27AAAAA0000A1Z5", address: "Pune, Maharashtra, India", stateCode: "27", sac: "999293" },
-  grievanceOfficer: { name: "Grievance Officer", email: "grievance@shodhcoach.in" },
+  grievanceOfficer: { name: "Grievance Officer", email: "grievance@shodhcoach.com" },
 };
 
 export function whatsappLink(): string | null {

@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createSeedState } from "~/data/seed";
@@ -97,6 +97,15 @@ describe("authoring", () => {
     const id = await createCourse(db, ananya(), { title: "Id Clash Course" });
     const someoneElses = state.courses.find((c) => c.id === "c05")!.sections[0].lessons[0].id;
     await expect(saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Section one", lessons: [lesson(someoneElses)] }])).rejects.toMatchObject({ code: "id_taken" });
+  });
+  it("refuses a quiz or assignment id that belongs to another course, and leaves it untouched", async () => {
+    const id = await createCourse(db, ananya(), { title: "Quiz Grab Course" });
+    const [otherQuiz] = await db.select().from(t.quizzes).where(sql`${t.quizzes.courseId} <> ${id}`).limit(1);
+    const [otherAssignment] = await db.select().from(t.assignments).where(sql`${t.assignments.courseId} <> ${id}`).limit(1);
+    await expect(saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`q-${id}`, { type: "quiz", videoName: undefined, quizId: otherQuiz.id })] }])).rejects.toMatchObject({ code: "id_taken" });
+    await expect(saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`a-${id}`, { type: "assignment", videoName: undefined, assignmentId: otherAssignment.id })] }])).rejects.toMatchObject({ code: "id_taken" });
+    expect((await db.select().from(t.quizzes).where(eq(t.quizzes.id, otherQuiz.id)))[0].lessonId).toBe(otherQuiz.lessonId);
+    expect((await db.select().from(t.assignments).where(eq(t.assignments.id, otherAssignment.id)))[0].lessonId).toBe(otherAssignment.lessonId);
   });
 });
 

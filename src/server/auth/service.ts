@@ -175,7 +175,7 @@ export async function requestOtp(d: Deps, mobile: string) {
   await limit(d.db, `otp:send:${num}`, 3, HOUR, now, "Too many codes requested. Try again in an hour.");
   await limit(d.db, `otp:ip:${d.ip ?? "unknown"}`, 10, HOUR, now, "Too many codes requested from this network.");
   const [user] = await d.db.select().from(users).where(eq(users.mobile, num)).limit(1);
-  if (!user) throw new AppError("mobile_not_found", "No account uses this mobile number. Sign up first.", 404);
+  if (!user) return; // same reply either way, so the form cannot be used to find out who has an account
   const code = randomCode();
   await clear(d.db, `otp:verify:${num}`);
   await d.db.insert(authTokens).values({ token: sha256(`otp:${num}:${code}`), userId: user.id, kind: "otp", expiresAt: new Date(now.getTime() + TOKEN_TTL.otp) });

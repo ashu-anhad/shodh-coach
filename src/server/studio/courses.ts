@@ -104,6 +104,12 @@ export async function saveCurriculum(db: Db, actor: Actor, courseId: string, sec
   const clash = lessonIds.length ? await db.select({ id: t.lessons.id }).from(t.lessons).where(and(inArray(t.lessons.id, lessonIds), sql`${t.lessons.courseId} <> ${courseId}`)).limit(1) : [];
   const sectionClash = await db.select({ id: t.sections.id }).from(t.sections).where(and(inArray(t.sections.id, sections.map((s) => s.id)), sql`${t.sections.courseId} <> ${courseId}`)).limit(1);
   if (clash.length || sectionClash.length) throw new AppError("id_taken", "A lesson or section id belongs to another course.", 409);
+  // Quiz and assignment ids come from the browser too; one that belongs to another course must never be taken over.
+  const quizRefs = sections.flatMap((s) => s.lessons.flatMap((l) => (l.type === "quiz" && l.quizId ? [l.quizId] : [])));
+  const assignmentRefs = sections.flatMap((s) => s.lessons.flatMap((l) => (l.type === "assignment" && l.assignmentId ? [l.assignmentId] : [])));
+  const quizClash = quizRefs.length ? await db.select({ id: t.quizzes.id }).from(t.quizzes).where(and(inArray(t.quizzes.id, quizRefs), sql`${t.quizzes.courseId} <> ${courseId}`)).limit(1) : [];
+  const assignmentClash = assignmentRefs.length ? await db.select({ id: t.assignments.id }).from(t.assignments).where(and(inArray(t.assignments.id, assignmentRefs), sql`${t.assignments.courseId} <> ${courseId}`)).limit(1) : [];
+  if (quizClash.length || assignmentClash.length) throw new AppError("id_taken", "A quiz or assignment belongs to another course.", 409);
 
   await db.transaction(async (tx) => {
     const currentRows = await tx.select({ id: t.lessons.id, fileId: t.lessons.fileId, type: t.lessons.type }).from(t.lessons).where(eq(t.lessons.courseId, courseId));

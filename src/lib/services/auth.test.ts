@@ -101,7 +101,7 @@ describe("mobile OTP", () => {
   it("rejects a wrong code and an unknown number", async () => {
     await requestOtp("9820012345");
     await expect(verifyOtp("9820012345", "000000")).rejects.toMatchObject({ code: "invalid_otp" });
-    await expect(requestOtp("9000000000")).rejects.toMatchObject({ code: "mobile_not_found" });
+    await expect(requestOtp("9000000000")).resolves.toBeUndefined();
   });
 });
 

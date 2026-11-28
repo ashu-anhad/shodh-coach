@@ -11,6 +11,8 @@ import { siteUrl } from "~/server/seo";
 import { MaintenanceGate } from "~/components/layout/MaintenanceGate";
 import { Toaster } from "~/components/ui/Toast";
 import { SkipLink } from "~/components/layout/SkipLink";
+import { SiteAnalytics } from "~/components/layout/SiteAnalytics";
+import { ClientSetup } from "~/components/layout/ClientSetup";
 
 export const viewport: Viewport = { themeColor: "#0B4F5C" };
 
@@ -24,10 +26,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body>
+        <ClientSetup />
         <SkipLink />
         <MaintenanceGate><DataGate>{children}</DataGate></MaintenanceGate>
         <Toaster />
         <DemoBar />
+        {/* Vercel serves the analytics script only on its own deployments (VERCEL=1 there, at build and run time). */}
+        {process.env.VERCEL === "1" && <SiteAnalytics />}
       </body>
     </html>
   );

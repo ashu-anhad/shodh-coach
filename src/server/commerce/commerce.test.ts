@@ -494,9 +494,9 @@ describe("free courses, offline payments and certificates", () => {
 
   it("the certificate PDF is for its holder only", async () => {
     const cert = state.certificates.find((c) => c.status === "valid")!;
-    const pdf = await certificatePdf(db, cert.userId, cert.id, "https://shodhcoach.in");
+    const pdf = await certificatePdf(db, cert.userId, cert.id, "https://shodhcoach.com");
     expect(pdf.data.subarray(0, 5).toString()).toBe("%PDF-");
-    await expect(certificatePdf(db, "t-a", cert.id, "https://shodhcoach.in")).rejects.toMatchObject({ status: 404 });
+    await expect(certificatePdf(db, "t-a", cert.id, "https://shodhcoach.com")).rejects.toMatchObject({ status: 404 });
   });
 });
 
@@ -561,6 +561,21 @@ describe("over HTTP, through the route files", () => {
 });
 
 describe("fixes from review", () => {
+  it("a course-only or free session cannot be bought as a ticket, so checkout never seats someone the session refuses", async () => {
+    const startsAt = at(3 * 24 * 60);
+    const [courseOnly] = await db.insert(t.liveSessions).values({ slug: "course-only-b7", title: "Course only", type: "live_class", startsAt, durationMin: 60, access: "course", courseId: C1.id }).returning();
+    const [paidSession] = await db.insert(t.liveSessions).values({ slug: "paid-b7", title: "Paid clinic", type: "clinic", startsAt, durationMin: 60, access: "paid", pricePaise: 49_900 }).returning();
+    await expect(buy("t-j", [{ type: "session", id: courseOnly.id }])).rejects.toMatchObject({ code: "empty_cart" });
+    expect(await db.select().from(t.sessionRegistrations).where(and(eq(t.sessionRegistrations.sessionId, courseOnly.id), eq(t.sessionRegistrations.userId, "t-j")))).toHaveLength(0);
+    // A paid session whose access was changed after the order still gives no seat; the payment is flagged instead.
+    const order = await orders.createOrder(db, "t-j", { items: [{ type: "session", id: paidSession.id }], billing: billingIn("27") }, NOW);
+    await db.update(t.liveSessions).set({ access: "course", courseId: C1.id }).where(eq(t.liveSessions.id, paidSession.id));
+    const { providerOrderId } = await orders.startPayment(db, gw, "t-j", order.id, NOW);
+    const { payment, signature } = gw.pay(providerOrderId, "captured", { method: "card" });
+    await orders.confirmFromBrowser(db, gw, "t-j", order.id, { providerOrderId, providerPaymentId: payment.providerPaymentId, signature }, NOW);
+    expect(await db.select().from(t.sessionRegistrations).where(eq(t.sessionRegistrations.sessionId, paidSession.id))).toHaveLength(0);
+    expect(await flaggedFor(order.id)).toHaveLength(1);
+  });
   it("buying a course again after its access ran out opens a new enrolment", async () => {
     const course = state.courses.find((c) => c.status === "published" && c.pricePaise > 0 && c.accessDays)!;
     const first = await buy("t-i", [{ type: "course", id: course.id }]);
@@ -592,6 +607,13 @@ describe("fixes from review", () => {
     await orders.capturePayment(db, gw.name, gw.pay(gb.providerOrderId, "captured").payment, NOW);
     expect(await enrolments("t-i", C6.id)).toHaveLength(1);
     expect(await flaggedFor(b.id)).toMatchObject([{ status: "needs_refund" }]);
+    // Finance refunds it in the gateway's dashboard and marks it here: it leaves the list, with an audit entry.
+    const [flagged] = await flaggedFor(b.id);
+    await expect(orders.resolveFlaggedPayment(db, FINANCE, flagged.id, " ")).rejects.toMatchObject({ code: "note_required" });
+    await orders.resolveFlaggedPayment(db, FINANCE, flagged.id, "Refunded in Razorpay, rfnd_123");
+    expect(await flaggedFor(b.id)).toHaveLength(0);
+    await expect(orders.resolveFlaggedPayment(db, FINANCE, flagged.id, "again")).rejects.toMatchObject({ status: 404 });
+    expect(await db.select().from(t.auditLog).where(eq(t.auditLog.entity, `payment:${flagged.id}`))).toMatchObject([{ action: "payment.refunded_manually", actorId: FINANCE }]);
   });
 
   it("in production the mock gateway cannot confirm anything", async () => {

@@ -75,7 +75,7 @@ export interface Wanted { courseIds?: string[]; bundleIds?: string[]; sessionIds
 /**
  * The slice of the database that the shared pricing rules (`quote`, `checkCoupon`, `refundEligibility` in src/lib/pricing.ts)
  * read, shaped like the browser state so the browser and the server run the same code. Only what is sellable is loaded:
- * published or unlisted courses, published bundles, upcoming sessions.
+ * published or unlisted courses, published bundles, upcoming paid sessions (others are joined by registering, with their own access rules).
  */
 export async function pricingState(db: Db, userId: string | null, wanted: Wanted, now: Date): Promise<AppState> {
   const bundleRows = wanted.bundleIds?.length ? await db.select().from(t.bundles).where(and(inArray(t.bundles.id, wanted.bundleIds), eq(t.bundles.status, "published"))) : [];
@@ -83,7 +83,7 @@ export async function pricingState(db: Db, userId: string | null, wanted: Wanted
   const courseIds = [...new Set([...(wanted.courseIds ?? []), ...links.map((l) => l.courseId)])];
   const courseRows = courseIds.length ? await db.select().from(t.courses).where(and(inArray(t.courses.id, courseIds), inArray(t.courses.status, ["published", "unlisted"]))) : [];
   const courses = await assembleCourses(db, courseRows);
-  const sessionRows = wanted.sessionIds?.length ? await db.select().from(t.liveSessions).where(and(inArray(t.liveSessions.id, wanted.sessionIds), eq(t.liveSessions.status, "scheduled"), gt(t.liveSessions.startsAt, now))) : [];
+  const sessionRows = wanted.sessionIds?.length ? await db.select().from(t.liveSessions).where(and(inArray(t.liveSessions.id, wanted.sessionIds), eq(t.liveSessions.status, "scheduled"), eq(t.liveSessions.access, "paid"), gt(t.liveSessions.startsAt, now))) : [];
   const bookingRows = userId && wanted.bookingIds?.length ? await db.select().from(t.bookings).where(and(inArray(t.bookings.id, wanted.bookingIds), eq(t.bookings.userId, userId))) : [];
   const mentorRows = bookingRows.length ? await db.select({ id: t.users.id, fullName: t.users.fullName }).from(t.users).where(inArray(t.users.id, bookingRows.map((b) => b.mentorId))) : [];
 

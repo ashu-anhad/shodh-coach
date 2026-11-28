@@ -6,6 +6,7 @@ import { recordAudit } from "../audit";
 import type { Db } from "../db/client";
 import { rowsOf } from "../db/rows";
 import * as t from "../db/schema";
+import { errorFields, log } from "../log";
 import type { PaymentEvent, PaymentProvider, ProviderPayment } from "../providers/types";
 import { fulfil } from "./fulfil";
 import { insertOrder, mail, PENDING_MINUTES, rupees, type NewItem } from "./ledger";
@@ -75,6 +76,7 @@ export async function createOrder(db: Db, userId: string, input: { items: Checko
     if (!q.lines.length) throw new AppError("empty_cart", q.notices[0] ?? "There is nothing to buy. Everything in your cart is already yours.", 422);
     for (const l of q.lines.filter((x) => x.type === "session")) {
       const s = state.sessions.find((x) => x.id === l.id)!;
+      if (!(s.pricePaise && s.pricePaise > 0)) throw new AppError("not_for_sale", `“${s.title}” has no ticket price. Register from the session page.`, 422);
       if (s.capacity && s.registered >= s.capacity) throw new AppError("session_full", `“${s.title}” is full.`, 409);
     }
     const membership = q.lines.find((l) => l.type === "membership");
@@ -271,7 +273,7 @@ export async function sweepPendingOrders(db: Db, provider: PaymentProvider, now 
       await reconcile(db, provider, o.id, now);
       reconciled++;
     } catch (e) {
-      console.error(`reconcile ${o.id} failed:`, e instanceof Error ? e.message : e); // the next sweep tries again
+      log("warn", "reconcile_failed", { orderId: o.id, ...errorFields(e) }); // the next sweep tries again
     }
   }
   const expired = await db.update(t.orders).set({ status: "expired" }).where(and(eq(t.orders.status, "pending"), isNotNull(t.orders.expiresAt), lte(t.orders.expiresAt, now))).returning({ id: t.orders.id });
@@ -285,6 +287,18 @@ export async function sweepPendingOrders(db: Db, provider: PaymentProvider, now 
 // ---- Finance ----
 
 /** "Reconcile now" in the admin (FR-ADM-14): only the gateway's word can mark an order paid. */
+/**
+ * Finance refunded a flagged payment (paid twice, after its order was replaced, or with the wrong amount) by hand in the
+ * gateway's dashboard. The payment leaves the "needs a refund" list; the note and who did it go in the audit log.
+ */
+export async function resolveFlaggedPayment(db: Db, actorId: string, paymentId: string, note: string) {
+  const text = note.trim();
+  if (text.length < 3) throw new AppError("note_required", "Say what was done, for example the Razorpay refund id.", 422);
+  const [p] = await db.update(t.payments).set({ status: "refunded_manually" }).where(and(eq(t.payments.id, paymentId), inArray(t.payments.status, ["needs_refund", "amount_mismatch"]))).returning();
+  if (!p) throw new AppError("not_found", "This payment is not waiting for a refund.", 404);
+  await recordAudit(db, { actorId, action: "payment.refunded_manually", entity: `payment:${p.id}`, detail: `${p.providerPaymentId ?? ""} ${rupees(p.amountPaise)}: ${text}` });
+}
+
 export async function adminReconcile(db: Db, provider: PaymentProvider, actorId: string, orderId: string, now = new Date()): Promise<OrderDto> {
   const order = await orderFor(db, orderId);
   if (order.status === "paid") throw new AppError("already_paid", "This order is already paid.", 409);

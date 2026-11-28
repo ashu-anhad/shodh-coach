@@ -33,3 +33,11 @@ export async function clear(db: Db, key: string) {
 export async function limit(db: Db, key: string, max: number, windowSec: number, now: Date, message = "Too many attempts. Please try again later.") {
   if ((await hit(db, key, windowSec, now)) > max) throw new AppError("rate_limited", message, 429);
 }
+
+/**
+ * The caller's address for rate limits. On Vercel the first x-forwarded-for entry is set by the platform (clients cannot
+ * forge it); elsewhere put the app behind a proxy that does the same.
+ */
+export function clientIp(req: Request): string {
+  return (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+}

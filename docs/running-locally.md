@@ -36,7 +36,11 @@ NEXT_PUBLIC_MODE=api DATABASE_URL=pglite://memory PGLITE_SEED=sample npm run dev
 ```bash
 npm run check   # lint + typecheck + unit tests + production build
 npm run e2e     # browser smoke test: needs `npm run dev` running and Google Chrome installed
+npm run e2e:api # browser test of API mode (starts its own server on port 3100 with the in-memory database)
+BASE=http://localhost:3000 npm run e2e:audit   # CSP violations and accessibility (WCAG 2.1 AA) on 29 pages
 ```
+
+Google sign-in in API mode: without `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` the button opens the development account chooser; with them it goes to Google (add `http://localhost:3000/api/auth/google/callback` as a redirect URI on the OAuth client).
 
 Set `CHROME_PATH` if Chrome is not at `/Applications/Google Chrome.app/Contents/MacOS/Google Chrome`. A failing e2e run writes screenshots to `test-results/`.
 

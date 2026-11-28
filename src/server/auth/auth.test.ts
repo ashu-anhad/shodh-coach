@@ -205,7 +205,9 @@ describe("mobile OTP", () => {
   });
   it("limits requests and handles unknown numbers", async () => {
     await expect(requestOtp(deps(), "123")).rejects.toMatchObject({ code: "invalid_mobile" });
-    await expect(requestOtp(deps(), "9000000000")).rejects.toMatchObject({ code: "mobile_not_found" });
+    const smsBefore = messages.sent.length;
+    await expect(requestOtp(deps(), "9000000000")).resolves.toBeUndefined(); // no hint that the number is unknown
+    expect(messages.sent.length).toBe(smsBefore);
     await withMobile("9820000004");
     for (let i = 0; i < 3; i++) await requestOtp(deps(), "9820000004");
     await expect(requestOtp(deps(), "9820000004")).rejects.toMatchObject({ code: "rate_limited" });

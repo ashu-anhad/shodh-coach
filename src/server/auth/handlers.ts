@@ -1,12 +1,17 @@
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+
 import { after } from "next/server";
 
+import { homeFor, safeNext } from "~/config/navigation";
 import { AppError } from "~/lib/errors";
 import { json, route, type Ctx } from "../api";
 import { loadEnv } from "../env";
 import { handlers as jobHandlers } from "../jobs/handlers";
 import { runJobs } from "../jobs/runner";
+import { errorFields, log } from "../log";
 import { getProviders, mockProviders } from "../providers";
 import * as account from "./account";
+import { clientIp } from "./rate";
 import { schemas } from "./schemas";
 import * as auth from "./service";
 import { clearedCookie, cookieValue, destroySession, listSessions, resolveSessionUser, sessionCookie } from "./sessions";
@@ -16,7 +21,7 @@ const isSecure = () => loadEnv().NODE_ENV === "production";
 
 function deps(ctx: Ctx<unknown>): auth.Deps {
   const env = loadEnv();
-  return { db: ctx.db, providers: getProviders(ctx.db, env), appUrl: env.APP_URL, ip: (ctx.req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown", userAgent: ctx.req.headers.get("user-agent") ?? undefined };
+  return { db: ctx.db, providers: getProviders(ctx.db, env), appUrl: env.APP_URL, ip: clientIp(ctx.req), userAgent: ctx.req.headers.get("user-agent") ?? undefined };
 }
 
 /** The reply to a login: the user, the CSRF token to send back on changes, and the session cookie. */
@@ -26,13 +31,34 @@ async function authed(c: Ctx<unknown>, a: auth.Authed, extra: Record<string, unk
 
 const me = (ctx: Ctx<unknown>) => ctx.user!.id;
 
+const GOOGLE_FLOW_COOKIE = "sc_google";
+const randomToken = () => randomBytes(32).toString("base64url");
+const safeEqual = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+/** Lax, so it comes back on Google's top-level redirect; scoped to the Google routes and gone after 10 minutes. */
+const googleFlowCookie = (value: string, maxAge: number, secure: boolean) => `${GOOGLE_FLOW_COOKIE}=${value}; Path=/api/auth/google; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure ? "; Secure" : ""}`;
+
+function readGoogleFlow(raw: string | null): { state: string; nonce: string; verifier: string; next: string } | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as Record<string, unknown>;
+    return typeof v.state === "string" && typeof v.nonce === "string" && typeof v.verifier === "string" ? { state: v.state, nonce: v.nonce, verifier: v.verifier, next: typeof v.next === "string" ? v.next : "" } : null;
+  } catch { return null; }
+}
+
+/** A same-site path or Google's address; relative locations are fine for browsers. */
+function redirect(location: string, cookies: string[] = []) {
+  const headers = new Headers({ location, "cache-control": "no-store" });
+  for (const cookie of cookies) headers.append("set-cookie", cookie);
+  return new Response(null, { status: 302, headers });
+}
+
 /**
  * Sends the emails a request queued, right after the reply goes out, so a verification email does not wait for the next
  * scheduled run. The scheduler is still the safety net: anything that fails here is retried there. Outside a Next.js
  * request (in tests) it simply runs at once.
  */
 export async function deliverQueued(ctx: Ctx<unknown>) {
-  const run = () => runJobs(ctx.db, jobHandlers, getProviders(ctx.db), 10).then(() => undefined, (e) => console.error(`[${ctx.requestId}] queued jobs failed:`, e instanceof Error ? e.message : e));
+  const run = () => runJobs(ctx.db, jobHandlers, getProviders(ctx.db), 10).then(() => undefined, (e) => log("error", "queued_jobs_failed", { requestId: ctx.requestId, ...errorFields(e) }));
   try { after(run); } catch { await run(); }
 }
 
@@ -53,11 +79,38 @@ export const handlers = {
   otpVerify: route({ body: schemas.otpVerify }, async (c) => authed(c, await auth.verifyOtp(deps(c), c.body.mobile, c.body.code))),
   acceptPolicies: route({ auth: true, body: schemas.policies }, async (c) => ({ user: await auth.acceptPolicies(deps(c), me(c), c.body) })),
 
-  /** Real Google sign-in starts here once credentials are configured. */
+  /**
+   * "Continue with Google" links here. With credentials it sends the browser to Google, keeping state, nonce, the PKCE
+   * verifier and where to go next in a short-lived cookie. Without them, development falls back to the account chooser.
+   */
   googleStart: route({}, async (c) => {
-    const url = getProviders(c.db).google.authUrl("state");
-    if (!url) throw new AppError("google_not_configured", "Google sign-in is not set up yet.", 501);
-    return Response.redirect(url, 302);
+    const env = loadEnv();
+    const next = safeNext(new URL(c.req.url).searchParams.get("next"), "");
+    const flow = { state: randomToken(), nonce: randomToken(), verifier: randomToken(), next };
+    const url = getProviders(c.db, env).google.authUrl({ state: flow.state, nonce: flow.nonce, codeChallenge: createHash("sha256").update(flow.verifier).digest("base64url") });
+    if (!url) return redirect(env.NODE_ENV === "production" ? "/login?error=google_unavailable" : `/login/google${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+    return redirect(url, [googleFlowCookie(Buffer.from(JSON.stringify(flow)).toString("base64url"), 600, isSecure())]);
+  }),
+  /** Google sends the browser back here. Every failure lands on the login page with a short reason, never a JSON error. */
+  googleCallback: route({}, async (c) => {
+    const params = new URL(c.req.url).searchParams;
+    const clear = googleFlowCookie("", 0, isSecure());
+    const fail = (code: string) => redirect(`/login?error=${code}`, [clear]);
+    const flow = readGoogleFlow(cookieValue(c.req, GOOGLE_FLOW_COOKIE));
+    if (params.get("error")) return fail("google_cancelled");
+    const code = params.get("code");
+    if (!flow || !code || !safeEqual(params.get("state") ?? "", flow.state)) return fail("google_failed");
+    try {
+      const d = deps(c);
+      const profile = await d.providers.google.exchange({ code, codeVerifier: flow.verifier, nonce: flow.nonce });
+      const r = await auth.loginWithGoogle(d, profile);
+      const to = r.isNew ? "/onboarding/consent" : safeNext(flow.next, homeFor(r.user));
+      return redirect(to, [clear, sessionCookie(r.session.token, r.session.expiresAt, isSecure())]);
+    } catch (e) {
+      if (e instanceof AppError && ["account_blocked", "google_unverified"].includes(e.code)) return fail(e.code);
+      if (!(e instanceof AppError)) log("error", "google_callback_failed", { requestId: c.requestId, ...errorFields(e) });
+      return fail("google_failed");
+    }
   }),
   /** Development only: the prototype's account chooser posts the chosen Google profile here. */
   googleDev: route({ body: schemas.googleDev }, async (c) => {

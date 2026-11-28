@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { route, type Ctx } from "../api";
+import { limit } from "../auth/rate";
 import { myBookings } from "../live/mentoring";
 import { mySessions } from "../live/sessions";
 import { fileIndex, readAttachmentForm } from "../uploads";
@@ -10,6 +11,9 @@ import * as tickets from "./tickets";
 const id = z.string().regex(/^[\w-]{1,64}$/);
 const me = (c: Ctx<unknown>) => c.user!.id;
 const text = z.object({ text: z.string().max(10_000) });
+const HOUR = 3600;
+/** Per-learner ceilings far above normal use, so a script cannot flood the support team or the database. */
+const slowDown = (c: Ctx<unknown>, action: string, max: number) => limit(c.db, `${action}:${me(c)}`, max, HOUR, new Date(), "You are doing that too often. Please wait a while and try again.");
 const newDoubt = z.object({ courseId: id.optional(), lessonId: id.optional(), title: z.string().max(200).optional(), category: z.enum(["course", "tools", "writing", "career", "other"]).optional(), text: z.string().max(10_000) });
 
 export const supportHandlers = {
@@ -20,16 +24,17 @@ export const supportHandlers = {
   }),
 
   postDoubt: route({ auth: true }, async (c) => {
+    await slowDown(c, "doubt:new", 20);
     const { body, files } = await readAttachmentForm(c.req, newDoubt);
     return { doubt: await doubts.postDoubt(c.db, me(c), body, files) };
   }),
-  replyDoubt: route({ auth: true, body: text }, async (c) => ({ doubt: await doubts.replyToDoubt(c.db, me(c), c.params.id, c.body.text) })),
+  replyDoubt: route({ auth: true, body: text }, async (c) => { await slowDown(c, "reply", 60); return { doubt: await doubts.replyToDoubt(c.db, me(c), c.params.id, c.body.text) }; }),
   resolveDoubt: route({ auth: true }, async (c) => ({ doubt: await doubts.resolveDoubt(c.db, me(c), c.params.id) })),
   rateDoubt: route({ auth: true, body: z.object({ rating: z.enum(["helpful", "not_helpful"]) }) }, async (c) => ({ doubt: await doubts.rateDoubt(c.db, me(c), c.params.id, c.body.rating) })),
   doubtFile: route({ auth: true }, async (c) => doubts.doubtFile(c.db, c.user!, c.params.id, fileIndex(c.params.n))),
 
-  createTicket: route({ auth: true, body: z.object({ category: z.enum(["payment", "access", "technical", "account", "other"]), subject: z.string().max(200), message: z.string().max(10_000) }) }, async (c) => ({ ticket: await tickets.createTicket(c.db, me(c), c.body) })),
-  replyTicket: route({ auth: true, body: text }, async (c) => ({ ticket: await tickets.replyToTicket(c.db, me(c), c.params.id, c.body.text) })),
+  createTicket: route({ auth: true, body: z.object({ category: z.enum(["payment", "access", "technical", "account", "other"]), subject: z.string().max(200), message: z.string().max(10_000) }) }, async (c) => { await slowDown(c, "ticket:new", 10); return { ticket: await tickets.createTicket(c.db, me(c), c.body) }; }),
+  replyTicket: route({ auth: true, body: text }, async (c) => { await slowDown(c, "reply", 60); return { ticket: await tickets.replyToTicket(c.db, me(c), c.params.id, c.body.text) }; }),
   closeTicket: route({ auth: true }, async (c) => ({ ticket: await tickets.closeTicket(c.db, me(c), c.params.id) })),
 
   // Studio doubt inbox and the support desk

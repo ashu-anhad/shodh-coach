@@ -7,7 +7,7 @@ const endOf = (s: LiveSession) => new Date(new Date(s.startsAt).getTime() + s.du
 export function buildIcs(session: LiveSession, pageUrl: string): string {
   return [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ShodhCoach//Live sessions//EN", "BEGIN:VEVENT",
-    `UID:${session.id}@shodhcoach.in`, `DTSTAMP:${stamp(new Date().toISOString())}`,
+    `UID:${session.id}@shodhcoach.com`, `DTSTAMP:${stamp(new Date().toISOString())}`,
     `DTSTART:${stamp(session.startsAt)}`, `DTEND:${stamp(endOf(session))}`,
     `SUMMARY:${session.title}`, `DESCRIPTION:Details and join link: ${pageUrl}`, `URL:${pageUrl}`,
     "END:VEVENT", "END:VCALENDAR",

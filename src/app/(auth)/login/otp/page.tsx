@@ -40,6 +40,7 @@ export default function OtpLoginPage() {
         <Input label="Mobile number" inputMode="numeric" autoComplete="tel-national" placeholder="10-digit number" value={mobile} onChange={(e) => setMobile(e.target.value)} disabled={step === "code"} />
         {step === "code" && (
           <>
+            <p role="status" className="text-sm text-muted">If an account uses this number, we have sent it a 6-digit code. It is valid for 5 minutes.</p>
             <Input label="6-digit code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} hint="Prototype: the SMS is in the mock mailbox." />
             <Link href="/dev/mailbox" className="text-sm underline">Open the mock mailbox</Link>
           </>

@@ -14,8 +14,13 @@ import type { AuditEntry } from "~/lib/types";
 import { useNow } from "~/lib/useNow";
 
 function Tile({ label, value, href, tone }: { label: string; value: string | number; href?: string; tone?: "alert" }) {
-  const body = <><dt className="text-sm text-muted">{label}</dt><dd className={`mt-1 text-2xl font-semibold ${tone === "alert" && Number(value) > 0 ? "text-danger" : ""}`}>{value}</dd></>;
-  return <div className="rounded-lg border border-neutral-200 bg-white p-4">{href ? <Link href={href} className="block hover:underline">{body}</Link> : body}</div>;
+  // The link sits inside <dt> (a <dl> may only hold dt/dd groups); its ::after covers the tile so all of it stays clickable.
+  return (
+    <div className="relative rounded-lg border border-neutral-200 bg-white p-4 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-focus hover:[&_a]:underline">
+      <dt className="text-sm text-muted">{href ? <Link href={href} className="after:absolute after:inset-0 after:content-[''] focus-visible:outline-none">{label}</Link> : label}</dt>
+      <dd className={`mt-1 text-2xl font-semibold ${tone === "alert" && Number(value) > 0 ? "text-danger" : ""}`}>{value}</dd>
+    </div>
+  );
 }
 
 export default function AdminHomePage() {

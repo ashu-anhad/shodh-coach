@@ -1,3 +1,5 @@
+import { api } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { mutate } from "../store";
 import type { Lead } from "../types";
 import { AppError, delay, nowIso, uid } from "./base";
@@ -5,8 +7,9 @@ import { AppError, delay, nowIso, uid } from "./base";
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 async function addLead(lead: Omit<Lead, "id" | "createdAt">) {
+  if (!EMAIL.test(lead.email.trim())) throw new AppError("invalid_email", "Enter a valid email address.", 422);
+  if (API_MODE) { await api("POST", "/api/leads", lead); return; }
   await delay();
-  if (!EMAIL.test(lead.email)) throw new AppError("invalid_email", "Enter a valid email address.", 422);
   mutate((d) => {
     d.leads.unshift({ ...lead, id: uid("l"), createdAt: nowIso() });
   });

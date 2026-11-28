@@ -1,14 +1,34 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (backend B6 done, committed in `0a45c54` and migrated)
-**Working branch:** `develop`. Nothing is uncommitted (see "Uncommitted work").
+**Last updated:** 28 Nov 2026 (backend B7a, code hardening, built and checked; **uncommitted**)
+**Working branch:** `develop`. B7a is uncommitted (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
 
-**Backend B6 (studio, admin and video) is built, tested, committed in `0a45c54` and pushed to `origin/develop`. Migration `0005_studio_video` was applied to Supabase on 28 Nov 2026 (`npm run db:check` passes: 56 tables, row-level security on all, no public grants).** Checks on 28 Nov: `npm run check` passes (lint clean, typecheck clean, 374 unit and integration tests in 30 files, production build). Also checked over HTTP and in a headless browser on a real `next dev` server in API mode with the in-memory database and the sample data (`PGLITE_SEED=sample`): admin dashboard, users (server paging and search), user 360 view, audit log, reports with CSV, support desk, templates, certificates, sessions and mentors, roles, orders, leads, coupons; learners and visitors refused on admin routes; a mock video uploaded, processed and played; a forged Mux webhook refused; a resource uploaded with a file. `npm run e2e` and `npm run e2e:api` were not run (full browser suites run once, at the end of B8).
+**B7 is split: B7a (code hardening) is built and checked but not committed; B7b (launch) waits on the founder's items in [`docs/go-live.md`](go-live.md).** Checks on 28 Nov: `npm run check` passes (lint clean, typecheck clean, 413 unit and integration tests in 35 files, production build); `npm run e2e` (demo) and `npm run e2e:api` both report "All checks passed"; `npm run e2e:audit` on a production build in API mode: 29 pages, no CSP violations, no WCAG 2.1 AA problems; load test at 500 users p95 4 ms, no errors; `npm run db:verify` run read-only against Supabase (all PASS except "no active super admin" and the warning that the schedules are overdue, both expected: no admin and no scheduler there yet). No migration in B7.
 
-First step next session: start B7 (hardening and launch) from `docs/backend-plan.md`.
+First step next session: ask the founder to commit B7a (suggested message "backend: hardening and launch prep (B7a)"), then work through `docs/go-live.md` section 1 with the founder. The first blocker is the live email provider (founder deferred it: "override for now"); build it as soon as the provider is chosen.
+
+Founder's choices for B7 (28 Nov, in `docs/decisions.md`): email provider deferred; domain shodhcoach.com; error tracking is Vercel logs only; analytics is Vercel Web Analytics; scheduler is Supabase pg_cron; build live Google sign-in now; load test locally now, staging later.
+
+B7a delivered:
+- **Security review** (OWASP top 10, by a review agent over `src/server` and `src/app/api`): 4 findings, all fixed with regression tests checked to fail without the fix. (1, high) a course-only session could be "bought" for 0 through checkout, seating the buyer with the join link and recording: checkout now prices only `paid` sessions, refuses a session line without a price, and fulfilment seats only `paid` sessions. (2, medium) an instructor's curriculum save could take over another course's quiz or assignment by id: refused now. (3, medium) open redirect in `next` with tab or newline tricks: `safeNext` parses the URL and keeps it on the site. (4, low) the OTP request said which mobile numbers have accounts: same reply now (demo mode too; the OTP page says "if an account uses this number"). Sign-up still says "email taken" (decision recorded). `npm audit --omit=dev`: 0 vulnerabilities.
+- **Headers** (`src/config/securityHeaders.ts`, applied in `next.config.ts`; removed from `vercel.json`): CSP without nonces (no eval in production, no framing, scripts from the site, Razorpay and Vercel only, Mux and Razorpay origins allowed), HSTS in production, nosniff, referrer, permissions and opener policies. Zod runs jitless in the browser (`src/components/layout/ClientSetup.tsx`) so its eval probe is not reported.
+- **Abuse limits** (`src/server/abuse.test.ts`): new public `/api/leads` (contact, institutional enquiry, newsletter; before, API mode kept them only in the browser) with 10 an hour per network and 5 a day per address; certificate checks 30 a minute per network; tickets 10, new doubts 20, replies 60, assignment uploads 30, mentoring bookings 10 an hour per learner. One `clientIp()` helper in `src/server/auth/rate.ts`.
+- **Google sign-in, live** (`src/server/providers/google.ts`, `googleStart` and `googleCallback` in `src/server/auth/handlers.ts`, `/api/auth/google/callback`, `src/components/auth/GoogleButton.tsx`, tests in `src/server/auth/google.test.ts`): OIDC code flow with PKCE, state and nonce; `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; errors land on `/login?error=...` with a message. Without credentials: the development chooser, or "not available" in production.
+- **Logging** (`src/server/log.ts`): JSON lines for 500s (with request id and stack), 503s, requests over 1 s, job retries and failures, reconcile and Google failures.
+- **Analytics**: Vercel Web Analytics (`@vercel/analytics`, `src/components/layout/SiteAnalytics.tsx`), only on Vercel, query strings dropped.
+- **Scheduler**: `scripts/schedule-jobs.mjs` (`npm run db:schedule`; plan by default, `--apply`, `--status`, `--remove`), secrets in Supabase Vault. Not applied.
+- **Data checks**: `src/server/dataChecks.ts` (15 checks, tested on the sample data), `npm run db:verify` (read-only). **First admin**: `npm run db:admin -- email` (`scripts/make-admin.mjs`, audited).
+- **Load test**: `scripts/load-test.mjs` (`npm run load-test`), results in `docs/runbooks/load-test.md`. `DB_POOL_MAX` setting (default 3).
+- **Browser audit**: `e2e/audit.mjs` (`npm run e2e:audit`, axe-core added as a dev dependency). It found and B7a fixed: the admin dashboard tiles' `<dl>` markup (link inside `<dt>` now, whole tile still clickable), and `/api/public` hanging in Chrome on a stale-while-revalidate copy (browsers now `no-cache` with the ETag; Vercel's CDN keeps it 60 s).
+- **Finance**: "Payments needing a refund" panel on Admin, Orders (`src/components/admin/FlaggedPayments.tsx`, `POST /api/admin/payments/[id]/resolve`, audited); Reconcile now also on expired and failed orders in API mode.
+- **Domain**: real addresses now `@shodhcoach.com` (sender, support, grievance, calendar UID); `SEED_VERSION` b7-1.
+- **Docs**: `docs/go-live.md` (checklist with owners and sign-off), runbooks rewritten for Vercel and Supabase (`deploy`, `rollback`, `restore` with the drill, `payment-reconciliation`, `secret-rotation`, new `load-test`), `.env.example` (Google, cron), `docs/running-locally.md`, `CLAUDE.md` commands, `docs/decisions.md`, `docs/backend-plan.md`.
+- Known gaps: no live email provider (nothing is delivered in production); OTP SMS is a mock (go-live 1.3); no error alerting (Vercel logs only); restore drill and staging load test not run (need the founder's Supabase plan and a staging project); GA4 and marketing pixels not added; the cookie banner asks about analytics cookies that do not exist yet (go-live 2.7).
+
+**Before B7:** B6 (studio, admin and video) is committed in `0a45c54` and migrated (`0005_studio_video`, 56 tables).
 
 Founder's choices for B6 (28 Nov, in `docs/decisions.md`): true server paging for admin lists; the real Mux provider now (the mock stays the default until keys exist); a switched-off template sends nothing, security emails included; session recordings on Mux are part of B6.
 
@@ -194,9 +214,7 @@ Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are th
 
 ## Uncommitted work
 
-Nothing is uncommitted. B6 is `0a45c54` (pushed); migrations 0000 to 0005 are applied to Supabase. B5 is `a4a43ad`, B4 is `8e497df`, B3 is `11b35fd`, B1 and B2 are `a944652`, all pushed to `origin/develop`. Migrations 0000 to 0004 are applied to Supabase. Older note (Step 1 has since been committed):
-
-Everything from Step 1 is uncommitted on `develop`: the new `src/`, `e2e/`, `package.json` and lock file, config files, `Makefile`, `.github/workflows/ci.yml` (and the deleted `deploy-staging.yml`), the removed `api/` and `web/`, BRD v2.0, the rewritten docs and stale banners. Say if you want a commit. Suggested split: (1) remove old code, (2) BRD v2 and docs, (3) the new app.
+**B7a is uncommitted** on `develop`: the files listed under "B7a delivered" above, plus `package.json` and `package-lock.json` (`@vercel/analytics`, `axe-core`, new scripts), `.gitignore` (`.next-load/`) and the generated `AGENTS.md` if `next dev` touched it. No migration. Suggested single commit: "backend: hardening and launch prep (B7a)". B6 is `0a45c54`, B5 `a4a43ad`, B4 `8e497df`, B3 `11b35fd`, B1 and B2 `a944652`, all pushed to `origin/develop`; migrations 0000 to 0005 are applied to Supabase.
 
 ## Recovering the old code
 
@@ -204,7 +222,7 @@ The old Python and React code is in git history, not deleted from it. `b885c74` 
 
 ## Stale docs (written for the old stack)
 
-`docs/timeline.md`, `docs/modules/` (28 guides), `docs/runbooks/`, `docs/shodhcoach-plan.html`, `docs/architecture.svg`, and the whole `infra/` folder (Docker Compose with Redis and MinIO, staging setup). The Markdown ones carry a STALE banner. Rewrite them for Step 2 (backend). Their requirements and business rules are still valid.
+`docs/timeline.md`, `docs/modules/` (28 guides), `docs/shodhcoach-plan.html`, `docs/architecture.svg`, and the whole `infra/` folder (Docker Compose with Redis and MinIO, staging setup). The Markdown ones carry a STALE banner. Rewrite them for Step 2 (backend). Their requirements and business rules are still valid.
 
 ## Environment notes
 
@@ -216,7 +234,8 @@ The old Python and React code is in git history, not deleted from it. `b885c74` 
 
 - **Mux (B6): set up on 28 Nov.** Production environment `4k49p9`: signing key and webhook created (webhook to `https://www.shodhcoach.com/api/webhooks/mux`); the values are in `.env.local` and in Vercel (Production only: `VIDEO_PROVIDER`, `APP_URL=https://www.shodhcoach.com`, the five `MUX_*`, secrets marked sensitive). Still to do by the founder: revoke the first Mux token and replace the current one, since both were pasted in chat (new token: Mux Video and System, Read and Write; update `.env.local` and Vercel; the signing key and webhook keep working). The Vercel project has **no other variables yet** (no database, no `NEXT_PUBLIC_MODE=api`, no `SESSION_SECRET` or `CRON_SECRET`), so production still runs the demo and `/api/health` answers 503; video only works once those are set and B6 is deployed. Preview deployments have no Mux values on purpose (they should use a staging Mux environment). Vercel suggests turning on 2FA for the account. This folder is now linked to the Vercel project (`.vercel/`, git-ignored; the CLI also added `.env*` to `.gitignore`, with `!.env.example` added back).
 - **Templates (B6):** switching a template off stops that email completely, including email verification and password reset (founder's choice); the editor warns about it.
-- **Scheduler (D1):** something must call `/api/jobs/run` every minute for reminders, doubt escalation, pending orders and renewals (Supabase `pg_cron` with `pg_net`, or Vercel Cron if the plan allows every minute).
+- **Launch (B7b):** everything in `docs/go-live.md` sections 1 and 2. In short: choose the email provider (blocker), email DNS, OTP decision, production settings in Vercel, `npm run db:schedule -- --apply`, first super admin (`npm run db:admin`), seller tax details and CA sign-off, Razorpay live, Supabase plan with PITR and our own dump plus the restore drill, domain, Google OAuth client, uptime monitor, Vercel Analytics switched on, staging project and load test.
+- **Scheduler (D1, decided: pg_cron):** run `npm run db:schedule -- --apply` once production has `CRON_SECRET` and `NEXT_PUBLIC_MODE=api`.
 - **Mentors (B5, D6):** each mentor adds a meeting link under Studio, Mentoring, Availability; hosts paste a link on each live session.
 - **Razorpay (B4):** test keys for staging (`PAYMENT_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`), auto-capture on, the webhook URL and events in `docs/qa/payment-matrix.md`; KYC for live keys (D7). Then run the manual matrix on staging.
 - **CA (B4):** confirm the invoice and credit note number series (continuous, or restart each April), the invoice layout, SAC and seller details.

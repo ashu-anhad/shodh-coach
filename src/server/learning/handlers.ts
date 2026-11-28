@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { AppError } from "~/lib/errors";
 import { route, type Ctx } from "../api";
+import { clientIp, limit } from "../auth/rate";
 import { MAX_FILE_BYTES } from "../providers/files";
 import * as learning from "./service";
 
@@ -30,11 +31,11 @@ export const learningHandlers = {
   progress: route({ auth: true, body: z.object({ positionSec: z.number().min(0).max(36_000) }) }, async (c) => ({ completed: await learning.saveProgress(c.db, me(c), c.params.id, c.body.positionSec) })),
   complete: route({ auth: true, body: z.object({ complete: z.boolean() }) }, async (c) => { await learning.setLessonComplete(c.db, me(c), c.params.id, c.body.complete); return { ok: true }; }),
   quiz: route({ auth: true, body: z.object({ answers }) }, async (c) => learning.submitQuiz(c.db, me(c), c.params.id, c.body.answers)),
-  assignment: route({ auth: true }, async (c) => ({ submission: await learning.submitAssignment(c.db, me(c), c.params.id, await assignmentForm(c.req)) })),
+  assignment: route({ auth: true }, async (c) => { await limit(c.db, `upload:${me(c)}`, 30, 3600, new Date(), "Too many uploads. Please wait a while and try again."); return { submission: await learning.submitAssignment(c.db, me(c), c.params.id, await assignmentForm(c.req)) }; }),
   review: route({ auth: true, body: z.object({ courseId: id, rating: z.number().int(), text: z.string().max(5000) }) }, async (c) => ({ review: await learning.saveReview(c.db, me(c), c.body) })),
   nameCorrection: route({ auth: true, body: z.object({ name: z.string().max(200) }) }, async (c) => ({ certificate: await learning.requestNameCorrection(c.db, me(c), c.params.id, c.body.name) })),
   readNotifications: route({ auth: true, body: z.object({ ids: z.array(z.string().max(64)).max(200).optional() }) }, async (c) => { await learning.markNotificationsRead(c.db, me(c), c.body.ids); return { ok: true }; }),
-  verify: route({}, async (c) => ({ certificate: await learning.verifyCertificate(c.db, decodeURIComponent(c.params.no).slice(0, 40)) })),
+  verify: route({}, async (c) => { await limit(c.db, `cert:verify:${clientIp(c.req)}`, 30, 60, new Date(), "Too many checks. Wait a minute and try again."); return { certificate: await learning.verifyCertificate(c.db, decodeURIComponent(c.params.no).slice(0, 40)) }; }),
   /** Always sent as a download, never displayed in the browser (SEC-09). */
   submissionFile: route({ auth: true }, async (c) => {
     const { filename, data } = await learning.submissionFile(c.db, c.user!, c.params.id);
