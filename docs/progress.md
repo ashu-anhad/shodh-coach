@@ -6,7 +6,7 @@
 
 ## Resume here
 
-**Backend phases B0, B1 (identity), B2 (catalogue and content) and B3 (learning) are built and tested (254 unit tests, all passing; lint clean; production build passes). B1 and B2 are committed (`a944652`); B3 is uncommitted on `develop`. Full browser suites are run only once, at the end of B8, so B3 has not been clicked through in API mode yet. Next: B4 (commerce). Sample data is deliberately not loaded into Supabase.**
+**Backend phases B0, B1 (identity), B2 (catalogue and content) and B3 (learning) are built and tested (254 unit tests, all passing; lint clean; production build passes). B1 and B2 are committed in `a944652`, B3 in `11b35fd` (pushed to `origin/develop`). Full browser suites are run only once, at the end of B8, so B3 has not been clicked through in API mode yet. Next: B4 (commerce). Sample data is deliberately not loaded into Supabase.**
 
 B3 delivered: `src/server/learning/` (service, handlers, 18 integration tests) and `src/server/studio/grading.ts`.
 - Learner: "my learning" slice at `/api/me/learning` (enrolments, progress, attempts, submissions, own reviews, certificates, announcements, notifications, quizzes without answers, lesson text and links, enrolled courses that are not public). Free enrolment (`/api/learn/enrol`), progress and resume, completion at 90% for video, manual completion, quiz marking on the server (answers come back only in the submit reply), assignment submit as a multipart form with the file kept in PostgreSQL (`/api/submissions/[id]/file` for the learner and graders), reviews with the course rating recomputed, completion and certificate issue (course and learning path; one per course enforced by the database; notification plus queued email), one-time name correction request, public verification `/api/certificates/[no]`, mark notifications read.
@@ -150,7 +150,7 @@ Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are th
 
 ## Uncommitted work
 
-Backend B3 (everything after `a944652`) is uncommitted on `develop`. B1 and B2 are committed in `a944652`. Older note (Step 1 has since been committed):
+Nothing is uncommitted. B3 is `11b35fd`, B1 and B2 are `a944652`, all pushed to `origin/develop`. Older note (Step 1 has since been committed):
 
 Everything from Step 1 is uncommitted on `develop`: the new `src/`, `e2e/`, `package.json` and lock file, config files, `Makefile`, `.github/workflows/ci.yml` (and the deleted `deploy-staging.yml`), the removed `api/` and `web/`, BRD v2.0, the rewritten docs and stale banners. Say if you want a commit. Suggested split: (1) remove old code, (2) BRD v2 and docs, (3) the new app.
 
