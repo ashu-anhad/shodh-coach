@@ -1,0 +1,410 @@
+import puppeteer from "puppeteer-core";
+import { mkdirSync } from "node:fs";
+
+const CHROME = process.env.CHROME_PATH ?? "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+const BASE = process.env.BASE ?? "http://localhost:3000";
+const SHOTS = new URL("../test-results/", import.meta.url).pathname;
+mkdirSync(SHOTS, { recursive: true });
+
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: "new", args: ["--no-sandbox"] });
+let failures = 0;
+const ok = (name, cond, extra = "") => { console.log(`${cond ? "PASS" : "FAIL"}  ${name}${extra ? "  -> " + extra : ""}`); if (!cond) failures++; };
+const text = (page) => page.evaluate(() => document.body.innerText);
+const settle = (page, ms = 600) => new Promise((r) => setTimeout(r, ms));
+
+async function fresh(width = 1440, height = 1000) {
+  const ctx = await browser.createBrowserContext();
+  const page = await ctx.newPage();
+  await page.setViewport({ width, height });
+  page.on("pageerror", (e) => { console.log("PAGE ERROR:", e.message); failures++; });
+  page.on("console", (m) => { if (m.type() === "error" && !/favicon|hydrat/i.test(m.text())) console.log("console.error:", m.text().slice(0, 200)); });
+  return page;
+}
+async function demoLogin(page, label) {
+  await page.goto(`${BASE}/login`, { waitUntil: "networkidle0" });
+  await page.click("summary");
+  await page.click(`::-p-text(${label})`);
+  await settle(page, 900);
+}
+
+// A. Visitor: home page
+let page = await fresh();
+await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
+await settle(page);
+const home = await text(page);
+ok("home: hero headline", home.includes("Know exactly what to do next in your PhD"));
+ok("home: featured courses rendered", (await page.$$("article")).length >= 9, `${(await page.$$("article")).length} cards`);
+ok("home: footer grievance officer", home.includes("Grievance officer"));
+ok("home: cookie banner shown", home.includes("We use essential cookies"));
+await page.screenshot({ path: SHOTS + "01-home-desktop.png", fullPage: true });
+
+// B. Guard: visitor opening a protected page goes to login with ?next
+await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle0" });
+await settle(page, 900);
+ok("guard: /dashboard redirects visitor to login with next", page.url().includes("/login?next=/dashboard"), page.url());
+
+// C. Wrong password
+await page.type("input[type=email]", "priya@demo.oneacademy.in");
+await page.type("input[type=password]", "wrong-password-1");
+await page.click("button[type=submit]");
+await settle(page, 900);
+ok("login: wrong password shows one generic error", (await text(page)).includes("Email or password is incorrect."));
+
+// D. Demo login as learner, lands on next=/dashboard, stays logged in after reload
+await page.click("summary");
+await page.click("::-p-text(Learner (Priya)");
+await settle(page, 1200);
+ok("login: learner returns to the page they asked for", page.url().endsWith("/dashboard"), page.url());
+ok("learner: dashboard greets the user", (await text(page)).includes("Welcome back, Priya"));
+await page.screenshot({ path: SHOTS + "02-learner-dashboard.png" });
+await page.reload({ waitUntil: "networkidle0" });
+await settle(page, 900);
+ok("persistence: still signed in after reload", (await text(page)).includes("Priya Menon"));
+
+// E. Role guards
+await page.goto(`${BASE}/admin`, { waitUntil: "networkidle0" });
+await settle(page, 900);
+ok("guard: learner cannot open /admin (403)", (await text(page)).includes("You don't have access to this page"));
+await page.goto(`${BASE}/studio`, { waitUntil: "networkidle0" });
+await settle(page, 900);
+ok("guard: learner cannot open /studio (403)", (await text(page)).includes("You don't have access to this page"));
+
+// F. Admin login lands on admin
+page = await fresh();
+await demoLogin(page, "Super admin");
+ok("login: super admin lands on /admin", page.url().endsWith("/admin"), page.url());
+ok("admin: nav filtered but complete for super admin", (await text(page)).includes("Audit log") && (await text(page)).includes("Roles"));
+await page.screenshot({ path: SHOTS + "03-admin.png" });
+
+// G. Content manager sees a limited admin nav
+page = await fresh();
+await demoLogin(page, "Content manager");
+const cmNav = await text(page);
+ok("admin: content manager sees Courses but not Roles or Audit log", cmNav.includes("Courses") && !cmNav.includes("Audit log") && !cmNav.includes("Roles"));
+
+// H. Mobile home
+page = await fresh(390, 844);
+await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
+await settle(page);
+ok("mobile: no horizontal scroll on home", await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+await page.screenshot({ path: SHOTS + "04-home-mobile.png" });
+
+// I. Sign up -> mock mailbox
+page = await fresh();
+await page.goto(`${BASE}/signup`, { waitUntil: "networkidle0" });
+await page.type("input[autocomplete=name]", "Test Scholar");
+await page.type("input[type=email]", "test.scholar@example.in");
+await page.type("input[type=password]", "common-sense-1");
+for (const n of ["acceptTerms", "acceptPrivacy", "acceptIntegrity"]) await page.click(`input[name=${n}]`);
+await page.click("button[type=submit]");
+await settle(page, 1200);
+ok("signup: success screen asks to verify email", (await text(page)).includes("Check your email to verify your account"));
+await page.goto(`${BASE}/dev/mailbox`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+ok("signup: verification email is in the mock mailbox", (await text(page)).includes("Verify your email for One Academy"));
+await page.screenshot({ path: SHOTS + "05-mailbox.png" });
+
+// J. Round 1: public site
+page = await fresh();
+await page.goto(`${BASE}/courses?q=litrature`, { waitUntil: "networkidle0" });
+await settle(page);
+ok("catalogue: typo search finds literature courses", (await text(page)).toLowerCase().includes("literature"), (await page.$$("article")).length + " cards");
+await page.goto(`${BASE}/courses?stage=3&sort=price_asc`, { waitUntil: "networkidle0" });
+await settle(page);
+ok("catalogue: stage filter from the URL", (await page.$$("article")).length > 0 && !!(await page.$('ul[aria-label="Active filters"]')));
+await page.goto(`${BASE}/courses`, { waitUntil: "networkidle0" });
+await settle(page);
+await page.click("article a");
+await settle(page, 900);
+ok("course detail: opens with syllabus and buy box", (await text(page)).includes("Syllabus") && (await text(page)).includes("Add to cart"), page.url());
+const before = page.url();
+await page.click("::-p-text(Add to cart)");
+await settle(page, 600);
+await page.goto(`${BASE}/cart`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+ok("cart: added course appears", (await text(page)).includes("Your cart") && !(await text(page)).includes("Your cart is empty"), before);
+for (const [path, needle] of [["/roadmap", "Your PhD roadmap"], ["/bundles", "Learning paths"], ["/pricing", "Membership plans"], ["/live", "Live sessions"], ["/mentors", "1:1 mentoring"], ["/instructors", "Our instructors"], ["/resources", "Resources"], ["/faq", "Frequently asked questions"], ["/help", "Help centre"], ["/about", "About One Academy"], ["/contact", "Contact us"], ["/legal/privacy", "pending legal review"], ["/verify/OA-C-7K3M9Q2X", "Valid certificate"], ["/verify/OA-C-4H8N2R6D", "revoked"], ["/verify/NOPE", "not found"]]) {
+  await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+  await settle(page, 400);
+  ok(`public: ${path}`, (await text(page)).includes(needle));
+}
+await page.goto(`${BASE}/live/choose-a-researchable-topic`, { waitUntil: "networkidle0" });
+await settle(page, 800);
+await page.type("input[autocomplete=name]", "Guest Visitor");
+await page.type("input[type=email]", "guest@example.in");
+await page.click("button[type=submit]");
+await settle(page, 1200);
+ok("live: guest can register for a public session", /registered|waitlist/i.test(await text(page)));
+await page.goto(`${BASE}/help`, { waitUntil: "networkidle0" });
+await page.type("input[type=search]", "refund");
+await settle(page, 500);
+ok("help: search narrows articles", (await text(page)).toLowerCase().includes("refund"));
+await page.screenshot({ path: SHOTS + "06-help.png" });
+page = await fresh(360, 800);
+for (const path of ["/courses", "/pricing", "/roadmap"]) {
+  await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+  await settle(page, 400);
+  ok(`mobile 360px: no horizontal scroll on ${path}`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+}
+
+// K. Round 2: accounts, onboarding, learner home
+page = await fresh();
+await page.goto(`${BASE}/forgot-password`, { waitUntil: "networkidle0" });
+await page.type("input[type=email]", "priya@demo.oneacademy.in");
+await page.click("button[type=submit]");
+await settle(page, 900);
+ok("forgot password: neutral confirmation", (await text(page)).includes("If an account uses that email"));
+await page.goto(`${BASE}/dev/mailbox`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("forgot password: reset email in mailbox", (await text(page)).includes("Reset your One Academy password"));
+await page.goto(`${BASE}/reset-password?token=nope`, { waitUntil: "networkidle0" });
+await page.type("input[autocomplete=new-password]", "brand-new-passphrase-1");
+const pw = await page.$$("input[type=password]");
+await pw[1].type("brand-new-passphrase-1");
+await page.click("button[type=submit]");
+await settle(page, 900);
+ok("reset password: bad token is rejected", (await text(page)).includes("isn't valid"));
+
+// Google sign-in for a brand-new person: consent, then the questionnaire, then My Learning
+page = await fresh();
+await page.goto(`${BASE}/login/google`, { waitUntil: "networkidle0" });
+await page.click("::-p-text(Neha Kulkarni)");
+await settle(page, 1200);
+ok("google: new user is sent to the consent screen", page.url().endsWith("/onboarding/consent"), page.url());
+await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle0" });
+await settle(page, 900);
+ok("guard: policies come before anything else", page.url().endsWith("/onboarding/consent"), page.url());
+const boxes = await page.$$("input[type=checkbox]");
+for (const b of boxes.slice(0, 3)) await b.click();
+await page.click("button[type=submit]");
+await settle(page, 1200);
+ok("consent: accepted, onboarding starts", page.url().endsWith("/onboarding"), page.url());
+const selects = await page.$$("select");
+await selects[0].select("Management");
+await selects[1].select("year_1");
+await page.type("input[autocomplete=organization]", "Test University");
+await page.click("button[type=submit]");
+await settle(page, 500);
+await page.click("button[type=submit]");
+await settle(page, 500);
+const goalBox = await page.$$("input[type=checkbox]");
+await goalBox.at(-1).click();
+await page.click("button[type=submit]");
+await settle(page, 500);
+ok("onboarding: review shows the starting stage", (await text(page)).includes("We will start you at"));
+await page.click("button[type=submit]");
+await settle(page, 1500);
+ok("onboarding: finishing lands on My Learning", page.url().endsWith("/dashboard") && (await text(page)).includes("Welcome back, Neha"), page.url());
+await page.screenshot({ path: SHOTS + "07-new-learner-dashboard.png" });
+
+// An existing learner: dashboard, roadmap, notifications, account
+page = await fresh();
+await demoLogin(page, "Learner (Priya");
+await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+ok("dashboard: shows courses and resume card", (await text(page)).includes("My courses") && /continue where you left off/i.test(await text(page)));
+await page.goto(`${BASE}/my-roadmap`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+ok("my roadmap: highlights the current stage", (await text(page)).includes("You are here"));
+await page.goto(`${BASE}/notifications`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+ok("notifications: unread count shown", (await text(page)).includes("unread"));
+await page.click("::-p-text(Mark all as read)");
+await settle(page, 400);
+ok("notifications: mark all as read", (await text(page)).includes("all caught up"));
+await page.goto(`${BASE}/account`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("account: profile tab prefilled", (await page.$eval("input[autocomplete=name]", (e) => e.value)) === "Priya Menon");
+await page.screenshot({ path: SHOTS + "08-account.png" });
+page = await fresh(360, 800);
+await demoLogin(page, "Learner (Priya");
+for (const path of ["/dashboard", "/account", "/notifications"]) {
+  await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+  await settle(page, 500);
+  ok(`mobile 360px: no horizontal scroll on ${path}`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+}
+
+// L. Round 3: learning
+page = await fresh();
+await demoLogin(page, "Learner (Priya");
+await page.goto(`${BASE}/learn/phd-roadmap-in-60-minutes`, { waitUntil: "networkidle0" });
+await settle(page, 1200);
+ok("player: opening a course goes to the next lesson", /\/learn\/phd-roadmap-in-60-minutes\/c00-s2-l1$/.test(page.url()), page.url());
+ok("player: video, outline and extras are shown", (await page.$('[aria-label^="Video player"]')) !== null && (await text(page)).includes("Course content") && (await text(page)).includes("Doubts"));
+await page.keyboard.press("Tab");
+await page.screenshot({ path: SHOTS + "09-player.png" });
+
+// Quiz: a wrong attempt fails, a right one passes and completes the lesson
+await page.goto(`${BASE}/learn/phd-roadmap-in-60-minutes/c00-s3-l1`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+const q = "qz-c00-s3-l1";
+await page.click(`input[name="${q}-q1"]:nth-of-type(1)`).catch(() => {});
+const pick = async (name, idx) => { const els = await page.$$(`input[name="${name}"]`); await els[idx].click(); };
+await pick(`${q}-q1`, 1); await pick(`${q}-q2`, 1); await pick(`${q}-q3`, 2);
+await page.click("button[type=submit]");
+await settle(page, 900);
+ok("quiz: wrong answers fail with feedback", (await text(page)).includes("You need 60% to pass"));
+await page.click("::-p-text(Try again)");
+await settle(page, 300);
+await pick(`${q}-q1`, 0); await pick(`${q}-q2`, 0); await pick(`${q}-q3`, 0); await pick(`${q}-q3`, 1); await pick(`${q}-q3`, 3);
+await page.click("button[type=submit]");
+await settle(page, 900);
+ok("quiz: right answers pass", (await text(page)).includes("You passed"));
+
+// Assignment: submit, see it waiting for feedback
+await page.goto(`${BASE}/learn/phd-roadmap-in-60-minutes/c00-s3-l2`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+await page.click("button[type=submit]");
+await settle(page, 600);
+ok("assignment: empty submission is rejected", (await text(page)).includes("Write at least a few sentences"));
+await page.type("textarea", "My plan is to follow the roadmap stage by stage and review it with my supervisor each month.");
+await page.click("button[type=submit]");
+await settle(page, 1000);
+ok("assignment: submitted and waiting for feedback", (await text(page)).includes("Waiting for feedback"));
+
+// Doubt and review on a lesson of the course Priya finished
+await page.goto(`${BASE}/learn/starting-your-phd-right/c01-s1-l1`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+await page.type("textarea", "Could you give an example of a realistic first-year milestone?");
+await page.click("::-p-text(Post doubt)");
+await settle(page, 900);
+ok("doubt: posted under the lesson", (await text(page)).includes("Could you give an example of a realistic first-year milestone?"));
+await page.click("[role=tab]:nth-of-type(3)");
+await settle(page, 300);
+ok("review: the learner's existing review can be edited", (await text(page)).includes("Update review"));
+
+// Access and locks
+await page.goto(`${BASE}/learn/spss-for-researchers`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+ok("player: a course you do not own shows no access", (await text(page)).includes("have access"));
+page = await fresh(360, 800);
+await demoLogin(page, "Learner (Priya");
+await page.goto(`${BASE}/learn/phd-roadmap-in-60-minutes/c00-s2-l1`, { waitUntil: "networkidle0" });
+await settle(page, 800);
+ok("mobile 360px: no horizontal scroll in the player", await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+await page.click("::-p-text(Course content)");
+await settle(page, 400);
+ok("mobile: outline opens in a drawer", (await page.$("[role=dialog]")) !== null);
+
+// M. Round 4: commerce and credentials
+page = await fresh();
+await demoLogin(page, "Learner (Priya");
+await page.goto(`${BASE}/courses/writing-a-literature-review`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+await page.click("::-p-text(Buy now)");
+await settle(page, 1200);
+ok("buy now: goes straight to checkout, cart untouched", page.url().includes("/checkout?buy=course:c05"), page.url());
+await page.click("button[type=submit]");
+await settle(page, 600);
+ok("checkout: billing and terms are required", (await text(page)).includes("Choose your state") && (await text(page)).includes("Accept the Terms"));
+let sel = await page.$("select");
+await sel.select("07");
+await page.type("textarea", "12 MG Road, New Delhi");
+await page.click("input[type=checkbox]");
+ok("checkout: other state shows IGST", (await text(page)).includes("IGST 18%"));
+await sel.select("27");
+ok("checkout: same state shows CGST and SGST", (await text(page)).includes("CGST 9%") && (await text(page)).includes("SGST 9%"));
+await page.evaluate(() => { for (const i of document.querySelectorAll("input")) if (i.labels?.[0]?.textContent?.includes("Coupon")) i.id = "coupon-box"; });
+await page.type("#coupon-box", "NOPE");
+await page.click("::-p-text(Apply)");
+await settle(page, 400);
+ok("coupon: an unknown code is explained", (await text(page)).includes("isn't valid"));
+await page.click("::-p-text(Remove)");
+await settle(page, 300);
+await page.type("#coupon-box", "SCHOLAR500");
+await page.click("::-p-text(Apply)");
+await settle(page, 400);
+ok("coupon: a valid code shows the discount", (await text(page)).includes("Coupon SCHOLAR500"), (await text(page)).includes("Coupon SCHOLAR500") ? "" : (await page.$eval("aside", (e) => e.innerText)).replace(/\n/g, " | ").slice(0, 400));
+await page.click("button[type=submit]");
+await settle(page, 1500);
+await page.click("::-p-text(Pay with card)");
+await settle(page, 1500);
+ok("payment: a declined card can be retried", (await text(page)).includes("Payment did not go through") && (await text(page)).includes("Try again"));
+await page.click("::-p-text(Try again)");
+await settle(page, 400);
+await page.click("::-p-text(Pay with UPI)");
+await settle(page, 1800);
+ok("payment: success gives access at once", (await text(page)).includes("Payment received"));
+await page.screenshot({ path: SHOTS + "10-payment-success.png" });
+await page.goto(`${BASE}/learn/writing-a-literature-review`, { waitUntil: "networkidle0" });
+await settle(page, 1200);
+ok("access: the new course opens in the player", page.url().includes("/learn/writing-a-literature-review/"), page.url());
+await page.goto(`${BASE}/orders`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("orders: the new order is listed as paid", (await text(page)).includes("Writing a Literature Review") && (await text(page)).includes("Paid"));
+await page.click("::-p-text(Writing a Literature Review)").catch(() => {});
+const href = await page.evaluate(() => [...document.querySelectorAll("a")].map((a) => a.getAttribute("href")).filter((h) => /^\/orders\/OA-/.test(h) && !h.includes("invoice"))[0]);
+await page.goto(`${BASE}${href}/invoice`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("invoice: GST tax invoice with CGST, SGST and SAC", (await text(page)).includes("Tax invoice") && (await text(page)).includes("CGST 9%"));
+await page.screenshot({ path: SHOTS + "11-invoice.png", fullPage: true });
+await page.goto(`${BASE}${href}`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("refund: the order is eligible", (await text(page)).includes("Eligible"));
+await page.type("textarea", "I bought this by mistake and want a refund.");
+await page.click("::-p-text(Request refund)");
+await settle(page, 900);
+ok("refund: request is recorded as requested", (await text(page)).toLowerCase().includes("requested"));
+await page.click("summary");
+await page.click("::-p-text(Approve refund)");
+await settle(page, 900);
+ok("refund: approval issues a credit note", (await text(page)).includes("Credit note OA/CN/"));
+await page.goto(`${BASE}/learn/writing-a-literature-review`, { waitUntil: "networkidle0" });
+await settle(page, 900);
+ok("refund: access is revoked", (await text(page)).includes("have access"));
+
+// Membership: subscribe, cancel renewal, lock on expiry
+await page.goto(`${BASE}/membership?plan=pro`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+await page.click("::-p-text(Choose Pro)");
+await settle(page, 1000);
+sel = await page.$("select");
+await sel.select("27");
+await page.type("textarea", "Pune, Maharashtra");
+await page.click("input[type=checkbox]");
+await page.click("button[type=submit]");
+await settle(page, 1500);
+await page.click("::-p-text(Pay with UPI)");
+await settle(page, 1800);
+await page.goto(`${BASE}/membership`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+ok("membership: plan is active after paying", (await text(page)).includes("Your plan: Pro") && (await text(page)).includes("Renews on"));
+await page.goto(`${BASE}/learn/spss-for-researchers`, { waitUntil: "networkidle0" });
+await settle(page, 1200);
+ok("membership: opens every course", page.url().includes("/learn/spss-for-researchers/"), page.url());
+await page.goto(`${BASE}/membership`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+await page.click("::-p-text(Cancel auto-renewal)");
+await settle(page, 600);
+ok("membership: cancelling keeps access until the period ends", (await text(page)).includes("Auto-renewal is off"));
+await page.click("summary");
+await page.click("::-p-text(Jump to expiry)");
+await settle(page, 700);
+ok("membership: expiry shows the expired state", (await text(page)).includes("Expired"));
+await page.goto(`${BASE}/learn/spss-for-researchers`, { waitUntil: "networkidle0" });
+await settle(page, 900);
+ok("membership: courses lock again after expiry", (await text(page)).includes("have access"));
+
+// Certificates
+page = await fresh();
+await demoLogin(page, "Learner (Priya");
+await page.goto(`${BASE}/certificates`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("certificates: the earned certificate is listed", (await text(page)).includes("Starting Your PhD Right") && (await text(page)).includes("OA-C-7K3M9Q2X"));
+await page.goto(`${BASE}/certificates/OA-C-7K3M9Q2X`, { waitUntil: "networkidle0" });
+await settle(page, 800);
+ok("certificate: has a QR code, PDF and LinkedIn actions", (await page.$("article svg")) !== null && (await text(page)).includes("Download PDF") && (await text(page)).includes("Add to LinkedIn"));
+await page.screenshot({ path: SHOTS + "12-certificate.png" });
+
+// Mobile widths
+page = await fresh(360, 800);
+await demoLogin(page, "Learner (Priya");
+for (const path of ["/orders", "/membership", "/certificates", "/checkout?buy=course:c05", "/cart"]) {
+  await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+  await settle(page, 500);
+  ok(`mobile 360px: no horizontal scroll on ${path}`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+}
+
+await browser.close();
+console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
+process.exit(failures ? 1 : 0);

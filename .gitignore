@@ -27,3 +27,11 @@ api/openapi.json
 # React Router / Vite
 .react-router/
 *.tsbuildinfo
+
+# Next.js
+.next/
+next-env.d.ts
+*.tsbuildinfo
+coverage/
+
+test-results/

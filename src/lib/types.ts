@@ -1,0 +1,531 @@
+// Domain model for the frontend prototype. Money is integer paise; dates are ISO 8601 UTC strings.
+// These shapes are the contract the real API/database will implement later (docs/brd-v2.txt, section 18).
+
+export type Role =
+  | "learner"
+  | "instructor"
+  | "mentor"
+  | "ta"
+  | "support"
+  | "content_manager"
+  | "finance"
+  | "super_admin";
+
+export type Channel = "email" | "whatsapp" | "sms" | "in_app";
+export type NotifCategory = "account" | "orders" | "learning" | "live" | "mentoring" | "support" | "marketing";
+export type NotifPrefs = Record<NotifCategory, Record<Channel, boolean>>;
+
+export interface ScholarProfile {
+  discipline: string;
+  status: string; // aspirant | year_1 ... | thesis_writing | submitted
+  stageId: number;
+  mode: "full_time" | "part_time";
+  institution: string;
+  topic?: string;
+  methodology: "quantitative" | "qualitative" | "mixed" | "undecided";
+  tools: string[];
+  challenges: string[];
+  goals: string[];
+  bio?: string;
+  links?: { orcid?: string; googleScholar?: string; linkedin?: string; researchGate?: string };
+}
+
+export interface User {
+  id: string;
+  email: string;
+  password: string; // prototype only: plain text, never do this for real
+  fullName: string;
+  mobile?: string;
+  avatarUrl?: string;
+  roles: Role[];
+  status: "active" | "blocked";
+  emailVerified: boolean;
+  onboarded: boolean;
+  policiesAccepted: boolean;
+  marketingOptIn: boolean;
+  createdAt: string;
+  lastLoginAt?: string;
+  profile?: ScholarProfile;
+  notifPrefs: NotifPrefs;
+  timeZone?: string; // IANA zone, default Asia/Kolkata
+  deletionRequestedAt?: string;
+}
+
+export interface InstructorProfile {
+  userId: string;
+  headline: string;
+  bio: string;
+  credentials: string[];
+  isLead?: boolean;
+}
+
+export interface PhdStage {
+  id: number;
+  slug: string;
+  title: string;
+  summary: string;
+  outcomes: string[];
+}
+
+export interface Category {
+  id: string;
+  slug: string;
+  name: string;
+}
+
+export type CourseType = "self_paced" | "cohort" | "workshop" | "hybrid";
+export type CourseLevel = "beginner" | "intermediate" | "advanced";
+export type CourseStatus = "draft" | "in_review" | "published" | "unlisted" | "archived";
+export type LessonType = "video" | "text" | "pdf" | "file" | "quiz" | "assignment" | "live" | "link";
+
+export interface Lesson {
+  id: string;
+  title: string;
+  type: LessonType;
+  durationMin: number;
+  isPreview: boolean;
+  dripDays?: number;
+  body?: string; // text lessons
+  url?: string; // external link lessons
+  quizId?: string;
+  assignmentId?: string;
+  liveSessionId?: string;
+  resourceIds?: string[];
+}
+
+export interface Section {
+  id: string;
+  title: string;
+  lessons: Lesson[];
+}
+
+export interface Course {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  outcomes: string[];
+  audience: string[];
+  prerequisites: string[];
+  faqs: { q: string; a: string }[];
+  type: CourseType;
+  level: CourseLevel;
+  language: string;
+  stageId: number;
+  categoryId: string;
+  tools: string[];
+  instructorIds: string[];
+  pricePaise: number;
+  compareAtPaise?: number;
+  saleEndsAt?: string;
+  gstRateBp: number;
+  accessDays: number | null; // null = lifetime
+  status: CourseStatus;
+  publishedAt: string;
+  rating: number;
+  ratingCount: number;
+  enrolmentCount: number;
+  hue: number; // cover colour (0-360), the prototype has no image uploads
+  badges: ("bestseller" | "new" | "live")[];
+  cohort?: { startsAt: string; endsAt: string; seats: number; seatsLeft: number };
+  /** Lessons unlock in order: each needs the one before it to be completed. */
+  sequential?: boolean;
+  sections: Section[];
+  seoTitle?: string;
+  seoDescription?: string;
+  reviewNote?: string;
+}
+
+export interface Bundle {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  type: "stage" | "tool" | "journey";
+  stageId?: number;
+  courseIds: string[];
+  extras: string[]; // e.g. "2 data clinics", "1 work review"
+  pricePaise: number;
+  isLearningPath: boolean;
+  status: "draft" | "published" | "archived";
+  hue: number;
+}
+
+export type SessionType = "live_class" | "workshop" | "webinar" | "office_hours" | "clinic" | "guest_talk" | "writing";
+export interface LiveSession {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  type: SessionType;
+  startsAt: string;
+  durationMin: number;
+  hostIds: string[];
+  capacity?: number;
+  registered: number;
+  access: "public" | "registered" | "course" | "paid";
+  courseId?: string;
+  stageId?: number;
+  pricePaise?: number;
+  joinUrl: string;
+  status: "scheduled" | "live" | "ended" | "cancelled";
+  recordingAvailable?: boolean;
+  materials: { label: string; when: "before" | "after" }[];
+}
+
+export interface Mentor {
+  userId: string;
+  headline: string;
+  bio: string;
+  expertise: string[];
+  tools: string[];
+  languages: string[];
+  price30Paise: number;
+  price60Paise: number;
+  rating: number;
+  ratingCount: number;
+  weekly: { weekday: number; start: string; end: string }[]; // weekday 0=Sun
+  bufferMin: number;
+  maxPerDay: number;
+}
+
+export type ResourceKind = "template" | "checklist" | "guide" | "dataset" | "syntax";
+export interface ResourceItem {
+  id: string;
+  title: string;
+  description: string;
+  kind: ResourceKind;
+  stageId: number;
+  discipline: string;
+  access: "free" | "registered" | "member" | "course";
+  courseId?: string;
+  sizeKb: number;
+  format: string;
+  downloads: number;
+}
+
+export interface Testimonial {
+  id: string;
+  name: string;
+  roleLine: string;
+  quote: string;
+  courseId?: string;
+  featured: boolean;
+  consent: boolean;
+}
+
+export interface HelpArticle {
+  id: string;
+  slug: string;
+  category: string;
+  title: string;
+  body: string;
+  helpful: number;
+}
+
+export interface MembershipPlan {
+  id: string;
+  code: "basic" | "pro" | "premium";
+  name: string;
+  tagline: string;
+  monthlyPaise: number;
+  annualPaise: number;
+  features: string[];
+  highlight?: boolean;
+  includesAllCourses: boolean;
+  liveAccess: boolean;
+  discountPct: number;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  type: "percent" | "flat";
+  value: number; // percent, or paise
+  maxDiscountPaise?: number;
+  minOrderPaise?: number;
+  startsAt: string;
+  endsAt: string;
+  usageLimit?: number;
+  perUserLimit?: number;
+  used: number;
+  firstPurchaseOnly: boolean;
+  active: boolean;
+}
+
+export type CartItem = { type: "course" | "bundle" | "session"; id: string };
+
+export interface Billing {
+  name: string;
+  email: string;
+  stateCode: string;
+  address: string;
+  gstin?: string;
+}
+
+export interface OrderItem {
+  type: "course" | "bundle" | "membership" | "session";
+  id: string;
+  title: string;
+  billing?: "monthly" | "annual"; // memberships
+  unitPaise: number;
+  discountPaise: number;
+  totalPaise: number;
+}
+
+export interface Order {
+  id: string;
+  orderNo: string;
+  userId: string;
+  items: OrderItem[];
+  subtotalPaise: number;
+  discountPaise: number;
+  totalPaise: number;
+  couponCode?: string;
+  status: "pending" | "paid" | "failed" | "expired" | "refunded" | "partially_refunded";
+  billing: Billing;
+  method?: "upi" | "card" | "netbanking" | "wallet" | "offline" | "free";
+  paymentRef?: string;
+  invoiceNo?: string;
+  failureReason?: string;
+  refundedPaise?: number;
+  createdAt: string;
+  paidAt?: string;
+}
+
+export interface Refund {
+  id: string;
+  orderId: string;
+  orderNo: string;
+  userId: string;
+  amountPaise: number;
+  itemIds: string[]; // order item ids (type:id) being refunded
+  reason: string;
+  status: "requested" | "approved" | "rejected";
+  creditNoteNo?: string;
+  note?: string;
+  createdAt: string;
+  decidedAt?: string;
+}
+
+export interface Subscription {
+  id: string;
+  userId: string;
+  planId: string;
+  billing: "monthly" | "annual";
+  status: "active" | "past_due" | "expired";
+  startedAt: string;
+  currentPeriodEnd: string;
+  cancelAtPeriodEnd: boolean;
+  orderId?: string;
+}
+
+export interface Enrolment {
+  id: string;
+  userId: string;
+  courseId: string;
+  source: "purchase" | "bundle" | "membership" | "admin" | "free";
+  orderId?: string;
+  startsAt: string;
+  expiresAt: string | null;
+  status: "active" | "revoked" | "expired";
+  completedAt?: string;
+}
+
+export interface LessonProgress {
+  userId: string;
+  lessonId: string;
+  courseId: string;
+  status: "in_progress" | "completed";
+  positionSec: number;
+  completedAt?: string;
+}
+
+export interface AppNotification {
+  id: string;
+  userId: string;
+  category: NotifCategory;
+  title: string;
+  body: string;
+  href?: string;
+  createdAt: string;
+  read: boolean;
+}
+
+export interface Lead {
+  id: string;
+  type: "newsletter" | "contact" | "institutional" | "webinar";
+  name?: string;
+  email: string;
+  institution?: string;
+  message?: string;
+  createdAt: string;
+}
+
+export interface MailMessage {
+  id: string;
+  to: string;
+  subject: string;
+  body: string;
+  link?: string;
+  createdAt: string;
+}
+
+export interface AuthToken {
+  token: string;
+  userId: string;
+  kind: "verify_email" | "reset_password" | "otp";
+  expiresAt: string;
+  usedAt?: string;
+}
+
+export interface AuditEntry {
+  id: string;
+  actorId: string;
+  action: string;
+  entity: string;
+  detail: string;
+  createdAt: string;
+}
+
+export interface Review {
+  id: string;
+  courseId: string;
+  userId?: string;
+  authorName: string;
+  rating: number; // 1-5
+  text: string;
+  createdAt: string;
+  reply?: { by: string; text: string };
+  status: "visible" | "hidden";
+}
+
+export interface SessionRegistration {
+  id: string;
+  sessionId: string;
+  userId?: string; // guests register with name and email only
+  name: string;
+  email: string;
+  status: "registered" | "waitlist" | "cancelled" | "attended";
+  createdAt: string;
+}
+
+export interface Certificate {
+  id: string;
+  certificateNo: string;
+  userId: string;
+  courseId?: string;
+  bundleId?: string;
+  recipientName: string;
+  title: string;
+  hours: number;
+  type: "completion" | "participation" | "learning_path" | "distinction";
+  issuedAt: string;
+  status: "valid" | "revoked";
+  revokedReason?: string;
+  nameCorrection?: { requestedName: string; status: "pending" | "approved" | "rejected"; requestedAt: string };
+}
+
+export interface QuizQuestion {
+  id: string;
+  type: "single" | "multi" | "true_false";
+  text: string;
+  options: { id: string; text: string }[];
+  correct: string[]; // option ids
+  explanation: string;
+}
+
+export interface Quiz {
+  id: string;
+  courseId: string;
+  lessonId: string;
+  title: string;
+  passPct: number;
+  questions: QuizQuestion[];
+}
+
+export interface QuizAttempt {
+  id: string;
+  userId: string;
+  quizId: string;
+  courseId: string;
+  answers: Record<string, string[]>; // question id -> chosen option ids
+  scorePct: number;
+  passed: boolean;
+  createdAt: string;
+}
+
+export interface Assignment {
+  id: string;
+  courseId: string;
+  lessonId: string;
+  title: string;
+  brief: string;
+  rubric: string[];
+  maxMb: number;
+}
+
+export interface Submission {
+  id: string;
+  assignmentId: string;
+  courseId: string;
+  userId: string;
+  text: string;
+  fileName?: string;
+  status: "submitted" | "graded" | "revision";
+  grade?: number; // 0-100
+  feedback?: string;
+  submittedAt: string;
+  gradedAt?: string;
+}
+
+export interface Doubt {
+  id: string;
+  userId: string;
+  courseId: string;
+  lessonId?: string;
+  text: string;
+  status: "open" | "answered" | "resolved";
+  createdAt: string;
+  replies: { id: string; by: string; byName: string; role: "learner" | "staff"; text: string; createdAt: string }[];
+}
+
+export interface AppState {
+  seedVersion: string;
+  sessionUserId: string | null;
+  users: User[];
+  instructors: InstructorProfile[];
+  mentors: Mentor[];
+  stages: PhdStage[];
+  categories: Category[];
+  courses: Course[];
+  bundles: Bundle[];
+  sessions: LiveSession[];
+  resources: ResourceItem[];
+  testimonials: Testimonial[];
+  helpArticles: HelpArticle[];
+  plans: MembershipPlan[];
+  coupons: Coupon[];
+  carts: Record<string, CartItem[]>; // key: user id, or "anon"
+  orders: Order[];
+  enrolments: Enrolment[];
+  progress: LessonProgress[];
+  reviews: Review[];
+  registrations: SessionRegistration[];
+  certificates: Certificate[];
+  refunds: Refund[];
+  subscriptions: Subscription[];
+  quizzes: Quiz[];
+  quizAttempts: QuizAttempt[];
+  assignments: Assignment[];
+  submissions: Submission[];
+  doubts: Doubt[];
+  notifications: AppNotification[];
+  leads: Lead[];
+  mailbox: MailMessage[];
+  tokens: AuthToken[];
+  audit: AuditEntry[];
+  counters: { order: number; invoice: number };
+}

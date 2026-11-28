@@ -1,0 +1,118 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+/* Map design tokens (styles/tokens.css) into the Tailwind theme. */
+@theme inline {
+  --color-*: initial;
+  --color-white: var(--oa-neutral-0);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-neutral-50: var(--oa-neutral-50);
+  --color-neutral-100: var(--oa-neutral-100);
+  --color-neutral-200: var(--oa-neutral-200);
+  --color-neutral-300: var(--oa-neutral-300);
+  --color-neutral-400: var(--oa-neutral-400);
+  --color-neutral-500: var(--oa-neutral-500);
+  --color-neutral-600: var(--oa-neutral-600);
+  --color-neutral-700: var(--oa-neutral-700);
+  --color-neutral-800: var(--oa-neutral-800);
+  --color-neutral-900: var(--oa-neutral-900);
+  --color-accent-50: var(--oa-accent-50);
+  --color-accent-100: var(--oa-accent-100);
+  --color-accent: var(--oa-accent-600);
+  --color-accent-700: var(--oa-accent-700);
+  --color-accent-800: var(--oa-accent-800);
+  --color-accent-fg: var(--oa-accent-fg);
+  --color-success-50: var(--oa-success-50);
+  --color-success: var(--oa-success-600);
+  --color-success-800: var(--oa-success-800);
+  --color-warning-50: var(--oa-warning-50);
+  --color-warning: var(--oa-warning-600);
+  --color-warning-800: var(--oa-warning-800);
+  --color-danger-50: var(--oa-danger-50);
+  --color-danger: var(--oa-danger-600);
+  --color-danger-700: var(--oa-danger-700);
+  --color-danger-800: var(--oa-danger-800);
+  --color-bg: var(--oa-bg);
+  --color-surface: var(--oa-surface);
+  --color-border: var(--oa-border);
+  --color-text: var(--oa-text);
+  --color-muted: var(--oa-text-muted);
+  --color-focus: var(--oa-focus);
+
+  --radius-sm: var(--oa-radius-sm);
+  --radius-md: var(--oa-radius-md);
+  --radius-lg: var(--oa-radius-lg);
+  --radius-xl: var(--oa-radius-xl);
+
+  --spacing: var(--oa-spacing);
+  --spacing-tap: var(--oa-tap-target);
+
+  --font-display: var(--oa-font-display);
+  --font-sans: var(--oa-font-body);
+  --text-xs: var(--oa-text-xs);
+  --text-sm: var(--oa-text-sm);
+  --text-base: var(--oa-text-base);
+  --text-lg: var(--oa-text-lg);
+  --text-xl: var(--oa-text-xl);
+  --text-2xl: var(--oa-text-2xl);
+  --text-3xl: var(--oa-text-3xl);
+  --text-4xl: var(--oa-text-4xl);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display text-text;
+  }
+
+  /* Visible focus ring for keyboard users only (NFR-10). */
+  :focus-visible {
+    outline: 3px solid var(--oa-focus);
+    outline-offset: 2px;
+  }
+
+  /* Minimum 44px tap target for interactive controls (FR-MOB-01). */
+  button,
+  [role="button"],
+  [role="tab"],
+  [role="switch"],
+  select,
+  input:not([type="checkbox"], [type="radio"], [type="hidden"]) {
+    min-height: var(--oa-tap-target);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Printing an invoice or certificate: drop the site chrome. */
+@media print {
+  header,
+  nav,
+  aside,
+  .no-print,
+  [aria-label="Prototype controls"] {
+    display: none !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+}

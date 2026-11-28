@@ -1,93 +1,19 @@
 name: CI
-
 on:
   pull_request:
   push:
-    branches: [main]
-
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
-permissions:
-  contents: read
-
+    branches: [develop, main]
 jobs:
-  api:
+  check:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: api
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: oa
-          POSTGRES_PASSWORD: oa
-          POSTGRES_DB: one_academy
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U oa -d one_academy"
-          --health-interval 2s --health-timeout 3s --health-retries 30
-      redis:
-        image: redis:7
-        ports: ["6379:6379"]
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 2s --health-timeout 3s --health-retries 30
-    env:
-      ENV: test
-      DATABASE_URL: postgresql+psycopg://oa:oa@localhost:5432/one_academy
-      TEST_DATABASE_URL: postgresql+psycopg://oa:oa@localhost:5432/one_academy_test
-      REDIS_URL: redis://localhost:6379/0
-      TEST_REDIS_URL: redis://localhost:6379/15
-    steps:
-      - uses: actions/checkout@v4
-      - name: WeasyPrint system libraries
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-          cache-dependency-glob: api/uv.lock
-      - run: uv sync --locked
-      - run: uv run ruff check .
-      - run: uv run ruff format --check .
-      - run: uv run alembic upgrade head
-      - run: uv run pytest --cov=app --cov-report=term-missing:skip-covered
-
-  web:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: web
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
       - run: npm ci
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
+      - run: npm run test
       - run: npm run build
-
-  contract:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
-        with:
-          enable-cache: true
-          cache-dependency-glob: api/uv.lock
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: cd api && uv sync --locked
-      - run: cd web && npm ci
-      - run: make api-client
-      - name: Fail if the generated API client is out of date
-        run: git diff --exit-code -- web/app/lib/api/schema.d.ts
