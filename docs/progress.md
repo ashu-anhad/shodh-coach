@@ -1,19 +1,69 @@
 # Build progress and how to resume
 
-**Last updated:** 30 Oct 2026
-**Working branch:** `develop` (the trunk). The old `module/*` branches are stale backups from the retired Foreman agent; ignore or delete them.
-**Model and plan:** Claude Sonnet 5.5 on a Pro plan (limits are tight, so work one module at a time and commit often).
+**Last updated:** 28 Nov 2026 (Round 4 done)
+**Working branch:** `develop`. Nothing from Step 1 is committed yet (see "Uncommitted work").
+**Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
 
-**Current task: Module 02 (identity and access). Backend is about 60% written and committed as a lint-clean WIP commit. It has no tests of its own yet. The frontend part hasn't started.**
+**Step 1: the full frontend with no backend, in Next.js. Rounds 0 to 4 are done (foundation, public site, accounts and learner home, learning, commerce and credentials). Next: Round 5 (my sessions, mentoring, doubts, tickets).**
+
+The stack changed on 28 Nov 2026 to **Next.js + PostgreSQL only** (BRD v2.0, `docs/brd-v2.txt`). The old Python/FastAPI and React/Vite code is removed. Scope chosen by the founder: **P1 screens for every portal**, as a **working prototype** (sample data saved in the browser), old code **removed without a tag**.
 
 First steps of the next session:
 
-1. Read this file, then `docs/modules/phase-1a-mvp/02-identity-access.md` (the spec).
-2. `git status` on `develop` should be clean; the module 02 files listed below are in the WIP commit.
-3. Start the services if they aren't running: `make services` (Docker/OrbStack must be open; if `docker` isn't found: `export PATH="$HOME/.orbstack/bin:/opt/homebrew/bin:$PATH"`). Local run steps: [`running-locally.md`](running-locally.md).
-4. Do "Remaining work for module 02" below in order, run `make lint` and `make test`, then commit.
+1. Read this file, then `docs/frontend-plan.md` (architecture, conventions, the screen inventory by round).
+2. `git status`: expect a large set of uncommitted changes (see below). Ask the founder before committing.
+3. `npm install` if `node_modules` is missing, then `npm run dev` (http://localhost:3000).
+4. Start **Round 5** from the plan, in order. Tick items in `docs/frontend-plan.md` as they ship.
+5. Before finishing any round: `npm run check` and `npm run e2e`.
+
+## What Round 0 delivered
+
+- Next.js 16 app at the repo root: Tailwind tokens, the ported accessible UI library, domain types, sample data (23 courses, 6 bundles, 10 sessions, 4 mentors, 18 resources, 12 staff and demo accounts plus 24 learners, plans, coupons, starting orders and progress for Priya and Rajesh).
+- The "database" (`src/lib/store.ts`: saved in the browser, synced across tabs), hooks, selectors, permissions, and an auth service with sign-up, login, email verification, password reset, mobile OTP, mock Google sign-in and policy consent.
+- Layouts and guards for the public site, auth pages, learner app, instructor studio and admin, with permission-filtered menus.
+- Demo panel (gear button): switch account, reset data, mock mailbox at `/dev/mailbox`.
+- Pages: home, login (with demo accounts), sign-up, 404, placeholders for dashboard, studio and admin.
+- Checks: lint and typecheck clean, 42 unit tests (17 auth service, 25 colour contrast), browser smoke test with 17 checks (`e2e/smoke.mjs`), production build passes, CI workflow rewritten for Node.
+
+## What Round 1 delivered
+
+- All public pages in the plan, under `src/app/(public)/(site)/` (shared centred container; the home page keeps its own layout): roadmap, catalogue (URL-synced filters, typo-tolerant search across courses, bundles, sessions and instructors, mobile filter drawer), course page (syllabus, preview modal with `MockVideo`, reviews, sale countdown, bundle links), bundles, pricing (monthly/yearly toggle), live list and detail (guest registration, waitlist, cancel, add to calendar), instructors, mentors (next 14 days of slots), about, contact (general and institutional), FAQ, legal (draft text marked pending legal review, `src/data/legal.ts`), help centre, resources (access rules, download), certificate check, and a basic cart.
+- Helpers: `src/lib/search.ts`, `slots.ts`, `calendar.ts`, services `sessions.ts` and `resources.ts`, `Countdown`, `MockVideo` (reused in Round 3). New seed collections: reviews, session registrations, certificates (`SEED_VERSION` is `r1-1`).
+- Placeholder pages (`PlaceholderPage`) exist for every later route so no link 404s. Each states its round.
+- Checks: lint and typecheck clean, 53 unit tests, build passes, browser smoke test now 40+ checks including Round 1 journeys.
+- Known gaps for later rounds: cart has no coupons or GST (Round 4); `isMember` always returns false (Round 4); `/mentoring/book/[id]` is a placeholder that receives `?start=&d=` (Round 5); live "Join now" and recordings link nowhere real until Rounds 3 and 5.
+
+## What Round 2 delivered
+
+- Auth pages: `/forgot-password`, `/reset-password`, `/verify-email` (token or resend), `/login/otp`, `/login/google` (mock account chooser; a new Google user goes to consent first).
+- Onboarding: `/onboarding/consent` and the four-step `/onboarding` questionnaire (the PhD status sets the starting stage). Both sit under `src/app/onboarding/` with a login-only guard.
+- Learner area: `/dashboard` (resume card, my courses with progress, upcoming sessions, recommended for the stage), `/my-roadmap` (current stage, change stage), `/notifications` (filters, mark read), `/account` (profile, security, notification preferences, privacy: data download, deletion request with 30-day cancel, grievance officer), unverified-email banner in the shell.
+- Service `src/lib/services/account.ts` with 6 unit tests. `User` gained `timeZone` and `deletionRequestedAt`.
+- Checks: lint and typecheck clean, 59 unit tests, build passes, browser smoke test passes (new Round 2 journeys: password reset, Google sign-up through onboarding, dashboard, roadmap, notifications, account, 360px).
+- Known gaps: the chosen time zone is stored but only `<DateTime>` would use it (most pages still show IST); "Open doubts" on the dashboard is a fixed 0 until Round 5; the resume and course links go to `/learn/[slug]`, which Round 3 builds.
+- If `npm run check` fails with errors in `.next/dev/types` after adding a route, delete `.next/dev/types` and rerun (stale generated types from the dev server).
+
+## What Round 3 delivered
+
+- Player at `/learn/[slug]/[lesson]` (`/learn/[slug]` jumps to the next lesson): mock video with speed, captions, resume position, keyboard shortcuts and auto-complete at 90%; text, PDF, file, live and link lessons with manual "mark complete"; outline sidebar (drawer on phones) with done and lock states; previous and next; drip and sequential locks; resources tab; per-lesson doubt thread; review tab.
+- Quiz taking with marked results and explanations (pass mark 60%, unlimited retakes), assignment submit with file checks, graded feedback view (seeded for lessons Priya has finished), reviews (one per learner, editable, needs 25% progress, updates the course rating), completion and automatic certificate issue (one per course, with notification and mock email).
+- Data: `quizzes`, `quizAttempts`, `assignments`, `submissions`, `doubts` collections; every quiz lesson has the same three sample questions and every assignment the same brief (`src/data/assessments.ts`); cohort and hybrid courses are `sequential`, cohort lessons drip 7 days per section. `SEED_VERSION` is `r3-1`.
+- Code: `src/lib/learning.ts` (locks, certificate numbers), `src/lib/services/learning.ts` (13 tests), `src/lib/useNow.ts`, `src/components/learning/*`.
+- Checks: lint and typecheck clean, 72 unit tests, build passes, browser smoke test passes with new Round 3 journeys.
+- Known gaps: staff replies to doubts, grading and review replies arrive with the studio (Round 6); `/doubts` list is Round 5; `/certificates` page is Round 4 (certificates are already issued); no real video or PDF, as planned for the prototype.
+
+## What Round 4 delivered
+
+- Cart (`/cart`) with coupon, de-duplication (owned courses, courses inside a bundle in the cart) and GST included; "Buy now" goes to `/checkout?buy=course:ID` and skips the cart; free courses enrol at once with no form (`enrolFree`).
+- Checkout (`/checkout`): billing details with state (decides CGST+SGST or IGST) and optional GSTIN check, terms, coupon, mock payment window with three outcomes (success, declined card that can be retried, pending that completes on "Check payment status"), `/checkout/[orderNo]/status`. A zero total completes with no payment and no invoice. Unverified email cannot buy. Coupon rules are checked when the order is created.
+- Orders (`/orders`, `/orders/[orderNo]`), GST tax invoice (`/orders/[orderNo]/invoice`, print to PDF), refund request with automatic eligibility (courses and bundles: 7 days and under 20% done; session tickets: until 24 h before; memberships: 48 h), a "Prototype: act as finance" approve or reject panel (the real screen is Round 7) that revokes access and issues a credit note.
+- Membership (`/membership`, also `?plan=&billing=` from the pricing page): subscribe through checkout, auto-renewal on or off, past-due with 3 days of grace, expiry that locks membership courses but keeps progress, "Prototype: simulate billing events". Members get every published course through `membership` enrolments; `isEnrolmentLive` (expiry-aware) replaces the old status-only check everywhere.
+- Certificates (`/certificates`, `/certificates/[no]`): list, certificate with QR to `/verify`, print to PDF, Add to LinkedIn, one-time name correction request (approve in Round 7). Learning-path certificates are issued when every course of a bought path is completed.
+- Code: `src/lib/pricing.ts` (GST split, coupons, quote, refund eligibility; 12 tests), services `orders.ts`, `refunds.ts`, `membership.ts`, `certificates.ts` (13 tests), `src/components/commerce/*`. New collections `refunds`, `subscriptions`; `SEED_VERSION` is `r4-1`; Rajesh has a seeded Pro subscription.
+- Checks: lint and typecheck clean, 97 unit tests, build passes, browser smoke test passes with the new journeys.
+- Known gaps: seller legal name, GSTIN and SAC on invoices are placeholders in `src/config/site.ts` until the CA confirms; pending orders never auto-expire (30 min in the matrix); no WhatsApp confirmation; mentoring and review credits in the cart arrive with Round 5; invoice "download" is print to PDF.
 
 ## Update SOP: do this whenever work stops
 
@@ -41,119 +91,46 @@ First steps of the next session:
 
 If this file and the code disagree, trust the code and fix the file.
 
-## Module status
+## Round status
 
-| # | Module | Status | Notes |
-|---|---|---|---|
-| 00 | Foundation | **done**, merged | API/web skeletons, Docker services (Postgres 5433, Redis, Mailpit, MinIO), CI, health check |
-| 01 | Frontend shell | **done**, committed (`3d0e382`) | Layouts, routing, auth guards, UI components, i18n, placeholder pages. Verified in a browser |
-| 02 | Identity and access | **in progress** | See below |
-| 04 | Catalogue and public site | not started | |
-| 05 | Course builder and video | not started | |
-| 06 | Learning and progress | not started | |
-| 10 | Notifications | not started | Replaces the mail seam from module 02 |
-| 07 | Commerce and checkout | not started | |
-| 03 | Profile and roadmap | not started | |
-| 08 | Assessments and certificates | not started | |
-| 09 | Live sessions | not started | |
-| 11 | Admin back office | not started | |
-| 12 | Testing and QA | not started | |
-| 13 | Deployment | not started | Needs the founder: AWS, Razorpay KYC |
-
-Build order for the rest of Phase 1a: 02, 04, 05, 06, 10, 07, 03, 08, 09, 11, 12, 13. Phases 1b and 2 follow ([`modules/README.md`](modules/README.md)).
-
-Realistic goal on a Pro plan: a launchable "sell and stream courses" slice: 02, 04, 05, 06, 07, minimal 08, 13.
-
-## Module 02: what exists
-
-All under `api/`, committed as a WIP commit. Verified so far: every module imports, migration `0002` applies cleanly to the test database, `ruff check` and `ruff format --check` pass, and the 12 existing tests still pass. None of the new code has tests of its own yet, and none of it is wired into the app.
-
-| File | State |
-|---|---|
-| `pyproject.toml`, `uv.lock` | `email-validator` added |
-| `app/core/config.py` | added `MAX_CONCURRENT_SESSIONS`, `SESSION_TTL_DAYS`, `POLICY_VERSION`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_NAME`, `SMTP_HOST`, `SMTP_PORT` |
-| `app/core/errors.py` | `AppError` and `error_response` accept `headers` (for `Retry-After`) |
-| `app/core/security.py` | argon2 hash/verify (dummy-hash timing equalisation), password policy, signed tokens, random tokens |
-| `app/core/ratelimit.py` | `check_rate_limit` (Redis fixed window) and `rate_limit_ip` dependency; 429 with `Retry-After` |
-| `app/core/csrf.py` | double-submit middleware; issues `oa_csrf` on the first response when the cookie is missing; exempts `/api/webhooks/*`; `set_csrf_cookie` helper |
-| `app/modules/identity/permissions.py` | permission constants, seeded roles and role-permission map |
-| `app/modules/identity/models.py` | User, Role, Permission, AuthIdentity, PasswordResetToken, Consent, AccountRequest, AuditLog. `User.roles` is lazy on purpose (see access cache) |
-| `alembic/versions/..._0002_identity_and_access.py` | generated and reviewed; **not applied** to the dev DB (still at `0001`) |
-| `app/modules/identity/access.py` | roles/permissions cached in Redis (`perm:{user_id}`, 5 min); `clear_access_cache` |
-| `app/modules/identity/sessions.py` | Redis sessions, concurrent-session eviction, sliding TTL, cookie helpers, `public_id` |
-| `app/modules/identity/audit.py` | `audit.record(...)` |
-| `app/modules/identity/mail.py` | mail seam, see "Mail" below |
-| `app/modules/identity/schemas.py` | all request/response models |
-| `app/modules/identity/service.py` | signup, verify, login with lockout, reset, change password/email, profile, consents, account requests, grant/revoke role, Google find/link/create |
-| `app/modules/identity/common_passwords.txt` | **starter list** (about 150 entries). Replace its contents with the 10+ character lines of a larger public list (e.g. SecLists 10k) before launch |
-
-**Lint state:** clean. Keep it clean: run `cd api && uv run ruff format app && uv run ruff check . ` before every commit.
-
-## Remaining work for module 02 (in order)
-
-1. **`app/core/deps.py`:** `current_user_optional`, `current_user` (401), `verified_user` (403 `email_not_verified`), `require_permission(*codes)` (uses `access.load_access`; 403 `forbidden`). Blocked or deleted users get their session destroyed and are treated as logged out.
-2. **Routers:**
-   - `identity/router.py`: `/api/auth/*`: signup, verify-email, resend-verification, login, logout (idempotent 204), logout-all, me (200 `null` when logged out), forgot-password, reset-password, csrf, and the two Google routes.
-   - `identity/me_router.py`: `/api/me/*`: patch profile, change-password, change-email, sessions (list/delete), consents (get/put), accept-policies, account-requests (get/post).
-   - Rate limits: login 10/15 min per IP and 5/15 min per email; signup 5/h per IP; forgot-password and resend-verification 3/h per email. Per-email limits call `check_rate_limit` inside the handler (a dependency can't read the body).
-3. **`identity/google.py`:** Authlib OAuth client (scopes `openid email profile`). Redirect URI is `{APP_BASE_URL}/api/auth/google/callback`. Needs Starlette `SessionMiddleware` (cookie `oa_oauth`, 10 min) for the OAuth state and `next`. `next` must be a relative path (reject `//`, schemes, backslashes). New Google users go to `/onboarding/consent?next=...`. Route returns 503 `google_not_configured` when `GOOGLE_CLIENT_ID` is empty. Run blocking DB work with `run_in_threadpool`.
-4. **`app/main.py`:** add `CSRFMiddleware` (order: RequestID outermost, then Maintenance, then CSRF) and `SessionMiddleware`; include both routers under `/api`.
-5. **Seed (`app/seed.py` `SEEDERS`):** sync permissions, roles and role-permissions idempotently (system roles get exactly their listed permissions); create the first super admin from `SEED_ADMIN_EMAIL` with a random password printed once, verified and onboarded. Add `SEED_ADMIN_EMAIL`, `SMTP_*`, `MAX_CONCURRENT_SESSIONS` to `api/.env.example`.
-6. **Tests (`api/tests/`):** `conftest.py` needs an autouse fixture that flushes Redis db 15 before each test, a seeded-roles fixture, and a CSRF helper (GET first to receive `oa_csrf`, then send `X-CSRF-Token`). Cover every item in the guide's Tests section:
-   - signup rejects missing consents, weak password, duplicate email (case-insensitive)
-   - lockout after 10 failures and unlock after 15 minutes (use freezegun and call `service.login` directly; the HTTP rate limit would trip first)
-   - third session evicts the oldest when the limit is 2
-   - POST without CSRF returns 403; webhook paths exempt
-   - `require_permission`: super_admin allowed, learner denied, cache cleared on role change
-   - password reset: single use, expires after 1 hour, logs out all sessions
-   - Google callback: links an existing verified email, rejects external `next` (monkeypatch Authlib's `authorize_access_token`)
-   - rate limiter 429 with `Retry-After`
-   - plus: login never reveals whether an email exists; blocked user gets 403
-7. **Apply and seed locally:** `make migrate`, then `make seed` (set `SEED_ADMIN_EMAIL` in `api/.env` first).
-8. **Regenerate the API client:** `make api-client`, then delete the `AuthPaths` shim in `web/app/lib/auth/me.ts` and call `api` directly. Add `consent_required?: boolean` to the `Me` type.
-9. **Frontend** (replace the placeholders in `web/app/routes/`; use the existing UI components, react-hook-form and zod):
-    - `signup.tsx`, `login.tsx` (respects `?next=` via `safeNext`), `verify-email.tsx` (calls the API, shows success or an expired link with a resend button), `forgot-password.tsx`, `reset-password.tsx`
-    - **`account.tsx`** with tabs: Profile, Security (change password, session list with per-session logout, log out everywhere), Communication (marketing switch), Privacy (data-export and deletion requests with a confirmation step, grievance officer contact)
-    - **`onboarding-consent.tsx`** (new): register it in `routes.ts` inside the app layout; update `web/app/lib/auth/guards.ts` to redirect to `/onboarding/consent` when `me.consent_required`
-    - unverified-email banner in `routes/app.tsx` with a resend button
-    - "Continue with Google" button (a plain link to `/api/auth/google/login?next=...`)
-10. **Verify:** `make lint`, `make test`, then run the app and walk the flow in a browser: sign up, find the email in Mailpit (http://localhost:8025), verify, log in, reset password, open a third browser and confirm the oldest session is logged out.
-11. **Commit** module 02 and update this file.
-
-Done-when checklist is in the module guide. Google login can't be tested live without `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`; cover the logic with the monkeypatched test and list the live check as a founder task.
-
-## Design decisions made during module 02
-
-Marked **built** where the code already reflects them, **planned** where the next steps must implement them.
-
-| Decision | State | Why |
+| Round | Scope | Status |
 |---|---|---|
-| Sessions are loaded in a dependency, not a middleware (the guide says middleware) | planned | The project is sync everywhere; sync Redis calls in an async middleware would block the event loop |
-| Roles and permissions come from a 5-minute Redis cache, so `User.roles` is lazy | built | `/api/auth/me` runs on every page load; keeps it to about one DB query |
-| `oa_csrf` is issued on the first response when the cookie is missing | built | The web client copies the cookie into a header, so a first-time visitor's first POST (signup) needs it already |
-| Session ids shown to users are a hash (`public_id`), not the cookie value | built | Exposing real ids would defeat the `httpOnly` cookie |
-| Change-password keeps the current session and logs out the others | planned | Standard hardening; guide only requires logout-all on reset |
-| Change-password and change-email require the current password (skipped for Google-only accounts) | built (service) | Stops a hijacked session from taking over the account |
-| Lockout: 10 failures sets a 15-minute lock and resets the counter; locked login returns 429 `login_locked` | built | Matches the guide; counter reset avoids instant re-lock after unlocking |
-| Login errors say "Email or password is incorrect" even for unknown emails; argon2 always runs once | built | Prevents email probing by message or timing |
-| Added endpoints the UI needs: `GET /api/me/consents`, `POST /api/me/accept-policies`, `GET /api/me/account-requests`; `MeOut.consent_required` | planned | Communication tab, Google consent screen and Privacy tab need them |
-| Reset-link email: weak new password does not burn the token | built | User can retry |
+| 0 | foundation, home, login, sign-up, guards | **done** |
+| 1 | public site (roadmap, catalogue, course page, bundles, pricing, live, instructors, mentors, about, contact, FAQ, legal, help, resources, certificate check) | **done** |
+| 2 | accounts, onboarding, learner home, account settings, notifications | **done** |
+| 3 | course player, quizzes, assignments, reviews | **done** |
+| 4 | cart, checkout, orders, invoices, refunds, memberships, certificates | **done** |
+| 5 | my sessions, mentoring, doubts, tickets | not started |
+| 6 | instructor studio | not started |
+| 7 | admin back office | not started |
+| 8 | polish, accessibility, journeys, founder walkthrough | not started |
 
-## Mail (until module 10)
+Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are the largest.
 
-`identity/mail.py` is a seam. Tests collect messages in `mail.OUTBOX`; local development sends over SMTP to Mailpit (http://localhost:8025); staging and production only log a warning. Module 10 replaces `deliver()` with templated, queued SES delivery. Failures never fail the request.
+## Uncommitted work
+
+Everything from Step 1 is uncommitted on `develop`: the new `src/`, `e2e/`, `package.json` and lock file, config files, `Makefile`, `.github/workflows/ci.yml` (and the deleted `deploy-staging.yml`), the removed `api/` and `web/`, BRD v2.0, the rewritten docs and stale banners. Say if you want a commit. Suggested split: (1) remove old code, (2) BRD v2 and docs, (3) the new app.
+
+## Recovering the old code
+
+The old Python and React code is in git history, not deleted from it. `b885c74` has the identity-module backend (`api/`), and `57398f1` is the last commit that still has `web/`. Example: `git show b885c74:api/app/modules/identity/service.py`. The old module 02 service holds useful business rules (lockout, concurrent sessions, reset tokens) for Step 2.
+
+## Stale docs (written for the old stack)
+
+`docs/timeline.md`, `docs/modules/` (28 guides), `docs/runbooks/`, `docs/qa/payment-matrix.md`, `docs/one-academy-plan.html`, `docs/architecture.svg`, and the whole `infra/` folder (Docker Compose with Redis and MinIO, staging setup). The Markdown ones carry a STALE banner. Rewrite them for Step 2 (backend). Their requirements and business rules are still valid.
 
 ## Environment notes
 
-- Local servers from the earlier browser check may still be running (API :8000, web :5173). Stop them with `make services-down` plus killing the `uvicorn` and `vite` processes, or ignore them.
-- Database port is **5433** (not 5432). Tests use database `one_academy_test` (created automatically) and Redis db 15.
-- Open the web app at **http://localhost:5173**, not `127.0.0.1`.
-- Dev DB is at migration `0001`; `make migrate` applies `0002`.
+- A dev server may still be running on port 3000 (`pgrep -fl next`). Stop it with `pkill -f "next dev"`.
+- `AGENTS.md` at the repo root is generated by `next dev` (a framework note about breaking changes). Leave it; committing it keeps the tree clean.
+- `npm run e2e` needs Chrome; the helper packages for it are dev dependencies in `package.json`.
 
 ## Open items waiting on the founder
 
-- **CLAUDE.md rules proposed, not yet approved:** (1) never read `docs/brd.txt` whole, search it first; (2) load the `/claude-api` skill only when writing code that calls the Claude API.
-- **Telegram bot:** delete `@Oneacademy_foreman_bot` via @BotFather (`/deletebot`); its token appeared in chat.
-- **Stale branches:** `module/00-foundation` and `module/01-frontend-shell` can be deleted.
-- **Decisions pending** in [`decisions.md`](decisions.md): production database single-AZ vs Multi-AZ; GST/SAC treatment (CA).
-- **Accounts for later modules:** Google OAuth client (module 02 live check), Mux (05), Razorpay test keys (07), AWS and Razorpay KYC (13).
+- **BRD v2.0 deviations to acknowledge** (`docs/brd-v2.txt` Section 27): no malware scanning, 25 MB file limit, scaling add-ons later. Also Q-16 (file rules) and Q-17 (hosting target).
+- **Commit** the Step 1 work (see above).
+- **`infra/`:** delete it now or keep it until Step 2.
+- **Telegram bot** `@Oneacademy_foreman_bot`: delete via @BotFather (`/deletebot`); its token appeared in chat.
+- **Stale git branches** `module/00-foundation`, `module/01-frontend-shell`: safe to delete.
+- **Earlier proposals not yet approved:** (1) a CLAUDE.md rule to search the BRD instead of reading it whole (now `docs/brd-v2.txt`); (2) a rule to load the `/claude-api` skill only when needed.
+- **Pending decisions** in `docs/decisions.md`: production database single-AZ vs Multi-AZ (now part of Q-17), GST/SAC treatment (CA).

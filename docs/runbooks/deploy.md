@@ -1,3 +1,5 @@
+> **STALE (28 Nov 2026):** this document was written for the earlier Python/FastAPI + React stack, which has been replaced by Next.js + PostgreSQL only (BRD v2.0). Use it for requirements and business rules only. It will be rewritten for Step 2. Current plan: [`docs/frontend-plan.md`](../frontend-plan.md).
+
 # Runbook: deploy to production
 
 **Use when:** releasing a new version. Normal releases go through CI; the manual steps are for when CI is unavailable.

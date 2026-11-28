@@ -1,3 +1,5 @@
+> **STALE (28 Nov 2026):** this document was written for the earlier Python/FastAPI + React stack, which has been replaced by Next.js + PostgreSQL only (BRD v2.0). Use it for requirements and business rules only. It will be rewritten for Step 2. Current plan: [`docs/frontend-plan.md`](../frontend-plan.md).
+
 # Payment test matrix
 
 Run on **staging with Razorpay test mode** during week 3 (module 12), and again for P1, P3 and P11 on production with a ₹1 test product (refund afterwards).
