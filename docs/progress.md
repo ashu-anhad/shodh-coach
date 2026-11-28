@@ -1,7 +1,7 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (B7a committed in `ccef4d4`; Resend email provider built after it, **uncommitted**)
-**Working branch:** `develop`. The Resend provider is uncommitted (see "Uncommitted work").
+**Last updated:** 28 Nov 2026 (B7a committed in `ccef4d4`; Resend email provider committed in `c2b400e`, both pushed)
+**Working branch:** `develop` (also Vercel's production branch: every push deploys production). Nothing is uncommitted.
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
@@ -10,7 +10,7 @@
 
 **After `ccef4d4`: email through Resend is built** (`src/server/providers/resend.ts`, 3 tests in `resend.test.ts`; `EMAIL_PROVIDER=resend`, `EMAIL_API_KEY`; job id as Idempotency-Key; production without Resend fails sends instead of using the mock). The founder's sending-only key is in `.env.local` and in Vercel Production (sensitive), with `EMAIL_PROVIDER=resend`. A test send to `delivered@resend.dev` was refused: **shodhcoach.com is not verified in Resend**. The domain's DNS is at Hostinger (`dns-parking.com`) and has no mail records yet. Production is still in demo mode (the founder wants API mode; not switched yet: the question about an empty catalogue, maintenance mode, the scheduler and the first admin was interrupted).
 
-First step next session: commit the Resend work if the founder agrees; check whether the founder verified shodhcoach.com in Resend (`go-live.md` 1.2), then repeat the test send; then switch production to API mode (go-live 1.4) after asking about maintenance mode and the empty catalogue.
+First step next session: check whether the founder verified shodhcoach.com in Resend (`go-live.md` 1.2), then repeat the test send; then switch production to API mode (go-live 1.4) after asking about maintenance mode and the empty catalogue.
 
 Founder's choices for B7 (28 Nov, in `docs/decisions.md`): email through Resend (first deferred, then chosen the same day); domain shodhcoach.com; error tracking is Vercel logs only; analytics is Vercel Web Analytics; scheduler is Supabase pg_cron; build live Google sign-in now; load test locally now, staging later.
 
@@ -216,7 +216,7 @@ Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are th
 
 ## Uncommitted work
 
-**Uncommitted:** the Resend provider (`src/server/providers/resend.ts` and its test, `types.ts`, `index.ts`, `env.ts`, `jobs/handlers.ts`) and the doc updates for it (`.env.example`, `go-live.md`, `decisions.md`, runbooks `deploy` and `secret-rotation`, this file). Suggested commit: "backend: email through Resend". B7a is `ccef4d4` (pushed; no migration). B6 is `0a45c54`, B5 `a4a43ad`, B4 `8e497df`, B3 `11b35fd`, B1 and B2 `a944652`, all pushed to `origin/develop`; migrations 0000 to 0005 are applied to Supabase.
+Nothing is uncommitted. Resend is `c2b400e`. B7a is `ccef4d4` (pushed; no migration). B6 is `0a45c54`, B5 `a4a43ad`, B4 `8e497df`, B3 `11b35fd`, B1 and B2 `a944652`, all pushed to `origin/develop`; migrations 0000 to 0005 are applied to Supabase.
 
 ## Recovering the old code
 
