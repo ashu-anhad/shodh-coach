@@ -1,3 +1,5 @@
+import { api, loadAdminCommerce } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { ALL_PERMISSIONS, can } from "../permissions";
 import { GSTIN_PATTERN, quote } from "../pricing";
 import { mutate, store } from "../store";
@@ -339,6 +341,7 @@ export async function decideNameChange(id: string, approve: boolean): Promise<vo
 // ---- Orders, refunds, coupons, memberships (FR-ADM-14..17, FR-PAY-12) ----
 
 export async function resendInvoice(orderId: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/admin/orders/${orderId}/resend-invoice`));
   await delay(150);
   const me = staff("order.manage");
   mutate((d) => {
@@ -351,6 +354,7 @@ export async function resendInvoice(orderId: string): Promise<void> {
 
 /** Marks a pending order paid after checking with the gateway (FR-ADM-14 "Reconcile now"). */
 export async function reconcileOrder(orderId: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/admin/orders/${orderId}/reconcile`), await loadAdminCommerce());
   await delay(300);
   const me = staff("order.manage");
   const o = store.getState().orders.find((x) => x.id === orderId);
@@ -367,6 +371,11 @@ export async function reconcileOrder(orderId: string): Promise<void> {
 
 /** Records a payment taken outside the site, such as a bank transfer, and gives access (FR-PAY-12). */
 export async function recordOfflinePayment(input: { email: string; items: { type: "course" | "bundle"; id: string }[]; amountPaise: number; reference: string }): Promise<string> {
+  if (API_MODE) {
+    const { order } = await api<{ order: { id: string } }>("POST", "/api/admin/orders/offline", input);
+    await loadAdminCommerce();
+    return order.id;
+  }
   await delay(300);
   const me = staff("order.manage");
   const s = store.getState();
@@ -403,6 +412,7 @@ export async function recordOfflinePayment(input: { email: string; items: { type
 }
 
 export async function adminDecideRefund(refundId: string, approve: boolean, note?: string): Promise<void> {
+  if (API_MODE) return decideRefund(refundId, approve, note); // the server checks the permission and writes the audit entry
   const me = staff("order.manage");
   if (!approve && (note?.trim().length ?? 0) < 5) throw new AppError("note", "Tell the learner why it was not approved (5 characters or more).", 422);
   await decideRefund(refundId, approve, note);
@@ -441,6 +451,7 @@ export async function savePlan(p: MembershipPlan): Promise<void> {
 }
 
 export async function adminGrantMembership(email: string, planId: string, billing: "monthly" | "annual"): Promise<void> {
+  if (API_MODE) return void (await api("POST", "/api/admin/memberships/grant", { email, planId, billing }), await loadAdminCommerce());
   await delay(200);
   const me = staff("order.manage");
   const s = store.getState();
@@ -454,6 +465,7 @@ export async function adminGrantMembership(email: string, planId: string, billin
 }
 
 export async function adminCancelSubscription(subId: string, immediately: boolean): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/admin/subscriptions/${subId}/cancel`, { immediately }), await loadAdminCommerce());
   await delay(150);
   const me = staff("order.manage");
   mutate((d) => {

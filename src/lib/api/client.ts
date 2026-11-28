@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 
 import { AppError } from "~/lib/errors";
 import { mutate } from "~/lib/store";
+import type { RefundItemCheck } from "~/lib/pricing";
 import type { AppState, User } from "~/lib/types";
 
 type AppSettings = AppState["settings"];
@@ -63,8 +64,14 @@ export function adoptUser(user: User | null) {
 type MyLearning = Pick<AppState, "enrolments" | "progress" | "quizAttempts" | "submissions" | "reviews" | "certificates" | "announcements" | "quizzes" | "assignments" | "notifications" | "courses"> & {
   lessonContent: Record<string, { body?: string; url?: string }>;
 };
-const MINE_LISTS = ["enrolments", "progress", "quizAttempts", "submissions", "certificates", "announcements", "notifications"] as const;
-let mine: MyLearning | null = null;
+export type RefundCheck = { items: RefundItemCheck[]; refundablePaise: number };
+type MyCommerce = Pick<AppState, "orders" | "refunds" | "subscriptions"> & { refundChecks: Record<string, RefundCheck>; settings: Pick<AppSettings, "tax" | "refund"> };
+type Mine = MyLearning & MyCommerce;
+const MINE_LISTS = ["enrolments", "progress", "quizAttempts", "submissions", "certificates", "announcements", "notifications", "orders", "refunds", "subscriptions"] as const;
+let mine: Mine | null = null;
+
+/** What the refund policy allows for one of my orders, as the server decided it (API mode only). */
+export const refundCheckFor = (orderId: string): RefundCheck | undefined => mine?.refundChecks[orderId];
 
 /**
  * Lays the learner's own data over the catalogue: their lists, their reviews (even hidden ones), the courses they can open that
@@ -73,7 +80,8 @@ let mine: MyLearning | null = null;
  */
 function applyMine(d: AppState) {
   if (!mine) return;
-  const own = (x: { userId?: string }) => x.userId === undefined || x.userId === d.sessionUserId; // staff views (grading) hold other people's rows too
+  const own = (x: { userId?: string }) => x.userId === undefined || x.userId === d.sessionUserId; // staff views (grading, finance) hold other people's rows too
+  if (mine.settings) d.settings = { ...d.settings, tax: mine.settings.tax, refund: mine.settings.refund };
   for (const k of MINE_LISTS) {
     const ids = new Set((mine[k] as { id?: string }[]).map((x) => x.id));
     (d[k] as unknown[]) = [...(d[k] as { id?: string; userId?: string }[]).filter((x) => !own(x) && !(x.id && ids.has(x.id))), ...mine[k]];
@@ -92,13 +100,14 @@ function applyMine(d: AppState) {
 }
 
 export async function loadMine(): Promise<void> {
-  mine = await api<MyLearning>("GET", "/api/me/learning");
+  const [learning, commerce] = await Promise.all([api<MyLearning>("GET", "/api/me/learning"), api<MyCommerce>("GET", "/api/me/commerce")]);
+  mine = { ...learning, ...commerce };
   mutate(applyMine);
 }
 
 /** For services: take a fresh copy of my learning data that a change returned. */
 export function adoptMine(data: MyLearning) {
-  mine = data;
+  mine = mine ? { ...mine, ...data } : { ...data, orders: [], refunds: [], subscriptions: [], refundChecks: {}, settings: undefined as unknown as MyCommerce["settings"] };
   mutate(applyMine);
 }
 
@@ -196,4 +205,18 @@ export async function loadGrading(): Promise<void> {
     d.enrolments = merge(d.enrolments, r.enrolments);
     d.users = [...d.users, ...r.users.filter((u) => !d.users.some((x) => x.id === u.id))];
   });
+}
+
+/** Finance screens: recent orders, refunds, memberships and their people, merged over my own data. */
+export async function loadAdminCommerce(): Promise<{ flaggedPayments: { id: string; orderId: string; orderNo: string; providerPaymentId: string; status: string; amountPaise: number; createdAt: string }[] }> {
+  const r = await api<Pick<AppState, "orders" | "refunds" | "subscriptions"> & { users: Pick<User, "id" | "fullName" | "email">[]; flaggedPayments: [] }>("GET", "/api/admin/commerce");
+  mutate((d) => {
+    const merge = <T extends { id: string }>(have: T[], add: T[]) => [...have.filter((x) => !add.some((y) => y.id === x.id)), ...add];
+    d.orders = merge(d.orders, r.orders);
+    d.refunds = merge(d.refunds, r.refunds);
+    d.subscriptions = merge(d.subscriptions, r.subscriptions);
+    const known = new Set(d.users.map((u) => u.id));
+    d.users = [...d.users, ...r.users.filter((u) => !known.has(u.id)).map((u) => ({ ...u, password: "", roles: ["learner"], status: "active", emailVerified: true, onboarded: true, policiesAccepted: true, marketingOptIn: false, createdAt: "" }) as unknown as User)];
+  });
+  return { flaggedPayments: r.flaggedPayments };
 }

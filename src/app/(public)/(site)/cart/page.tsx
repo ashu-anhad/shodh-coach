@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState } from "react";
+import { Suspense, useState } from "react";
 
 import { OrderSummary } from "~/components/commerce/OrderSummary";
 import { PageHeader } from "~/components/layout/PageHeader";
@@ -11,8 +11,8 @@ import { EmptyState } from "~/components/ui/EmptyState";
 import { Input } from "~/components/ui/fields";
 import { removeFromCart, useCart } from "~/lib/cart";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
-import { quote } from "~/lib/pricing";
 import { useNow } from "~/lib/useNow";
+import { useQuote } from "~/lib/useQuote";
 
 function Cart() {
   const router = useRouter();
@@ -24,7 +24,7 @@ function Cart() {
   const applied = params.get("coupon") ?? "";
   const [code, setCode] = useState(applied);
 
-  const q = useMemo(() => quote(app, user?.id ?? null, items, applied || undefined, new Date(now ?? 0)), [app, user, items, applied, now]);
+  const q = useQuote(user?.id ?? null, items, applied || undefined, now);
   const setCoupon = (value: string) => router.replace(value ? `/cart?coupon=${encodeURIComponent(value)}` : "/cart", { scroll: false });
 
   return (

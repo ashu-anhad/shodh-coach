@@ -31,7 +31,7 @@ const me = (ctx: Ctx<unknown>) => ctx.user!.id;
  * scheduled run. The scheduler is still the safety net: anything that fails here is retried there. Outside a Next.js
  * request (in tests) it simply runs at once.
  */
-async function deliverQueued(ctx: Ctx<unknown>) {
+export async function deliverQueued(ctx: Ctx<unknown>) {
   const run = () => runJobs(ctx.db, jobHandlers, getProviders(ctx.db), 10).then(() => undefined, (e) => console.error(`[${ctx.requestId}] queued jobs failed:`, e instanceof Error ? e.message : e));
   try { after(run); } catch { await run(); }
 }

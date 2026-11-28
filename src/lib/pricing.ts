@@ -1,6 +1,7 @@
+import { STATES } from "~/data/taxonomy";
 import { cartLines } from "./selectors";
 import { isEnrolmentLive, allLessons } from "./selectors";
-import type { AppState, CartItem, Coupon, Order, OrderItem } from "./types";
+import type { AppState, Billing, CartItem, Coupon, Order, OrderItem } from "./types";
 
 export const DEFAULT_GST_BP = 1800;
 
@@ -191,3 +192,20 @@ export function financialYear(iso: string): string {
 
 /** GSTIN format check (15 characters). It does not verify the number with the GST portal. */
 export const GSTIN_PATTERN = /^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/;
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export interface BillingInput extends Billing {
+  acceptTerms: boolean;
+}
+
+/** Billing details rules, shared by the checkout form and the server. */
+export function validateBilling(b: BillingInput): string | null {
+  if (b.name.trim().length < 2) return "Enter the billing name.";
+  if (!EMAIL.test(b.email.trim())) return "Enter a valid email address.";
+  if (!STATES.some((s) => s.code === b.stateCode)) return "Choose your state. It decides how GST is shown on the invoice.";
+  if (b.address.trim().length < 5) return "Enter your billing address.";
+  if (b.gstin && !GSTIN_PATTERN.test(b.gstin.trim().toUpperCase())) return "That GSTIN doesn't look right. It has 15 characters, for example 27AAAAA0000A1Z5.";
+  if (!b.acceptTerms) return "Accept the Terms and the Refund policy to continue.";
+  return null;
+}

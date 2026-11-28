@@ -5,8 +5,9 @@ import { useParams } from "next/navigation";
 
 import { NotFoundPage } from "~/components/layout/ErrorPages";
 import { PageTitle } from "~/components/layout/PageTitle";
-import { Button } from "~/components/ui/Button";
+import { Button, buttonClasses } from "~/components/ui/Button";
 import { STATES } from "~/data/taxonomy";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime, formatPaise } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { gstSplit, sumGst } from "~/lib/pricing";
@@ -17,11 +18,13 @@ export default function InvoicePage() {
   const { user } = useCurrentUser();
   const order = useAppState((s) => s.orders.find((o) => o.orderNo === orderNo && o.userId === user?.id));
   const refunds = useAppState((s) => s.refunds);
-  const tax = useAppState((s) => s.settings.tax);
+  const currentTax = useAppState((s) => s.settings.tax);
   if (!order || !order.invoiceNo) return <NotFoundPage />;
+  // An issued invoice keeps the seller details of the day it was issued (the server stores them with the order).
+  const tax = order.seller ?? currentTax;
 
   const same = order.billing.stateCode === tax.stateCode;
-  const rows = order.items.map((i) => ({ item: i, gst: gstSplit(i.totalPaise, tax.defaultRateBp, same) }));
+  const rows = order.items.map((i) => ({ item: i, gst: gstSplit(i.totalPaise, i.gstRateBp ?? tax.defaultRateBp, same) }));
   const total = sumGst(rows.map((r) => r.gst));
   const place = STATES.find((s) => s.code === order.billing.stateCode)?.name ?? order.billing.stateCode;
   const credits = refunds.filter((r) => r.orderId === order.id && r.status === "approved");
@@ -29,7 +32,7 @@ export default function InvoicePage() {
   return (
     <>
       <PageTitle>{`Invoice ${order.invoiceNo}`}</PageTitle>
-      <div className="no-print mb-4 flex flex-wrap gap-2"><Button onClick={() => window.print()}>Print or save as PDF</Button><Button variant="secondary" href={`/orders/${order.orderNo}`}>Back to order</Button></div>
+      <div className="no-print mb-4 flex flex-wrap gap-2">{API_MODE ? <a className={buttonClasses({})} href={`/api/orders/${order.id}/invoice`} download>Download PDF</a> : <Button onClick={() => window.print()}>Print or save as PDF</Button>}<Button variant="secondary" href={`/orders/${order.orderNo}`}>Back to order</Button></div>
       <article className="max-w-3xl rounded-lg border border-neutral-300 bg-white p-6 text-sm">
         <header className="flex flex-wrap justify-between gap-4 border-b border-neutral-200 pb-4">
           <div><h1 className="text-xl font-semibold">Tax invoice</h1><p className="mt-1">{tax.legalName}<br />{tax.address}<br />GSTIN {tax.gstin}</p></div>

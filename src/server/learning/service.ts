@@ -9,6 +9,7 @@ import type { AppState, Assignment, Certificate, Course, Enrolment, Lesson, Less
 import { recordAudit } from "../audit";
 import { assembleCourses } from "../catalogue/snapshot";
 import { invalidatePublic } from "../catalogue/cache";
+import { enrolFreeCourse } from "../commerce/orders";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
 import { enqueue } from "../jobs/runner";
@@ -144,19 +145,9 @@ async function complete(db: Db, userId: string, course: Course, lesson: Lesson, 
 
 // ---- What the learner does ----
 
-/** Free courses enrol at once, with no order or payment (paid enrolment arrives with commerce in B4). */
+/** Free courses enrol at once, with a zero order in the history and no payment or invoice. */
 export async function enrolFree(db: Db, userId: string, courseId: string, now = new Date()): Promise<void> {
-  const [course] = await db.select().from(t.courses).where(and(eq(t.courses.id, courseId), eq(t.courses.status, "published"))).limit(1);
-  if (!course) throw new AppError("not_found", "Course not found.", 404);
-  if (course.pricePaise > 0) throw new AppError("not_free", "This course is not free.", 422);
-  const held = await db.select({ id: t.enrolments.id }).from(t.enrolments).where(and(eq(t.enrolments.userId, userId), eq(t.enrolments.courseId, courseId), liveClause(now))).limit(1);
-  if (held.length) return;
-  const expiresAt = course.accessDays ? new Date(now.getTime() + course.accessDays * 86400e3) : null;
-  const inserted = await db.insert(t.enrolments).values({ userId, courseId, source: "free", startsAt: now, expiresAt, status: "active" }).onConflictDoNothing().returning({ id: t.enrolments.id });
-  if (inserted.length) {
-    await db.update(t.courses).set({ enrolmentCount: sql`${t.courses.enrolmentCount} + 1` }).where(eq(t.courses.id, courseId));
-    invalidatePublic();
-  }
+  await enrolFreeCourse(db, userId, courseId, now);
 }
 
 /** Saves the playback position. Past 90% the lesson counts as watched (FR-CRS-03). Returns true when this call completed it. */

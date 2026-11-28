@@ -1,3 +1,5 @@
+import { api, loadMine } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { GRACE_DAYS, isEnrolmentLive, membershipOf } from "../selectors";
 import { mutate, store } from "../store";
 import type { AppState, Subscription, User } from "../types";
@@ -51,6 +53,7 @@ function me(): User {
 const mySub = (userId: string) => store.getState().subscriptions.find((s) => s.userId === userId && s.status !== "expired");
 
 export async function cancelRenewal(): Promise<void> {
+  if (API_MODE) return void (await api("POST", "/api/me/membership", { autoRenew: false }), await loadMine());
   await delay(200);
   const user = me();
   if (!mySub(user.id)) throw new AppError("no_subscription", "You don't have an active membership.", 404);
@@ -63,6 +66,7 @@ export async function cancelRenewal(): Promise<void> {
 }
 
 export async function resumeRenewal(): Promise<void> {
+  if (API_MODE) return void (await api("POST", "/api/me/membership", { autoRenew: true }), await loadMine());
   await delay(200);
   const user = me();
   mutate((d) => {
@@ -73,6 +77,7 @@ export async function resumeRenewal(): Promise<void> {
 
 /** Closes subscriptions whose period has ended: cancelled ones, and past-due ones whose grace period is over. */
 export function settleSubscriptions(now = new Date()) {
+  if (API_MODE) return; // the server's hourly job renews and expires memberships
   const s = store.getState();
   const due = s.subscriptions.filter((x) => x.status !== "expired" && !membershipOf([x], x.userId, now));
   const renewing = s.subscriptions.filter((x) => x.status === "active" && !x.cancelAtPeriodEnd && new Date(x.currentPeriodEnd) <= now);
@@ -95,6 +100,7 @@ export function settleSubscriptions(now = new Date()) {
 
 /** Prototype control: pretend the gateway charged the renewal (or failed to). */
 export async function simulateRenewal(success: boolean): Promise<void> {
+  if (API_MODE) throw new AppError("demo_only", "Billing simulation is only available in the demo.", 400);
   await delay(300);
   const user = me();
   const sub = mySub(user.id);
@@ -119,6 +125,7 @@ export async function simulateRenewal(success: boolean): Promise<void> {
 
 /** Prototype control: jump past the end of the period (and the grace period) to see the expired state. */
 export async function simulateExpiry(): Promise<void> {
+  if (API_MODE) throw new AppError("demo_only", "Billing simulation is only available in the demo.", 400);
   await delay(200);
   const user = me();
   mutate((d) => {

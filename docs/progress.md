@@ -1,12 +1,25 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (backend B3 done)
+**Last updated:** 28 Nov 2026 (backend B4 done, uncommitted)
 **Working branch:** `develop`. Nothing from Step 1 is committed yet (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
 
-**Backend phases B0, B1 (identity), B2 (catalogue and content) and B3 (learning) are built and tested (254 unit tests, all passing; lint clean; production build passes). B1 and B2 are committed in `a944652`, B3 in `11b35fd` (pushed to `origin/develop`). Full browser suites are run only once, at the end of B8, so B3 has not been clicked through in API mode yet. Next: B4 (commerce). Sample data is deliberately not loaded into Supabase.**
+**Backend phases B0 to B4 (commerce) are built and tested: 301 unit and integration tests pass, lint and typecheck are clean, the production build passes. B4 is NOT committed yet (on `develop`, see "Uncommitted work"); B3 is `11b35fd`. Full browser suites are run only once, at the end of B8, so B3 and B4 have not been clicked through in API mode; the B4 routes were checked over HTTP in tests and on a real `next dev` server in API mode. Migration `0003_commerce` was applied to Supabase on 28 Nov 2026 (4 migrations recorded; `npm run db:check` passes). Next: commit B4 (ask the founder), then B5 (live and support). Sample data is deliberately not loaded into Supabase.**
+
+B4 delivered: `src/server/commerce/` (state, ledger, fulfil, orders, refunds, membership, documents, mine, handlers; 44 integration tests in `commerce.test.ts`), `src/server/providers/razorpay.ts` (3 tests), migration `drizzle/0003_commerce.sql` (order seller snapshot and kind, per-line GST rate, refund gateway fields, one subscription per user, and the two commerce schedules).
+- Checkout: `/api/checkout/quote` (anyone; runs the shared `quote()` on server data; coupon details stay on the server; rate limited), `/api/checkout/orders` (verified email, billing rules shared with the form via `validateBilling` now in `src/lib/pricing.ts`, coupon row locked, unpaid orders hold a coupon use for 30 minutes, an older unpaid order for the same items is replaced, zero totals complete at once with no invoice).
+- Paying: `/api/orders/[id]/pay` creates or reuses one gateway order; `/api/orders/[id]/verify` checks Razorpay's checkout signature and then asks the gateway before fulfilling; `/api/webhooks/razorpay` checks the signature on the raw body and stores the event id in the same transaction (repeats ignored); `/api/orders/[id]/refresh` is "Check payment status". The `orders.expire` job (every 2 minutes) reconciles unpaid orders with the gateway and expires them after 30 minutes. Fulfilment locks the order row, so it runs once; late payments are fulfilled, extra or useless ones are flagged `needs_refund`, wrong amounts are never fulfilled.
+- Documents: invoice (`/api/orders/[id]/invoice`), credit note (`/api/refunds/[id]/credit-note`) and certificate (`/api/me/certificates/[id]/pdf`) PDFs with pdf-lib; invoice and credit note numbers from separate gapless counters; seller details stored with the order.
+- Refunds: `/api/orders/[id]/refunds` (server-side eligibility with the shared `refundEligibility()`), finance decision `/api/admin/refunds/[id]/decide` (credit note, access revoked, audit, `payments.refund` job sends it to the gateway once).
+- Memberships: activation gives membership enrolments for every published course; `/api/me/membership` turns auto-renewal off or on; the `memberships.renew` job (hourly) creates the renewal order, 3 days of grace, expiry with progress kept, and grants newly published courses; paying in grace continues with no gap.
+- Finance: `/api/admin/commerce` (latest 300 orders and refunds, memberships, payments needing a refund), reconcile now, resend invoice, offline payment, grant and cancel membership; all permission-checked and audited.
+- Browser (API mode): `loadMine()` also loads `/api/me/commerce` (orders, refunds, subscriptions, server refund checks, tax and refund settings); cart and checkout show the server's quote (`src/lib/useQuote.ts`); `PayModal` opens Razorpay Checkout when the server uses Razorpay, or the three test outcomes with the mock gateway (`/api/dev/payments/[id]`, not in production); invoice and certificate pages download the PDFs; prototype finance and billing-simulation panels are hidden; finance admin services call the API and `StudioData` loads finance data for `order.view`.
+- Free enrolment now creates a zero order (shows in order history, no invoice).
+- A code review after the build found 7 bugs, all fixed with regression tests: re-buying a course after its access ran out granted nothing; a buyer's own unpaid orders did not hold coupon uses (limits could be passed); a replaced order and its replacement both paid were not flagged; the mock gateway would have accepted forged webhooks in production (payments are now off there without Razorpay); two refund requests at once could both be approved; a gateway refund could be sent twice after a lost reply; a Razorpay script failure left checkout silent.
+- Decisions (in `docs/decisions.md`): renewal by payment link (no card mandate yet), coupon holds, flagged payments, number series (CA to confirm), Latin-only PDFs, `PAYMENT_PROVIDER`, refunds by job, B5/B6 notes.
+- Known gaps: mentoring bookings and session tickets are still created in the browser (B5), so paying for them fails in API mode; finance lists are not paged (B6); PDFs drop non-Latin characters; live Razorpay keys, the webhook and auto-capture need setting in the Razorpay dashboard (D7); the two commerce jobs only run once something calls `/api/jobs/run` every minute (scheduler not set up yet, D1).
 
 B3 delivered: `src/server/learning/` (service, handlers, 18 integration tests) and `src/server/studio/grading.ts`.
 - Learner: "my learning" slice at `/api/me/learning` (enrolments, progress, attempts, submissions, own reviews, certificates, announcements, notifications, quizzes without answers, lesson text and links, enrolled courses that are not public). Free enrolment (`/api/learn/enrol`), progress and resume, completion at 90% for video, manual completion, quiz marking on the server (answers come back only in the submit reply), assignment submit as a multipart form with the file kept in PostgreSQL (`/api/submissions/[id]/file` for the learner and graders), reviews with the course rating recomputed, completion and certificate issue (course and learning path; one per course enforced by the database; notification plus queued email), one-time name correction request, public verification `/api/certificates/[no]`, mark notifications read.
@@ -150,7 +163,7 @@ Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are th
 
 ## Uncommitted work
 
-Nothing is uncommitted. B3 is `11b35fd`, B1 and B2 are `a944652`, all pushed to `origin/develop`. Older note (Step 1 has since been committed):
+**B4 is uncommitted on `develop`:** the new `src/server/commerce/`, `src/server/providers/razorpay.ts` and its test, `drizzle/0003_commerce.sql` and its snapshot, the new routes under `src/app/api/` (checkout, orders, refunds, webhooks, admin, dev/payments, me/commerce, me/membership, me/certificates/[id]/pdf), browser changes (PayModal, useQuote, client, services, commerce pages), `pdf-lib` in `package.json`, payment settings in `.env.example`, and the docs (progress, backend plan, decisions, payment matrix). Suggested commit: "backend: commerce (B4)". Migration 0003 is already applied to Supabase. B3 is `11b35fd`, B1 and B2 are `a944652`, all pushed to `origin/develop`. Older note (Step 1 has since been committed):
 
 Everything from Step 1 is uncommitted on `develop`: the new `src/`, `e2e/`, `package.json` and lock file, config files, `Makefile`, `.github/workflows/ci.yml` (and the deleted `deploy-staging.yml`), the removed `api/` and `web/`, BRD v2.0, the rewritten docs and stale banners. Say if you want a commit. Suggested split: (1) remove old code, (2) BRD v2 and docs, (3) the new app.
 
@@ -160,7 +173,7 @@ The old Python and React code is in git history, not deleted from it. `b885c74` 
 
 ## Stale docs (written for the old stack)
 
-`docs/timeline.md`, `docs/modules/` (28 guides), `docs/runbooks/`, `docs/qa/payment-matrix.md`, `docs/shodhcoach-plan.html`, `docs/architecture.svg`, and the whole `infra/` folder (Docker Compose with Redis and MinIO, staging setup). The Markdown ones carry a STALE banner. Rewrite them for Step 2 (backend). Their requirements and business rules are still valid.
+`docs/timeline.md`, `docs/modules/` (28 guides), `docs/runbooks/`, `docs/shodhcoach-plan.html`, `docs/architecture.svg`, and the whole `infra/` folder (Docker Compose with Redis and MinIO, staging setup). The Markdown ones carry a STALE banner. Rewrite them for Step 2 (backend). Their requirements and business rules are still valid.
 
 ## Environment notes
 
@@ -169,6 +182,9 @@ The old Python and React code is in git history, not deleted from it. `b885c74` 
 - `npm run e2e` needs Chrome; the helper packages for it are dev dependencies in `package.json`.
 
 ## Open items waiting on the founder
+
+- **Razorpay (B4):** test keys for staging (`PAYMENT_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`), auto-capture on, the webhook URL and events in `docs/qa/payment-matrix.md`; KYC for live keys (D7). Then run the manual matrix on staging.
+- **CA (B4):** confirm the invoice and credit note number series (continuous, or restart each April), the invoice layout, SAC and seller details.
 
 - **BRD v2.0 deviations to acknowledge** (`docs/brd-v2.txt` Section 27): no malware scanning, 25 MB file limit, scaling add-ons later. Also Q-16 (file rules) and Q-17 (hosting target).
 - **Commit** the Step 1 work (see above).

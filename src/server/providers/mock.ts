@@ -1,6 +1,6 @@
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
-import type { Clock, EmailMessage, EmailProvider, MessageProvider, PaymentEvent, PaymentProvider, VideoProvider } from "./types";
+import type { Clock, EmailMessage, EmailProvider, MessageProvider, PaymentEvent, PaymentProvider, ProviderPayment, VideoProvider } from "./types";
 
 export const systemClock: Clock = { now: () => new Date() };
 
@@ -28,25 +28,69 @@ export class MockMessages implements MessageProvider {
   async sendWhatsApp(to: string, body: string) { this.sent.push({ channel: "whatsapp", to, body }); return { id: `wa_${randomUUID()}` }; }
 }
 
-/** Behaves like Razorpay's webhook signing (HMAC-SHA256 of the raw body, hex). */
+/**
+ * Behaves like Razorpay in test mode: orders, payments the test (or the development payment window) creates by hand, the
+ * checkout signature (HMAC-SHA256 of "order|payment" with the key secret) and webhook signing (HMAC-SHA256 of the raw body).
+ */
 export class MockPayments implements PaymentProvider {
+  readonly name = "mock" as const;
   orders: { providerOrderId: string; amountPaise: number; receipt: string }[] = [];
-  payments = new Map<string, { status: "captured" | "failed" | "created"; amountPaise: number }>();
-  constructor(private secret = "mock-webhook-secret") {}
+  payments = new Map<string, ProviderPayment>();
+  refunds: { providerRefundId: string; providerPaymentId: string; amountPaise: number; receipt: string }[] = [];
+  failNextRefund = 0;
+  constructor(private secret = "mock-webhook-secret", private keySecret = "mock-key-secret") {}
 
+  publicKey() { return "rzp_test_mock"; }
   async createOrder(input: { amountPaise: number; receipt: string }) {
-    const providerOrderId = `order_${randomUUID().slice(0, 14)}`;
+    const providerOrderId = `order_${randomUUID().replaceAll("-", "").slice(0, 14)}`;
     this.orders.push({ providerOrderId, ...input });
     return { providerOrderId };
   }
-  sign(rawBody: string) { return createHmac("sha256", this.secret).update(rawBody).digest("hex"); }
-  verifyWebhook(rawBody: string, signature: string) {
-    const a = Buffer.from(this.sign(rawBody));
-    const b = Buffer.from(signature);
-    return a.length === b.length && timingSafeEqual(a, b);
+  /** A payment attempt on a gateway order. "captured" succeeds, "failed" is declined, "authorized" is still waiting for the bank. */
+  pay(providerOrderId: string, status: "captured" | "failed" | "authorized", opts: { method?: string; amountPaise?: number } = {}) {
+    const order = this.orders.find((o) => o.providerOrderId === providerOrderId);
+    if (!order) throw new Error(`mock gateway: unknown order ${providerOrderId}`);
+    const providerPaymentId = `pay_${randomUUID().replaceAll("-", "").slice(0, 14)}`;
+    const payment: ProviderPayment = { providerPaymentId, providerOrderId, status, amountPaise: opts.amountPaise ?? order.amountPaise, method: opts.method ?? "upi", reason: status === "failed" ? "Your bank declined the payment." : undefined };
+    this.payments.set(providerPaymentId, payment);
+    return { payment, signature: this.checkoutSignature(providerOrderId, providerPaymentId) };
   }
-  parseWebhook(rawBody: string): PaymentEvent { return JSON.parse(rawBody) as PaymentEvent; }
-  async fetchPayment(id: string) { return this.payments.get(id) ?? { status: "created" as const, amountPaise: 0 }; }
+  /** The webhook the gateway would send for a payment, with its signature. */
+  webhookFor(payment: ProviderPayment, id = `evt_${randomUUID().slice(0, 12)}`) {
+    const event: PaymentEvent = payment.status === "captured"
+      ? { id, type: "payment.captured", providerOrderId: payment.providerOrderId, providerPaymentId: payment.providerPaymentId, amountPaise: payment.amountPaise, method: payment.method }
+      : { id, type: "payment.failed", providerOrderId: payment.providerOrderId, providerPaymentId: payment.providerPaymentId, amountPaise: payment.amountPaise, reason: payment.reason };
+    const body = JSON.stringify(event);
+    return { body, signature: this.sign(body), eventId: id };
+  }
+  checkoutSignature(providerOrderId: string, providerPaymentId: string) { return createHmac("sha256", this.keySecret).update(`${providerOrderId}|${providerPaymentId}`).digest("hex"); }
+  verifyCheckout(input: { providerOrderId: string; providerPaymentId: string; signature: string }) { return safeEqualHex(this.checkoutSignature(input.providerOrderId, input.providerPaymentId), input.signature); }
+  sign(rawBody: string) { return createHmac("sha256", this.secret).update(rawBody).digest("hex"); }
+  verifyWebhook(rawBody: string, signature: string) { return safeEqualHex(this.sign(rawBody), signature); }
+  parseWebhook(rawBody: string, eventId?: string | null): PaymentEvent {
+    const e = JSON.parse(rawBody) as PaymentEvent;
+    return eventId ? { ...e, id: eventId } : e;
+  }
+  async fetchPayment(id: string) { return this.payments.get(id) ?? null; }
+  async fetchOrderPayments(providerOrderId: string) { return [...this.payments.values()].filter((p) => p.providerOrderId === providerOrderId); }
+  async fetchRefunds(providerPaymentId: string) {
+    return this.refunds.filter((r) => r.providerPaymentId === providerPaymentId).map((r) => ({ providerRefundId: r.providerRefundId, amountPaise: r.amountPaise, receipt: r.receipt, status: "processed" as const }));
+  }
+  /** Test hook: the next refund is made at the gateway but the reply is lost (a timeout). */
+  loseNextRefundReply = 0;
+  async refund(input: { providerPaymentId: string; amountPaise: number; receipt: string }) {
+    if (this.failNextRefund > 0) { this.failNextRefund--; throw new Error("mock gateway: refund failed"); }
+    const providerRefundId = `rfnd_${randomUUID().replaceAll("-", "").slice(0, 14)}`;
+    this.refunds.push({ providerRefundId, ...input });
+    if (this.loseNextRefundReply > 0) { this.loseNextRefundReply--; throw new Error("mock gateway: timed out"); }
+    return { providerRefundId, status: "processed" as const };
+  }
+}
+
+function safeEqualHex(expected: string, given: string) {
+  const a = Buffer.from(expected);
+  const b = Buffer.from(given);
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export class MockVideo implements VideoProvider {

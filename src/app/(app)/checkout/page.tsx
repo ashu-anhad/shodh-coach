@@ -18,10 +18,11 @@ import { Checkbox, Input, Select, Textarea } from "~/components/ui/fields";
 import { STATES } from "~/data/taxonomy";
 import { removeFromCart, useCart } from "~/lib/cart";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
-import { type CheckoutItem, GSTIN_PATTERN, quote } from "~/lib/pricing";
+import { type CheckoutItem, GSTIN_PATTERN } from "~/lib/pricing";
 import { errorMessage } from "~/lib/services/base";
 import { createOrder } from "~/lib/services/orders";
 import { useNow } from "~/lib/useNow";
+import { useQuote } from "~/lib/useQuote";
 import type { Order } from "~/lib/types";
 
 const schema = z.object({
@@ -58,7 +59,7 @@ function Checkout() {
     }
     return cartItems;
   }, [plan, buy, params, cartItems]);
-  const q = useMemo(() => quote(app, user?.id ?? null, items, coupon || undefined, new Date(now ?? 0)), [app, user, items, coupon, now]);
+  const q = useQuote(user?.id ?? null, items, coupon || undefined, now);
 
   const last = app.orders.filter((o) => o.userId === user?.id).at(-1)?.billing;
   const form = useForm<Values>({

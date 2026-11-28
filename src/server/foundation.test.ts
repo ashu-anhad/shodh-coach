@@ -118,6 +118,8 @@ describe("job runner", () => {
   const clock = fixedClock("2026-12-01T10:00:00.000Z");
   const email = new MockEmail();
   const providers = { clock, email, messages: new MockMessages(), payments: new MockPayments(), video: new MockVideo(), files: dbFileStore(db), google: new MockGoogle() } as Providers;
+  // The migrations add the app's own recurring jobs; these tests count only their own.
+  beforeAll(async () => { await db.update(t.schedules).set({ enabled: false }); });
 
   it("runs a due job once and not a future one", async () => {
     await enqueue(db, "noop", {}, new Date("2026-12-01T09:00:00.000Z"));

@@ -1,35 +1,36 @@
-import { adoptMine, api } from "../api/client";
+import { api, loadMine } from "../api/client";
 import { API_MODE } from "../api/mode";
-import { GSTIN_PATTERN, type CheckoutItem, financialYear, quote } from "../pricing";
+import { type BillingInput, type CheckoutItem, financialYear, quote, validateBilling } from "../pricing";
 import { isEnrolmentLive } from "../selectors";
-import { STATES } from "~/data/taxonomy";
 import { mutate, store } from "../store";
-import type { AppState, Billing, Order, OrderItem, User } from "../types";
+import type { AppState, Order, OrderItem, User } from "../types";
 import { AppError, delay, nowIso, uid } from "./base";
 import { activateSubscription } from "./membership";
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const pad = (n: number) => String(n).padStart(6, "0");
+export { validateBilling, type BillingInput } from "../pricing";
+
+/** API mode: what is bought leaves the cart, as the demo's fulfilment does. */
+function dropBought(order: Order) {
+  if (order.status !== "paid") return;
+  mutate((d) => {
+    const key = d.sessionUserId ?? "anon";
+    d.carts[key] = (d.carts[key] ?? []).filter((c) => !order.items.some((i) => i.type === c.type && i.id === c.id));
+  });
+}
+
+/** API mode: after a change to an order, reload my orders and access, then return the fresh order. */
+async function settled(order: Order): Promise<Order> {
+  await loadMine().catch(() => undefined);
+  dropBought(order);
+  return order;
+}
 
 function me(): User {
   const s = store.getState();
   const user = s.users.find((u) => u.id === s.sessionUserId);
   if (!user) throw new AppError("unauthenticated", "Log in to continue.", 401);
   return user;
-}
-
-export interface BillingInput extends Billing {
-  acceptTerms: boolean;
-}
-
-export function validateBilling(b: BillingInput): string | null {
-  if (b.name.trim().length < 2) return "Enter the billing name.";
-  if (!EMAIL.test(b.email.trim())) return "Enter a valid email address.";
-  if (!STATES.some((s) => s.code === b.stateCode)) return "Choose your state. It decides how GST is shown on the invoice.";
-  if (b.address.trim().length < 5) return "Enter your billing address.";
-  if (b.gstin && !GSTIN_PATTERN.test(b.gstin.trim().toUpperCase())) return "That GSTIN doesn't look right. It has 15 characters, for example 27AAAAA0000A1Z5.";
-  if (!b.acceptTerms) return "Accept the Terms and the Refund policy to continue.";
-  return null;
 }
 
 export function nextOrderNo(d: AppState, at: string) {
@@ -109,6 +110,7 @@ export function markPaid(d: AppState, order: Order, user: User, method: Order["m
 
 /** Creates the order. A free total completes at once; otherwise it waits for payment (FR-PAY-02). */
 export async function createOrder(input: { items: CheckoutItem[]; couponCode?: string; billing: BillingInput }): Promise<Order> {
+  if (API_MODE) return settled((await api<{ order: Order }>("POST", "/api/checkout/orders", input)).order);
   await delay();
   const user = me();
   if (!user.emailVerified) throw new AppError("email_unverified", "Verify your email before buying. Check your inbox or use Resend in the banner.", 403);
@@ -141,6 +143,11 @@ export type GatewayOutcome = "success" | "failure" | "pending";
 
 /** Stand-in for Razorpay. "failure" leaves the order pending so the learner can retry; "pending" waits for the status check. */
 export async function payOrder(orderId: string, outcome: GatewayOutcome, method: NonNullable<Order["method"]> = "upi"): Promise<Order> {
+  if (API_MODE) {
+    // The development payment window (mock gateway). A success is confirmed through the same route the real checkout uses.
+    const r = await api<{ order: Order; confirm?: { providerOrderId: string; providerPaymentId: string; signature: string } }>("POST", `/api/dev/payments/${orderId}`, { outcome, method: method === "offline" || method === "free" ? "upi" : method });
+    return settled(r.confirm ? await confirmPayment(orderId, r.confirm) : r.order);
+  }
   await delay(600);
   const user = me();
   const order = store.getState().orders.find((o) => o.id === orderId && o.userId === user.id);
@@ -161,7 +168,23 @@ export async function payOrder(orderId: string, outcome: GatewayOutcome, method:
 }
 
 /** "Check status": the prototype's version of the gateway webhook arriving late (FR-PAY-07). */
+/** API mode: the payment window's report, checked by the server (signature, then the gateway) before anything is given. */
+export async function confirmPayment(orderId: string, confirm: { providerOrderId: string; providerPaymentId: string; signature: string }): Promise<Order> {
+  return (await api<{ order: Order }>("POST", `/api/orders/${orderId}/verify`, confirm)).order;
+}
+
+export interface CheckoutParams { provider: "mock" | "razorpay"; keyId: string; providerOrderId: string; amountPaise: number; orderNo: string; name: string; email: string; description: string }
+
+/** API mode: opens (or reuses) the gateway order for one of my orders, for the payment window. */
+export async function startPayment(orderId: string): Promise<CheckoutParams> {
+  return (await api<{ checkout: CheckoutParams }>("POST", `/api/orders/${orderId}/pay`)).checkout;
+}
+
+/** API mode: reload my data after the Razorpay window confirmed a payment. */
+export const afterPayment = (order: Order) => settled(order);
+
 export async function refreshOrder(orderId: string): Promise<Order> {
+  if (API_MODE) return settled((await api<{ order: Order }>("POST", `/api/orders/${orderId}/refresh`)).order);
   await delay(500);
   const user = me();
   const order = store.getState().orders.find((o) => o.id === orderId && o.userId === user.id);
@@ -170,10 +193,9 @@ export async function refreshOrder(orderId: string): Promise<Order> {
   return store.getState().orders.find((o) => o.id === orderId)!;
 }
 
-/** Free course: instant enrolment with no billing form and no invoice (FR-PAY-01, free courses). */
-/** Enrols in a free course. In API mode there is no order for it yet (orders arrive with commerce, B4), so it returns null. */
+/** Free course: instant enrolment with no billing form and no invoice (FR-PAY-01). In API mode the zero order arrives with the reload, so it returns null. */
 export async function enrolFree(courseId: string): Promise<Order | null> {
-  if (API_MODE) return void adoptMine(await api("POST", "/api/learn/enrol", { courseId })), null;
+  if (API_MODE) return void (await api("POST", "/api/learn/enrol", { courseId }), await loadMine()), null;
   await delay();
   const user = me();
   const state = store.getState();

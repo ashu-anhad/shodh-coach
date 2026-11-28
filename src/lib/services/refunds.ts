@@ -1,3 +1,5 @@
+import { api, loadAdminCommerce, loadMine } from "../api/client";
+import { API_MODE } from "../api/mode";
 import { refundEligibility } from "../pricing";
 import { mutate, store } from "../store";
 import type { AppState, Order, Refund, User } from "../types";
@@ -12,6 +14,11 @@ function me(): User {
 }
 
 export async function requestRefund(orderId: string, reason: string, itemKeys?: string[]): Promise<Refund> {
+  if (API_MODE) {
+    const { refund } = await api<{ refund: Refund }>("POST", `/api/orders/${orderId}/refunds`, { reason, itemKeys });
+    await loadMine();
+    return refund;
+  }
   await delay(300);
   const user = me();
   const state = store.getState();
@@ -92,6 +99,7 @@ export function autoRefundInDraft(d: AppState, order: Order, itemKey: string, re
 
 /** Finance decision (FR-REF-03, 04, 06). Approving revokes access and issues a credit note. The admin screen arrives in round 7. */
 export async function decideRefund(refundId: string, approve: boolean, note?: string): Promise<void> {
+  if (API_MODE) return void (await api("POST", `/api/admin/refunds/${refundId}/decide`, { approve, note }), await loadAdminCommerce());
   await delay(300);
   const refund = store.getState().refunds.find((r) => r.id === refundId);
   if (!refund || refund.status !== "requested") throw new AppError("not_pending", "This refund was already decided.", 409);

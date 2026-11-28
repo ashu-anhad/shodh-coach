@@ -35,13 +35,14 @@ export default function OrderStatusPage() {
         {failed && <><h1 className="text-2xl font-semibold text-danger">Payment did not go through</h1><p className="mt-2">{order.failureReason}</p></>}
         {order.status === "pending" && !processing && !failed && <><h1 className="text-2xl font-semibold">Complete your payment</h1><p className="mt-2 text-muted">Order {order.orderNo} for {formatPaise(order.totalPaise)} is waiting for payment.</p></>}
         {(order.status === "refunded" || order.status === "partially_refunded") && <h1 className="text-2xl font-semibold">This order was refunded</h1>}
+        {(order.status === "expired" || order.status === "failed") && <><h1 className="text-2xl font-semibold">This order has expired</h1><p className="mt-2 text-muted">It was not paid in time{order.failureReason ? ` (${order.failureReason.replace(/\.$/, "").toLowerCase()})` : ""}. Nothing was charged. Start again from your cart.</p></>}
       </div>
       {error && <p role="alert" className="mt-3 text-danger">{error}</p>}
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         {order.status === "paid" && <><Button href={next.href}>{next.label}</Button><Button variant="secondary" href={`/orders/${order.orderNo}`}>View order</Button></>}
         {processing && <Button loading={checking} onClick={async () => { setChecking(true); setError(""); try { await refreshOrder(order.id); } catch (e) { setError(errorMessage(e)); } finally { setChecking(false); } }}>Check payment status</Button>}
         {order.status === "pending" && !processing && <Button onClick={() => setPay(true)}>{failed ? "Try again" : "Pay now"}</Button>}
-        {order.status === "pending" && <Button variant="secondary" href="/cart">Back to cart</Button>}
+        {(order.status === "pending" || order.status === "expired" || order.status === "failed") && <Button variant="secondary" href="/cart">Back to cart</Button>}
       </div>
       <PayModal order={order} open={pay} onClose={() => setPay(false)} onDone={() => setPay(false)} />
     </div>

@@ -10,6 +10,7 @@ import { Icon } from "~/components/layout/Icon";
 import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { Switch } from "~/components/ui/fields";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime, formatPaise } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { GRACE_DAYS, membershipOf } from "~/lib/selectors";
@@ -32,6 +33,7 @@ function Membership() {
   const plan = plans.find((p) => p.id === sub?.planId);
   const expired = sub?.status === "expired";
   const mine = orders.filter((o) => o.userId === user?.id && o.items.some((i) => i.type === "membership"));
+  const renewal = mine.find((o) => o.status === "pending");
 
   return (
     <>
@@ -56,15 +58,16 @@ function Membership() {
             {live && !sub.cancelAtPeriodEnd && <Button variant="secondary" onClick={async () => { await cancelRenewal(); toast.success("Auto-renewal turned off"); }}>Cancel auto-renewal</Button>}
             {live && sub.cancelAtPeriodEnd && <Button onClick={async () => { await resumeRenewal(); toast.success("Auto-renewal is back on"); }}>Turn auto-renewal back on</Button>}
             {expired && <Button href={`/checkout?plan=${plan.code}&billing=${sub.billing}`}>Renew {plan.name}</Button>}
+            {sub.status === "past_due" && renewal && <Button href={`/checkout/${renewal.orderNo}/status`}>Pay the renewal ({formatPaise(renewal.totalPaise)})</Button>}
           </div>
-          <details className="mt-4 rounded-md border border-dashed border-neutral-300 bg-white p-3 text-sm">
+          {!API_MODE && <details className="mt-4 rounded-md border border-dashed border-neutral-300 bg-white p-3 text-sm">
             <summary className="cursor-pointer font-medium">Prototype: simulate billing events</summary>
             <div className="mt-2 flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={() => simulateRenewal(true)}>Renewal succeeds</Button>
               <Button size="sm" variant="secondary" onClick={() => simulateRenewal(false)}>Renewal payment fails</Button>
               <Button size="sm" variant="secondary" onClick={() => simulateExpiry()}>Jump to expiry</Button>
             </div>
-          </details>
+          </details>}
           {mine.length > 0 && <p className="mt-3 text-sm">Invoices: {mine.map((o) => <Link key={o.id} className="mr-3 underline" href={`/orders/${o.orderNo}`}>{o.orderNo}</Link>)}</p>}
         </section>
       )}

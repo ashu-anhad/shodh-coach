@@ -16,6 +16,8 @@ const schema = z.object({
   SESSION_SECRET: z.string().min(32, "SESSION_SECRET needs at least 32 characters").optional(),
   CRON_SECRET: z.string().min(16, "CRON_SECRET needs at least 16 characters").optional(),
   PROVIDER_MODE: z.enum(["mock", "live"]).default("mock"),
+  // Payments can go live (Razorpay test or live keys) while the other providers are still mocks.
+  PAYMENT_PROVIDER: z.enum(["mock", "razorpay"]).default("mock"),
   RAZORPAY_KEY_ID: z.string().optional(),
   RAZORPAY_KEY_SECRET: z.string().optional(),
   RAZORPAY_WEBHOOK_SECRET: z.string().optional(),

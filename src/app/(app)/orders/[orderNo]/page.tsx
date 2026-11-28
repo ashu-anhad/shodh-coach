@@ -12,6 +12,8 @@ import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { Textarea } from "~/components/ui/fields";
 import { STATES } from "~/data/taxonomy";
+import { refundCheckFor } from "~/lib/api/client";
+import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime, formatPaise } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { refundEligibility } from "~/lib/pricing";
@@ -32,7 +34,9 @@ export default function OrderDetailPage() {
   const refunds = useMemo(() => app.refunds.filter((r) => r.orderId === order?.id), [app.refunds, order]);
   if (!order) return <NotFoundPage />;
 
-  const check = refundEligibility(app, order, new Date(now ?? 0));
+  // With the backend, the server's reading of the refund policy is shown; it is checked again when a refund is requested.
+  const check = (API_MODE && refundCheckFor(order.id)) || refundEligibility(app, order, new Date(now ?? 0));
+  const seller = order.seller ?? app.settings.tax;
   const status = ORDER_STATUS[order.status];
   const lines = order.items.map((i) => ({ key: `${i.type}:${i.id}`, type: i.type, id: i.id, title: i.title, subtitle: i.type, unitPaise: i.unitPaise, discountPaise: i.discountPaise, totalPaise: i.totalPaise, gstRateBp: 1800, href: "/orders" }));
   const stateName = STATES.find((s) => s.code === order.billing.stateCode)?.name ?? order.billing.stateCode;
@@ -49,7 +53,7 @@ export default function OrderDetailPage() {
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_20rem]">
         <section aria-labelledby="items" className="rounded-lg border border-neutral-200 bg-white p-4">
           <h2 id="items" className="mb-2 font-semibold">Items</h2>
-          <OrderSummary lines={lines} subtotalPaise={order.subtotalPaise} discountPaise={order.discountPaise} totalPaise={order.totalPaise} couponCode={order.couponCode} buyerStateCode={order.billing.stateCode} sellerStateCode={app.settings.tax.stateCode} />
+          <OrderSummary lines={lines} subtotalPaise={order.subtotalPaise} discountPaise={order.discountPaise} totalPaise={order.totalPaise} couponCode={order.couponCode} buyerStateCode={order.billing.stateCode} sellerStateCode={seller.stateCode} />
           {order.refundedPaise ? <p className="mt-3 text-sm">Refunded so far: <strong>{formatPaise(order.refundedPaise)}</strong></p> : null}
           {order.status === "pending" && <Button className="mt-3" href={`/checkout/${order.orderNo}/status`}>{order.failureReason ? "Retry payment" : "Complete payment"}</Button>}
         </section>
@@ -73,7 +77,7 @@ export default function OrderDetailPage() {
             <div key={r.id} className="mt-3 rounded-md bg-neutral-50 p-3 text-sm">
               <p><Badge tone={r.status === "approved" ? "success" : r.status === "rejected" ? "danger" : "warning"}>{r.status}</Badge> {formatPaise(r.amountPaise)} requested {formatDateTime(r.createdAt, "date")}</p>
               <p className="mt-1 text-muted">“{r.reason}”</p>
-              {r.creditNoteNo && <p className="mt-1">Credit note {r.creditNoteNo}</p>}
+              {r.creditNoteNo && <p className="mt-1">Credit note {r.creditNoteNo}{API_MODE && <> · <a className="underline" href={`/api/refunds/${r.id}/credit-note`} download>Download PDF</a></>}</p>}
               {r.note && <p className="mt-1">{r.note}</p>}
             </div>
           ))}
@@ -90,7 +94,7 @@ export default function OrderDetailPage() {
             </form>
           )}
           {!canRequest && check.refundablePaise === 0 && !pendingRefund && refunds.length === 0 && <p className="mt-3 text-sm text-muted">This order is outside the refund policy. If something went wrong, <Link className="underline" href="/contact">contact support</Link>.</p>}
-          {pendingRefund && (
+          {pendingRefund && !API_MODE && (
             <details className="mt-4 rounded-md border border-dashed border-neutral-300 p-3 text-sm">
               <summary className="cursor-pointer font-medium">Prototype: act as finance</summary>
               <p className="mt-1 text-muted">The real decision is made in the admin refunds screen (round 7).</p>

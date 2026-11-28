@@ -274,6 +274,7 @@ export interface OrderItem {
   unitPaise: number;
   discountPaise: number;
   totalPaise: number;
+  gstRateBp?: number; // set by the server; the demo uses the default rate
 }
 
 export interface Order {
@@ -294,6 +295,8 @@ export interface Order {
   refundedPaise?: number;
   createdAt: string;
   paidAt?: string;
+  /** Set by the server: the seller's tax details fixed when the invoice was issued. */
+  seller?: SiteSettings["tax"];
 }
 
 export interface Refund {

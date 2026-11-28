@@ -9,9 +9,10 @@ import { Logo } from "~/components/layout/Logo";
 import { CERT_TYPE } from "~/components/commerce/certificateTypes";
 import { NotFoundPage } from "~/components/layout/ErrorPages";
 import { PageTitle } from "~/components/layout/PageTitle";
-import { Button } from "~/components/ui/Button";
+import { Button, buttonClasses } from "~/components/ui/Button";
 import { Input } from "~/components/ui/fields";
 import { formatDateTime } from "~/lib/format";
+import { API_MODE } from "~/lib/api/mode";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { requestNameCorrection } from "~/lib/services/certificates";
 import { errorMessage } from "~/lib/services/base";
@@ -37,7 +38,7 @@ export default function CertificatePage() {
     <>
       <PageTitle>{cert.title}</PageTitle>
       <div className="no-print mb-4 flex flex-wrap items-center gap-2">
-        <Button onClick={() => window.print()}>Download PDF</Button>
+        {API_MODE ? <a className={buttonClasses({})} href={`/api/me/certificates/${cert.id}/pdf`} download>Download PDF</a> : <Button onClick={() => window.print()}>Download PDF</Button>}
         <Button variant="secondary" onClick={() => window.open(linkedin, "_blank", "noopener")}>Add to LinkedIn</Button>
         <Link href="/certificates" className="text-sm underline">All certificates</Link>
       </div>

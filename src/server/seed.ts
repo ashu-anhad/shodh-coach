@@ -98,6 +98,6 @@ export async function seedDatabase(db: Db, state: AppState = createSeedState()) 
   await db.execute(sql`update counters set value = ${state.counters.invoice} where name = 'invoice'`);
   await db.insert(t.schedules).values([
     { name: "session-reminders", kind: "sessions.remind", everySeconds: 900 }, { name: "membership-renewals", kind: "memberships.renew", everySeconds: 3600 },
-    { name: "doubt-sla", kind: "doubts.sla", everySeconds: 900 }, { name: "pending-orders", kind: "orders.expire", everySeconds: 600 },
-  ]);
+    { name: "doubt-sla", kind: "doubts.sla", everySeconds: 900 }, { name: "pending-orders", kind: "orders.expire", everySeconds: 120 },
+  ]).onConflictDoNothing(); // the commerce migration already adds two of these
 }

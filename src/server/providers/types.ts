@@ -21,15 +21,36 @@ export interface MessageProvider {
 export type PaymentEvent =
   | { id: string; type: "payment.captured"; providerOrderId: string; providerPaymentId: string; amountPaise: number; method?: string }
   | { id: string; type: "payment.failed"; providerOrderId: string; providerPaymentId: string; amountPaise: number; reason?: string }
-  | { id: string; type: "refund.processed"; providerPaymentId: string; amountPaise: number };
+  | { id: string; type: "refund.processed"; providerPaymentId: string; providerRefundId: string; amountPaise: number }
+  | { id: string; type: "ignored"; name: string };
+
+/** A payment as the gateway reports it. */
+export interface ProviderPayment {
+  providerPaymentId: string;
+  providerOrderId: string;
+  status: "created" | "authorized" | "captured" | "failed" | "refunded";
+  amountPaise: number;
+  method?: string;
+  reason?: string;
+}
 
 export interface PaymentProvider {
-  createOrder(input: { amountPaise: number; receipt: string }): Promise<{ providerOrderId: string }>;
+  readonly name: "mock" | "razorpay";
+  /** The public key the browser checkout needs. Never the secret. */
+  publicKey(): string;
+  createOrder(input: { amountPaise: number; receipt: string; notes?: Record<string, string> }): Promise<{ providerOrderId: string }>;
+  /** The signature the checkout window returns to the browser, checked with the key secret. A browser cannot forge it. */
+  verifyCheckout(input: { providerOrderId: string; providerPaymentId: string; signature: string }): boolean;
   /** True only when the signature matches the raw request body. Never trust a webhook without this. */
   verifyWebhook(rawBody: string, signature: string): boolean;
-  parseWebhook(rawBody: string): PaymentEvent;
-  /** Ask the gateway what really happened to a payment (used to reconcile a missed webhook). */
-  fetchPayment(providerPaymentId: string): Promise<{ status: "captured" | "failed" | "created"; amountPaise: number }>;
+  /** `eventId` is the gateway's delivery id header, used to ignore a repeated webhook. */
+  parseWebhook(rawBody: string, eventId?: string | null): PaymentEvent;
+  /** Ask the gateway what really happened (used to confirm a browser callback and to reconcile a missed webhook). */
+  fetchPayment(providerPaymentId: string): Promise<ProviderPayment | null>;
+  fetchOrderPayments(providerOrderId: string): Promise<ProviderPayment[]>;
+  /** Refunds already made on a payment, to avoid refunding twice after a lost reply. */
+  fetchRefunds(providerPaymentId: string): Promise<{ providerRefundId: string; amountPaise: number; receipt?: string; status: "processed" | "pending" | "failed" }[]>;
+  refund(input: { providerPaymentId: string; amountPaise: number; receipt: string }): Promise<{ providerRefundId: string; status: "processed" | "pending" }>;
 }
 
 export interface VideoProvider {
