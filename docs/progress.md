@@ -1,14 +1,14 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (backend B6 done, not yet committed or migrated)
-**Working branch:** `develop`. B6 is uncommitted (see "Uncommitted work").
+**Last updated:** 28 Nov 2026 (backend B6 done and committed in `0a45c54`, migration not yet applied)
+**Working branch:** `develop`. Nothing is uncommitted (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
 
-**Backend B6 (studio, admin and video) is built and tested, but not committed, and migration `0005_studio_video` is not applied to Supabase yet.** Checks on 28 Nov: `npm run check` passes (lint clean, typecheck clean, 374 unit and integration tests in 30 files, production build). Also checked over HTTP and in a headless browser on a real `next dev` server in API mode with the in-memory database and the sample data (`PGLITE_SEED=sample`): admin dashboard, users (server paging and search), user 360 view, audit log, reports with CSV, support desk, templates, certificates, sessions and mentors, roles, orders, leads, coupons; learners and visitors refused on admin routes; a mock video uploaded, processed and played; a forged Mux webhook refused; a resource uploaded with a file. `npm run e2e` and `npm run e2e:api` were not run (full browser suites run once, at the end of B8).
+**Backend B6 (studio, admin and video) is built, tested, committed in `0a45c54` and pushed to `origin/develop`; migration `0005_studio_video` is not applied to Supabase yet.** Checks on 28 Nov: `npm run check` passes (lint clean, typecheck clean, 374 unit and integration tests in 30 files, production build). Also checked over HTTP and in a headless browser on a real `next dev` server in API mode with the in-memory database and the sample data (`PGLITE_SEED=sample`): admin dashboard, users (server paging and search), user 360 view, audit log, reports with CSV, support desk, templates, certificates, sessions and mentors, roles, orders, leads, coupons; learners and visitors refused on admin routes; a mock video uploaded, processed and played; a forged Mux webhook refused; a resource uploaded with a file. `npm run e2e` and `npm run e2e:api` were not run (full browser suites run once, at the end of B8).
 
-First steps next session: (1) ask the founder to commit B6 (suggested message "backend: studio, admin and video (B6)"); (2) apply the migration with `npm run db:migrate` and run `npm run db:check`; (3) start B7 (hardening and launch) from `docs/backend-plan.md`.
+First steps next session: (1) apply the migration with `npm run db:migrate` and run `npm run db:check`; (2) start B7 (hardening and launch) from `docs/backend-plan.md`.
 
 Founder's choices for B6 (28 Nov, in `docs/decisions.md`): true server paging for admin lists; the real Mux provider now (the mock stays the default until keys exist); a switched-off template sends nothing, security emails included; session recordings on Mux are part of B6.
 
@@ -194,7 +194,7 @@ Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are th
 
 ## Uncommitted work
 
-B6 is uncommitted: all changes since `769d7eb` (see "Resume here"), including the new migration `drizzle/0005_studio_video.sql` (not applied to Supabase yet) and the new dependency `@mux/mux-player-react`. B5 is `a4a43ad`, B4 is `8e497df`, B3 is `11b35fd`, B1 and B2 are `a944652`, all pushed to `origin/develop`. Migrations 0000 to 0004 are applied to Supabase. Older note (Step 1 has since been committed):
+Nothing is uncommitted. B6 is `0a45c54` (pushed); its migration `drizzle/0005_studio_video.sql` is not applied to Supabase yet. B5 is `a4a43ad`, B4 is `8e497df`, B3 is `11b35fd`, B1 and B2 are `a944652`, all pushed to `origin/develop`. Migrations 0000 to 0004 are applied to Supabase. Older note (Step 1 has since been committed):
 
 Everything from Step 1 is uncommitted on `develop`: the new `src/`, `e2e/`, `package.json` and lock file, config files, `Makefile`, `.github/workflows/ci.yml` (and the deleted `deploy-staging.yml`), the removed `api/` and `web/`, BRD v2.0, the rewritten docs and stale banners. Say if you want a commit. Suggested split: (1) remove old code, (2) BRD v2 and docs, (3) the new app.
 
