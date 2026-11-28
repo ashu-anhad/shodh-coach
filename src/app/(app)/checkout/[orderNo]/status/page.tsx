@@ -24,7 +24,7 @@ export default function OrderStatusPage() {
   const processing = order.status === "pending" && !!order.paymentRef && !order.failureReason;
   const failed = order.status === "pending" && !!order.failureReason;
   const first = order.items[0];
-  const next = order.items.some((i) => i.type === "course" || i.type === "bundle") ? { href: "/dashboard", label: "Go to My Learning" } : order.items.some((i) => i.type === "membership") ? { href: "/membership", label: "View your membership" } : { href: "/sessions", label: "View my sessions" };
+  const next = order.items.some((i) => i.type === "course" || i.type === "bundle") ? { href: "/dashboard", label: "Go to My Learning" } : order.items.some((i) => i.type === "membership") ? { href: "/membership", label: "View your membership" } : order.items.some((i) => i.type === "mentoring") ? { href: "/mentoring", label: "View my mentoring" } : { href: "/sessions", label: "View my sessions" };
 
   return (
     <div className="mx-auto max-w-xl rounded-xl border border-neutral-200 bg-white p-6 text-center">

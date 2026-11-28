@@ -405,6 +405,106 @@ for (const path of ["/orders", "/membership", "/certificates", "/checkout?buy=co
   ok(`mobile 360px: no horizontal scroll on ${path}`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 }
 
+// N. Round 5: sessions, mentoring, doubts, tickets
+page = await fresh();
+await demoLogin(page, "Learner (Priya");
+await page.goto(`${BASE}/sessions`, { waitUntil: "networkidle0" });
+await settle(page, 800);
+ok("sessions: registered sessions listed with a recording and feedback", (await text(page)).includes("PhD roadmap Q&A") && (await text(page)).includes("Watch recording") && (await text(page)).includes("Give feedback"));
+await page.click("::-p-text(Give feedback)");
+await settle(page, 400);
+await (await page.$$('input[name="fb"]'))[3].click();
+await page.click("::-p-text(Send feedback)");
+await settle(page, 700);
+ok("sessions: feedback can be saved", (await text(page)).includes("Edit feedback"));
+await page.click("::-p-text(Month)");
+await settle(page, 400);
+ok("sessions: month view has navigation and day buttons", (await text(page)).includes("Next month") && (await page.$$("[aria-label$=' sessions']")).length >= 28);
+await page.click("::-p-text(Week)");
+await settle(page, 300);
+ok("sessions: week view shows seven days", (await text(page)).includes("Next week") && (await text(page)).includes("today"));
+await page.screenshot({ path: SHOTS + "13-sessions-week.png", fullPage: true });
+
+// Mentoring: book through payment, see it, cancel it for a refund
+await page.goto(`${BASE}/mentors/u-ananya`, { waitUntil: "networkidle0" });
+await settle(page, 800);
+await page.evaluate(() => document.querySelector('a[href^="/mentoring/book/"]').click());
+await settle(page, 1200);
+ok("mentoring: slot opens the booking page with the integrity notice", page.url().includes("/mentoring/book/u-ananya") && (await text(page)).includes("Academic integrity"));
+await page.click("button[type=submit]");
+await settle(page, 700);
+ok("mentoring: agenda is required", (await text(page)).includes("Tell the mentor what you want to cover"));
+await page.type("textarea", "Review my research question and the plan for the coming month.");
+await page.click("button[type=submit]");
+await settle(page, 700);
+ok("mentoring: the integrity confirmation is required", (await text(page)).includes("do not write it"));
+await page.click("input[type=checkbox]");
+await page.click("button[type=submit]");
+await settle(page, 1500);
+await page.click("::-p-text(Pay with UPI)");
+await settle(page, 2000);
+ok("mentoring: paid booking is confirmed", page.url().includes("/mentoring") && (await text(page)).includes("Your session is booked") && (await text(page)).includes("Booked"));
+await page.screenshot({ path: SHOTS + "14-mentoring.png" });
+await page.evaluate(() => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === "Cancel").click());
+await settle(page, 1200);
+ok("mentoring: an early cancellation is accepted", (await text(page)).includes("Cancelled (1)"));
+await page.click("::-p-text(Past)");
+await settle(page, 400);
+ok("mentoring: past session shows the mentor's notes and action items", (await text(page)).includes("Notes from") && (await text(page)).includes("Action items"));
+await page.goto(`${BASE}/orders`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("mentoring: the cancelled payment shows as refunded", (await text(page)).includes("Refunded"));
+
+// Doubts
+await page.goto(`${BASE}/doubts`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("doubts: shows quota and answer target", (await text(page)).includes("General questions this month") && (await text(page)).includes("48 hours"));
+await page.goto(`${BASE}/doubts/new`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+await page.click("button[type=submit]");
+await settle(page, 600);
+ok("doubts: an empty doubt is rejected", (await text(page)).includes("Describe your doubt"));
+const tin = await page.$$("input[type=text], input:not([type])");
+await tin[0].type("My SPSS output question");
+await page.type("textarea", "Can you explain why my reliability output shows a negative alpha?");
+await page.click("button[type=submit]");
+await settle(page, 1200);
+ok("doubts: posted and opened as a thread", /\/doubts\/d-/.test(page.url()) && (await text(page)).includes("My SPSS output question"));
+await page.click("summary");
+await page.click("::-p-text(Send as Dr. Ananya Rao)");
+await settle(page, 800);
+ok("doubts: an instructor reply marks it answered", (await text(page)).includes("(instructor)") && (await text(page)).includes("Answered"));
+await page.click("::-p-text(Yes, resolve)");
+await settle(page, 600);
+ok("doubts: rating helpful resolves it", (await text(page)).includes("Resolved") && (await text(page)).includes("rated the answer helpful"));
+
+// Tickets
+await page.goto(`${BASE}/tickets/new`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+await page.click("button[type=submit]");
+await settle(page, 600);
+ok("tickets: subject is required", (await text(page)).includes("short subject"));
+await page.type("input", "Invoice shows the wrong address");
+await page.type("textarea", "The address on my latest invoice is not the one I entered.");
+await page.click("button[type=submit]");
+await settle(page, 1200);
+ok("tickets: created with a number", /\/tickets\/TK-0008$/.test(page.url()) && (await text(page)).includes("TK-0008"));
+await page.click("summary");
+await page.click("::-p-text(Reply and wait for learner)");
+await settle(page, 800);
+ok("tickets: an agent reply asks the learner for input", (await text(page)).includes("Waiting for you") && (await text(page)).includes("Support Agent"));
+await page.goto(`${BASE}/tickets`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+ok("tickets: list shows both tickets", (await text(page)).includes("TK-0007") && (await text(page)).includes("TK-0008"));
+
+page = await fresh(360, 800);
+await demoLogin(page, "Learner (Priya");
+for (const path of ["/sessions", "/mentoring", "/doubts", "/doubts/new", "/tickets", "/tickets/new"]) {
+  await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+  await settle(page, 500);
+  ok(`mobile 360px: no horizontal scroll on ${path}`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+}
+
 await browser.close();
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
 process.exit(failures ? 1 : 0);

@@ -110,10 +110,10 @@ Tick items as they ship (`[x]`). BRD IDs show what each screen covers.
 - [x] `/certificates` list and certificate view with QR and verification (FR-CERT-02..06)
 
 ### Round 5: live, mentoring, support
-- [ ] `/sessions` my sessions: month, week, list; add to calendar; join window; recordings; feedback (FR-LIVE-06..09, 13, 17)
-- [ ] `/mentoring`, booking flow with slot picker, integrity notice, payment or credits, notes and action items (FR-SUP-14..17)
-- [ ] `/doubts` list, new doubt with attachments, thread, rate, resolve, quota (FR-SUP-01..05, 08)
-- [ ] `/tickets` list, new, thread (FR-SUP-21)
+- [x] `/sessions` my sessions: month, week, list; add to calendar; join window; recordings; feedback (FR-LIVE-06..09, 13, 17)
+- [x] `/mentoring`, booking flow with slot picker, integrity notice, payment or credits, notes and action items (FR-SUP-14..17)
+- [x] `/doubts` list, new doubt with attachments, thread, rate, resolve, quota (FR-SUP-01..05, 08)
+- [x] `/tickets` list, new, thread (FR-SUP-21)
 
 ### Round 6: instructor studio
 - [ ] `/studio` overview and insights (FR-INS-17)

@@ -4,7 +4,7 @@ import { lessonLock, newCertificateNo } from "../learning";
 import { allLessons } from "../selectors";
 import { mutate, resetDemo, store } from "../store";
 import { login } from "./auth";
-import { postDoubt, saveProgress, saveReview, scoreQuiz, setLessonComplete, submitAssignment, submitQuiz } from "./learning";
+import { saveProgress, saveReview, scoreQuiz, setLessonComplete, submitAssignment, submitQuiz } from "./learning";
 
 vi.mock("./base", async (importOriginal) => ({ ...(await importOriginal<typeof import("./base")>()), delay: async () => {} }));
 
@@ -96,12 +96,7 @@ describe("locks", () => {
   });
 });
 
-describe("doubts and reviews", () => {
-  it("posts a doubt on a lesson", async () => {
-    await expect(postDoubt({ courseId: "c01", text: "hi" })).rejects.toMatchObject({ code: "too_short" });
-    const d = await postDoubt({ courseId: "c01", lessonId: "c01-s1-l1", text: "What does this term mean in practice?" });
-    expect(state().doubts[0].id).toBe(d.id);
-  });
+describe("reviews", () => {
   it("keeps one review per learner and updates the course rating", async () => {
     await saveReview({ courseId: "c01", rating: 5, text: "Clear and practical, worth it." });
     const before = course("c01").ratingCount;

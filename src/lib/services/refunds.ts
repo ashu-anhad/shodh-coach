@@ -46,11 +46,48 @@ function revokeAccess(d: AppState, order: Order, key: string) {
       const s = d.sessions.find((x) => x.id === id);
       if (s) s.registered = Math.max(0, s.registered - 1);
     }
+  } else if (type === "mentoring") {
+    const b = d.bookings.find((x) => x.id === id);
+    if (b && (b.status === "booked" || b.status === "pending_payment")) {
+      b.status = "cancelled";
+      b.cancelledAt = nowIso();
+    }
   } else if (type === "membership") {
     const sub = d.subscriptions.find((s) => s.userId === order.userId);
     if (sub) sub.status = "expired";
     for (const e of d.enrolments) if (e.userId === order.userId && e.source === "membership") e.status = "revoked";
   }
+}
+
+/** Applies an approval inside a state change: order totals, access, credit note. Shared by finance decisions and automatic refunds. */
+function approveInDraft(d: AppState, r: Refund) {
+  const order = d.orders.find((o) => o.id === r.orderId)!;
+  r.status = "approved";
+  r.decidedAt = nowIso();
+  d.counters.invoice += 1;
+  r.creditNoteNo = `SC/CN/${financialYear(r.decidedAt)}/${String(d.counters.invoice).padStart(6, "0")}`;
+  order.refundedPaise = (order.refundedPaise ?? 0) + r.amountPaise;
+  order.status = order.refundedPaise >= order.totalPaise ? "refunded" : "partially_refunded";
+  r.itemIds.forEach((k) => revokeAccess(d, order, k));
+}
+
+function announce(d: AppState, r: Refund, approved: boolean, note?: string) {
+  const order = d.orders.find((o) => o.id === r.orderId)!;
+  const user = d.users.find((u) => u.id === r.userId);
+  if (!user) return;
+  d.notifications.unshift({ id: uid("n"), userId: user.id, category: "orders", title: approved ? "Refund approved" : "Refund not approved", body: approved ? `₹${(r.amountPaise / 100).toLocaleString("en-IN")} will reach your account in 5 to 7 working days.` : (note ?? "See the refund policy."), href: `/orders/${order.orderNo}`, createdAt: nowIso(), read: false });
+  d.mailbox.unshift({ id: uid("m"), to: user.email, createdAt: nowIso(), subject: approved ? `Refund approved: ${order.orderNo}` : `Refund update: ${order.orderNo}`, body: approved ? `Credit note ${r.creditNoteNo} is in your order history.` : (note ?? "Your request was not approved."), link: `/orders/${order.orderNo}` });
+}
+
+/** A refund the policy grants without review, such as cancelling a booking or ticket in time. Call inside a state change. */
+export function autoRefundInDraft(d: AppState, order: Order, itemKey: string, reason: string): Refund | null {
+  const item = order.items.find((i) => `${i.type}:${i.id}` === itemKey);
+  if (!item || (order.status !== "paid" && order.status !== "partially_refunded") || item.totalPaise <= 0) return null;
+  const r: Refund = { id: uid("rf"), orderId: order.id, orderNo: order.orderNo, userId: order.userId, itemIds: [itemKey], amountPaise: item.totalPaise, reason, status: "requested", createdAt: nowIso() };
+  d.refunds.unshift(r);
+  approveInDraft(d, r);
+  announce(d, r, true);
+  return r;
 }
 
 /** Finance decision (FR-REF-03, 04, 06). Approving revokes access and issues a credit note. The admin screen arrives in round 7. */
@@ -60,21 +97,12 @@ export async function decideRefund(refundId: string, approve: boolean, note?: st
   if (!refund || refund.status !== "requested") throw new AppError("not_pending", "This refund was already decided.", 409);
   mutate((d) => {
     const r = d.refunds.find((x) => x.id === refundId)!;
-    const order = d.orders.find((o) => o.id === r.orderId)!;
-    r.status = approve ? "approved" : "rejected";
-    r.decidedAt = nowIso();
-    r.note = note;
-    const user = d.users.find((u) => u.id === r.userId);
-    if (approve) {
-      d.counters.invoice += 1;
-      r.creditNoteNo = `SC/CN/${financialYear(r.decidedAt)}/${String(d.counters.invoice).padStart(6, "0")}`;
-      order.refundedPaise = (order.refundedPaise ?? 0) + r.amountPaise;
-      order.status = order.refundedPaise >= order.totalPaise ? "refunded" : "partially_refunded";
-      r.itemIds.forEach((k) => revokeAccess(d, order, k));
+    if (approve) approveInDraft(d, r);
+    else {
+      r.status = "rejected";
+      r.decidedAt = nowIso();
+      r.note = note;
     }
-    if (user) {
-      d.notifications.unshift({ id: uid("n"), userId: user.id, category: "orders", title: approve ? "Refund approved" : "Refund not approved", body: approve ? `₹${(r.amountPaise / 100).toLocaleString("en-IN")} will reach your account in 5 to 7 working days.` : (note ?? "See the refund policy."), href: `/orders/${order.orderNo}`, createdAt: nowIso(), read: false });
-      d.mailbox.unshift({ id: uid("m"), to: user.email, createdAt: nowIso(), subject: approve ? `Refund approved: ${order.orderNo}` : `Refund update: ${order.orderNo}`, body: approve ? `Credit note ${r.creditNoteNo} is in your order history.` : (note ?? "Your request was not approved."), link: `/orders/${order.orderNo}` });
-    }
+    announce(d, r, approve, note);
   });
 }

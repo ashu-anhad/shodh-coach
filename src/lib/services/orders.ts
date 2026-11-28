@@ -73,6 +73,13 @@ function fulfil(d: AppState, order: Order, user: User) {
         d.registrations.push({ id: uid("rg"), sessionId: s.id, userId: user.id, name: user.fullName, email: user.email, status: "registered", createdAt: nowIso() });
         s.registered += 1;
       }
+    } else if (item.type === "mentoring") {
+      const b = d.bookings.find((x) => x.id === item.id);
+      if (b && b.status === "pending_payment") {
+        b.status = "booked";
+        b.orderId = order.id;
+        d.mailbox.unshift({ id: uid("m"), to: user.email, createdAt: nowIso(), subject: "Your mentoring session is booked", body: `Starts ${new Date(b.startsAt).toUTCString()}. The meeting link is on your Mentoring page.`, link: "/mentoring" });
+      }
     } else activateSubscription(d, user.id, item.id, item.billing ?? "monthly", order.id);
   }
   // Bought items leave the cart.

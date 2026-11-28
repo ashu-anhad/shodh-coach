@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { TimeZoneContext } from "~/components/ui/DateTime";
+import { DEFAULT_TIME_ZONE } from "~/lib/format";
 import { APP_NAV } from "~/config/navigation";
 import { cn } from "~/lib/cn";
 import { useCurrentUser } from "~/lib/hooks";
@@ -38,6 +40,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const bottom = APP_NAV.filter((i) => i.bottom);
 
   return (
+    <TimeZoneContext.Provider value={user?.timeZone ?? DEFAULT_TIME_ZONE}>
     <div className="flex min-h-dvh flex-col bg-surface">
       <header className="sticky top-0 z-30 border-b border-neutral-200 bg-white">
         <div className="flex h-16 items-center gap-2 px-4">
@@ -98,5 +101,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
     </div>
+    </TimeZoneContext.Provider>
   );
 }

@@ -1,6 +1,6 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (Round 4 done)
+**Last updated:** 28 Nov 2026 (Round 5 done)
 **Working branch:** `develop`. Nothing from Step 1 is committed yet (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
@@ -8,7 +8,7 @@
 
 **Name change (28 Nov 2026): the product is now ShodhCoach, not One Academy.** The repo folder and GitHub repo are still `one-academy`. Old order, invoice and certificate numbers use the `SC-` prefix; saved browser data was reset (`SEED_VERSION` r4-2).
 
-**Step 1: the full frontend with no backend, in Next.js. Rounds 0 to 4 are done (foundation, public site, accounts and learner home, learning, commerce and credentials). Next: Round 5 (my sessions, mentoring, doubts, tickets).**
+**Step 1: the full frontend with no backend, in Next.js. Rounds 0 to 5 are done (foundation, public site, accounts and learner home, learning, commerce and credentials, sessions, mentoring and support). Next: Round 6 (instructor studio).**
 
 The stack changed on 28 Nov 2026 to **Next.js + PostgreSQL only** (BRD v2.0, `docs/brd-v2.txt`). The old Python/FastAPI and React/Vite code is removed. Scope chosen by the founder: **P1 screens for every portal**, as a **working prototype** (sample data saved in the browser), old code **removed without a tag**.
 
@@ -17,7 +17,7 @@ First steps of the next session:
 1. Read this file, then `docs/frontend-plan.md` (architecture, conventions, the screen inventory by round).
 2. `git status`: expect a large set of uncommitted changes (see below). Ask the founder before committing.
 3. `npm install` if `node_modules` is missing, then `npm run dev` (http://localhost:3000).
-4. Start **Round 5** from the plan, in order. Tick items in `docs/frontend-plan.md` as they ship.
+4. Start **Round 6** from the plan, in order. Tick items in `docs/frontend-plan.md` as they ship.
 5. Before finishing any round: `npm run check` and `npm run e2e`.
 
 ## What Round 0 delivered
@@ -67,6 +67,17 @@ First steps of the next session:
 - Checks: lint and typecheck clean, 97 unit tests, build passes, browser smoke test passes with the new journeys.
 - Known gaps: seller legal name, GSTIN and SAC on invoices are placeholders in `src/config/site.ts` until the CA confirms; pending orders never auto-expire (30 min in the matrix); no WhatsApp confirmation; mentoring and review credits in the cart arrive with Round 5; invoice "download" is print to PDF.
 
+## What Round 5 delivered
+
+- `/sessions`: my live sessions as list, week or month calendar, in the learner's time zone (set in Account; `AppShell` now provides it to `<DateTime>`), join window (15 min before), Add to calendar (.ics and Google), recordings, and post-session feedback (rating and comment, editable).
+- Mentoring: `/mentors/[id]` shows slots with taken ones removed; `/mentoring/book/[id]` takes an agenda, attachments, an academic-integrity confirmation, member discount (Pro 10%, Premium 20%) or the Premium included session (1 a month), then payment through the order system (a booking is held for 30 minutes while unpaid). `/mentoring` has upcoming, past and cancelled; reschedule (2 times, until 24 h before), cancel (free until 24 h before, refunded automatically with a credit note; later is not refunded), mentor notes and action items the learner can tick.
+- `/doubts`, `/doubts/new`, `/doubts/[id]`: attachments (checked), related course and lesson, status flow (open, in progress, answered, resolved, reopened), rate the answer (helpful resolves it, not helpful reopens), monthly quota for general questions by plan (none 3, Basic 5, Pro 15, Premium 50; course questions unlimited) and answer targets (48 h, 24 h for Pro and Premium). Lesson doubts from Round 3 use the same service.
+- `/tickets`, `/tickets/new`, `/tickets/[ticketNo]`: categories with automatic priority, thread, reply, close, "waiting for you" state.
+- Prototype controls stand in for staff until Rounds 6 and 7: "reply as the instructor" on a doubt, "reply as support" on a ticket, "act as the mentor" to add notes after a session. Their services (`staffReplyDoubt`, `staffReplyTicket`, `addSessionNotes`) are what the studio and admin screens will call.
+- Code: `services/doubts.ts`, `mentoring.ts`, `tickets.ts` (doubts moved out of `learning.ts`), `submitSessionFeedback` in `sessions.ts`, refunds refactored with `autoRefundInDraft`, `mentoring` is now an order item type. New collections `bookings`, `tickets`, `sessionFeedback`; `Doubt` gained title, category, attachments, rating and more statuses. `SEED_VERSION` is `r5-1`. 13 new tests (110 total).
+- Checks: lint and typecheck clean, 110 unit tests, build passes, browser smoke test passes with the new journeys.
+- Known gaps: reminders (24 h, 1 h) are not simulated; no WhatsApp; the doubt SLA is displayed but nothing escalates; doubt routing to a specific instructor and the public Q&A of resolved doubts (FR-SUP-06, 07) are not built; the mentor's side (availability, notes screen) arrives with the studio in Round 6; mentoring in the cart (several items at once) is not supported, booking is one session at a time.
+
 ## Update SOP: do this whenever work stops
 
 **This is mandatory.** The next session starts with no memory, so this file is the only handover. Update it **before** your final message whenever you stop, pause or hand back work. Don't wait to be asked.
@@ -102,7 +113,7 @@ If this file and the code disagree, trust the code and fix the file.
 | 2 | accounts, onboarding, learner home, account settings, notifications | **done** |
 | 3 | course player, quizzes, assignments, reviews | **done** |
 | 4 | cart, checkout, orders, invoices, refunds, memberships, certificates | **done** |
-| 5 | my sessions, mentoring, doubts, tickets | not started |
+| 5 | my sessions, mentoring, doubts, tickets | **done** |
 | 6 | instructor studio | not started |
 | 7 | admin back office | not started |
 | 8 | polish, accessibility, journeys, founder walkthrough | not started |

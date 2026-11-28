@@ -49,6 +49,8 @@ export default function DashboardPage() {
     const owned = new Set(mine.map((m) => m.course.id));
     return courses.filter((c) => c.status === "published" && c.stageId === stage?.id && !owned.has(c.id)).slice(0, 3);
   }, [courses, mine, stage]);
+  const doubts = useAppState((s) => s.doubts);
+  const openDoubts = doubts.filter((d) => d.userId === user?.id && d.status !== "resolved").length;
   const certCount = certificates.filter((c) => c.userId === user?.id && c.status === "valid").length;
 
   if (!user) return null;
@@ -98,7 +100,7 @@ export default function DashboardPage() {
         </section>
         <section aria-labelledby="quick" className="rounded-lg border border-neutral-200 bg-white p-4">
           <h2 id="quick" className="text-lg font-semibold">At a glance</h2>
-          <dl className="mt-2 grid grid-cols-2 gap-2 text-sm"><dt className="text-muted">Courses</dt><dd className="font-semibold">{mine.length}</dd><dt className="text-muted">Certificates</dt><dd className="font-semibold">{certCount}</dd><dt className="text-muted">Open doubts</dt><dd className="font-semibold">0</dd></dl>
+          <dl className="mt-2 grid grid-cols-2 gap-2 text-sm"><dt className="text-muted">Courses</dt><dd className="font-semibold">{mine.length}</dd><dt className="text-muted">Certificates</dt><dd className="font-semibold">{certCount}</dd><dt className="text-muted">Open doubts</dt><dd className="font-semibold">{openDoubts}</dd></dl>
           <Link href="/doubts" className="mt-3 inline-block text-sm underline">Ask a doubt</Link>
         </section>
       </div>

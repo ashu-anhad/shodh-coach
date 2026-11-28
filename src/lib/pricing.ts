@@ -8,7 +8,7 @@ export const SESSION_REFUND_HOURS = 24;
 export const MEMBERSHIP_REFUND_HOURS = 48;
 export const DEFAULT_GST_BP = 1800;
 
-export type CheckoutItem = CartItem | { type: "membership"; id: string; billing: "monthly" | "annual" };
+export type CheckoutItem = CartItem | { type: "membership"; id: string; billing: "monthly" | "annual" } | { type: "mentoring"; id: string }; // mentoring id = booking id
 
 export interface GstSplit {
   taxablePaise: number;
@@ -83,7 +83,7 @@ export interface Quote {
  */
 export function quote(state: AppState, userId: string | null, items: CheckoutItem[], couponCode: string | undefined, now: Date): Quote {
   const notices: string[] = [];
-  const plain = items.filter((i): i is CartItem => i.type !== "membership");
+  const plain = items.filter((i): i is CartItem => i.type === "course" || i.type === "bundle" || i.type === "session");
   const bundlesInCart = state.bundles.filter((b) => plain.some((i) => i.type === "bundle" && i.id === b.id));
   const coveredByBundle = new Set(bundlesInCart.flatMap((b) => b.courseIds));
 
@@ -111,6 +111,14 @@ export function quote(state: AppState, userId: string | null, items: CheckoutIte
     if (!plan) continue;
     const paise = item.billing === "annual" ? plan.annualPaise : plan.monthlyPaise;
     lines.push({ key: `membership:${plan.id}`, type: "membership", id: plan.id, title: `${plan.name} membership`, subtitle: item.billing === "annual" ? "Yearly" : "Monthly", unitPaise: paise, discountPaise: 0, totalPaise: paise, gstRateBp: DEFAULT_GST_BP, href: "/membership", billing: item.billing });
+  }
+
+  for (const item of items) {
+    if (item.type !== "mentoring") continue;
+    const b = state.bookings.find((x) => x.id === item.id && x.userId === userId);
+    if (!b || b.status !== "pending_payment") continue;
+    const mentor = state.users.find((u) => u.id === b.mentorId)?.fullName ?? "a mentor";
+    lines.push({ key: `mentoring:${b.id}`, type: "mentoring", id: b.id, title: `Mentoring with ${mentor} (${b.durationMin} min)`, subtitle: "1:1 mentoring session", unitPaise: b.pricePaise, discountPaise: 0, totalPaise: b.pricePaise, gstRateBp: DEFAULT_GST_BP, href: "/mentoring" });
   }
 
   const subtotalPaise = lines.reduce((s, l) => s + l.unitPaise, 0);
@@ -160,6 +168,11 @@ export function refundEligibility(state: AppState, order: Order, now: Date): { i
       const s = state.sessions.find((x) => x.id === it.id);
       if (!s) return no("The session was not found.");
       return new Date(s.startsAt).getTime() - now.getTime() >= SESSION_REFUND_HOURS * 3600e3 ? { ...base, eligible: true, reason: "More than 24 hours before the session." } : no("Tickets can be refunded until 24 hours before the session.");
+    }
+    if (it.type === "mentoring") {
+      const b = state.bookings.find((x) => x.id === it.id);
+      if (!b) return no("The booking was not found.");
+      return new Date(b.startsAt).getTime() - now.getTime() >= SESSION_REFUND_HOURS * 3600e3 ? { ...base, eligible: true, reason: "More than 24 hours before the session." } : no("Bookings can be cancelled with a refund until 24 hours before the session.");
     }
     if (it.type === "membership") return hoursSince <= MEMBERSHIP_REFUND_HOURS ? { ...base, eligible: true, reason: "Within 48 hours of the first charge." } : no("Memberships are refundable within 48 hours of the first charge. You can cancel renewal at any time.");
     if (hoursSince > REFUND_WINDOW_DAYS * 24) return no(`The ${REFUND_WINDOW_DAYS}-day refund window has passed.`);

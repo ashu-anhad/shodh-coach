@@ -77,3 +77,19 @@ export async function cancelRegistration(registrationId: string): Promise<void> 
     } else session.registered = Math.max(0, session.registered - 1);
   });
 }
+
+/** Post-session feedback: a rating and comment, once per learner (FR-LIVE-17). */
+export async function submitSessionFeedback(input: { sessionId: string; userId: string; rating: number; comment: string }): Promise<void> {
+  await delay(200);
+  const state = store.getState();
+  const session = state.sessions.find((s) => s.id === input.sessionId);
+  if (!session) throw new AppError("not_found", "Session not found.", 404);
+  if (session.status !== "ended") throw new AppError("not_ended", "You can give feedback once the session has ended.", 409);
+  const took = state.registrations.some((r) => r.sessionId === session.id && r.userId === input.userId && (r.status === "attended" || r.status === "registered"));
+  if (!took) throw new AppError("not_registered", "Only people who registered can give feedback.", 403);
+  if (!(input.rating >= 1 && input.rating <= 5)) throw new AppError("rating_required", "Choose a star rating.", 422);
+  mutate((d) => {
+    d.sessionFeedback = d.sessionFeedback.filter((f) => !(f.sessionId === input.sessionId && f.userId === input.userId));
+    d.sessionFeedback.push({ id: uid("fb"), sessionId: input.sessionId, userId: input.userId, rating: input.rating, comment: input.comment.trim(), createdAt: nowIso() });
+  });
+}

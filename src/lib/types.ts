@@ -266,7 +266,7 @@ export interface Billing {
 }
 
 export interface OrderItem {
-  type: "course" | "bundle" | "membership" | "session";
+  type: "course" | "bundle" | "membership" | "session" | "mentoring";
   id: string;
   title: string;
   billing?: "monthly" | "annual"; // memberships
@@ -481,15 +481,63 @@ export interface Submission {
   gradedAt?: string;
 }
 
+export type DoubtCategory = "course" | "tools" | "writing" | "career" | "other";
 export interface Doubt {
   id: string;
   userId: string;
-  courseId: string;
+  courseId?: string; // empty for a general (out-of-scope) question
   lessonId?: string;
+  title?: string;
+  category?: DoubtCategory;
   text: string;
-  status: "open" | "answered" | "resolved";
+  attachments?: string[]; // file names: the prototype stores no files
+  status: "open" | "in_progress" | "answered" | "resolved" | "reopened";
+  rating?: "helpful" | "not_helpful";
   createdAt: string;
   replies: { id: string; by: string; byName: string; role: "learner" | "staff"; text: string; createdAt: string }[];
+}
+
+export interface MentoringBooking {
+  id: string;
+  mentorId: string;
+  userId: string;
+  startsAt: string;
+  durationMin: 30 | 60;
+  agenda: string;
+  attachments: string[];
+  pricePaise: number; // what the learner paid, 0 when a credit was used
+  paidWith: "order" | "credit";
+  orderId?: string;
+  status: "pending_payment" | "booked" | "completed" | "cancelled" | "no_show";
+  meetingUrl: string;
+  notes?: string; // written by the mentor after the session (FR-SUP-17)
+  actionItems: { id: string; text: string; done: boolean }[];
+  rescheduledCount: number;
+  createdAt: string;
+  cancelledAt?: string;
+}
+
+export type TicketCategory = "payment" | "access" | "technical" | "account" | "other";
+export interface SupportTicket {
+  id: string;
+  ticketNo: string;
+  userId: string;
+  category: TicketCategory;
+  priority: "low" | "normal" | "high";
+  subject: string;
+  status: "open" | "pending" | "resolved" | "closed"; // pending = waiting for the learner
+  messages: { id: string; by: string; byName: string; role: "learner" | "staff"; text: string; createdAt: string }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SessionFeedback {
+  id: string;
+  sessionId: string;
+  userId: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
 }
 
 export interface AppState {
@@ -522,6 +570,9 @@ export interface AppState {
   assignments: Assignment[];
   submissions: Submission[];
   doubts: Doubt[];
+  bookings: MentoringBooking[];
+  tickets: SupportTicket[];
+  sessionFeedback: SessionFeedback[];
   notifications: AppNotification[];
   leads: Lead[];
   mailbox: MailMessage[];

@@ -1,5 +1,5 @@
 import type { Subscription } from "~/lib/types";
-import type { AppState, AppNotification, AuditEntry, Certificate, Doubt, Enrolment, Lead, LessonProgress, Order, QuizAttempt, SessionRegistration, Submission } from "~/lib/types";
+import type { AppState, AppNotification, AuditEntry, Certificate, Doubt, Enrolment, MentoringBooking, SessionFeedback, SupportTicket, Lead, LessonProgress, Order, QuizAttempt, SessionRegistration, Submission } from "~/lib/types";
 
 import { BUNDLES, COURSES } from "./courses";
 import { COUPONS, HELP_ARTICLES, PLANS, SESSIONS, TESTIMONIALS } from "./content";
@@ -10,7 +10,7 @@ import { buildReviews } from "./reviews";
 import { CATEGORIES } from "./taxonomy";
 
 /** Bump when seed data changes in a way that should reset every browser's saved demo data. */
-export const SEED_VERSION = "r4-2";
+export const SEED_VERSION = "r5-1";
 
 const billing = (name: string, email: string) => ({ name, email, stateCode: "27", address: "Pune, Maharashtra" });
 
@@ -84,7 +84,7 @@ const SUBMISSIONS: Submission[] = ASSIGNMENTS.filter((a) => doneLessons.has(a.le
   };
 });
 const DOUBTS: Doubt[] = [{
-  id: "d1", userId: "u-priya", courseId: "c01", lessonId: "c01-s1-l2", status: "answered", createdAt: "2026-10-12T08:00:00.000Z",
+  id: "d1", userId: "u-priya", courseId: "c01", lessonId: "c01-s1-l2", category: "course", title: "How detailed should the first-year timeline be?", status: "answered", createdAt: "2026-10-12T08:00:00.000Z",
   text: "How detailed should the first-year timeline be? Should I list every month?",
   replies: [{ id: "d1-r1", by: "u-ananya", byName: "Dr. Ananya Rao", role: "staff", createdAt: "2026-10-13T06:40:00.000Z", text: "Quarter by quarter is enough in year one, with two or three concrete outputs per quarter. You can refine the next quarter each time you meet your supervisor." }],
 }];
@@ -92,6 +92,30 @@ const DOUBTS: Doubt[] = [{
 const SUBSCRIPTIONS: Subscription[] = [
   { id: "sub-1", userId: "u-rajesh", planId: "p-pro", billing: "monthly", status: "active", startedAt: "2026-11-05T10:00:00.000Z", currentPeriodEnd: "2026-12-05T10:00:00.000Z", cancelAtPeriodEnd: false },
 ];
+
+DOUBTS.push({
+  id: "d2", userId: "u-priya", title: "Which reference manager should I standardise on?", category: "tools", status: "in_progress", createdAt: "2026-11-26T09:00:00.000Z",
+  text: "My supervisor uses Mendeley but I started with Zotero. Is it worth switching, or can I export everything later?", attachments: [], replies: [],
+});
+
+const BOOKINGS: MentoringBooking[] = [{
+  id: "mb1", mentorId: "u-ananya", userId: "u-priya", startsAt: "2026-11-10T13:00:00.000Z", durationMin: 30, status: "completed", paidWith: "order", pricePaise: 99900,
+  agenda: "Review my draft research question and decide between two possible topics.", attachments: ["draft-research-question.pdf"], meetingUrl: "https://meet.example.com/shodhcoach-mentor-mb1",
+  notes: "We narrowed the topic to employee engagement in hybrid work. The main gap is a lack of Indian mid-size firm samples. Next step: write a one-page justification and test it with your supervisor.",
+  actionItems: [{ id: "ai1", text: "Write a one-page justification of the topic", done: true }, { id: "ai2", text: "Share the draft with your supervisor before the next meeting", done: false }],
+  rescheduledCount: 0, createdAt: "2026-11-05T09:00:00.000Z",
+}];
+
+const TICKETS: SupportTicket[] = [{
+  id: "t1", ticketNo: "TK-0007", userId: "u-priya", category: "payment", priority: "high", subject: "Name on my invoice is wrong", status: "resolved",
+  createdAt: "2026-11-03T08:00:00.000Z", updatedAt: "2026-11-04T10:30:00.000Z",
+  messages: [
+    { id: "t1-m1", by: "u-priya", byName: "Priya Menon", role: "learner", createdAt: "2026-11-03T08:00:00.000Z", text: "My invoice for the literature search course shows my first name only. Can it be corrected?" },
+    { id: "t1-m2", by: "u-support", byName: "ShodhCoach Support", role: "staff", createdAt: "2026-11-04T10:30:00.000Z", text: "We have reissued the invoice with your full name. You can download it from Orders." },
+  ],
+}];
+
+const FEEDBACK: SessionFeedback[] = [];
 
 const reg = (id: string, sessionId: string, userId: string, name: string, email: string): SessionRegistration => ({
   id, sessionId, userId, name, email, status: "registered", createdAt: "2026-11-25T10:00:00.000Z",
@@ -137,7 +161,7 @@ export function createSeedState(): AppState {
     helpArticles: HELP_ARTICLES, plans: PLANS, coupons: COUPONS,
     carts: {}, orders: ORDERS, enrolments: ENROLMENTS, progress: PROGRESS, reviews: buildReviews(COURSES),
     registrations: REGISTRATIONS, certificates: CERTIFICATES,
-    refunds: [], subscriptions: SUBSCRIPTIONS,
+    refunds: [], subscriptions: SUBSCRIPTIONS, bookings: BOOKINGS, tickets: TICKETS, sessionFeedback: FEEDBACK,
     quizzes: QUIZZES, quizAttempts: QUIZ_ATTEMPTS, assignments: ASSIGNMENTS, submissions: SUBMISSIONS, doubts: DOUBTS, notifications: NOTIFICATIONS,
     leads: LEADS, mailbox: [], tokens: [], audit: AUDIT, counters: { order: 40, invoice: 40 },
   });

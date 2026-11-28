@@ -10,21 +10,24 @@ import { PageTitle } from "~/components/layout/PageTitle";
 import { Button } from "~/components/ui/Button";
 import { formatPaise } from "~/lib/format";
 import { useAppState } from "~/lib/hooks";
-import { availableSlots, groupByLocalDay } from "~/lib/slots";
+import { slotsFor } from "~/lib/services/mentoring";
+import { groupByLocalDay } from "~/lib/slots";
 
 export default function MentorPage() {
   const { id } = useParams<{ id: string }>();
   const mentor = useAppState((s) => s.mentors.find((m) => m.userId === id));
   const user = useAppState((s) => s.users.find((u) => u.id === id));
+  const app = useAppState((s) => s);
+  const zone = useAppState((s) => s.users.find((u) => u.id === s.sessionUserId)?.timeZone) ?? "Asia/Kolkata";
   const [duration, setDuration] = useState<30 | 60>(30);
   // Slots are computed once per page view so they do not shift while the page is open.
   const [now] = useState(() => new Date());
   const days = useMemo(
-    () => (mentor ? groupByLocalDay(availableSlots(mentor, now, 14, duration), "Asia/Kolkata") : []),
-    [mentor, now, duration],
+    () => (mentor ? groupByLocalDay(slotsFor(app, mentor, now, duration), zone) : []),
+    [app, mentor, now, duration, zone],
   );
   if (!mentor || !user) return <NotFoundPage />;
-  const time = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" });
+  const time = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", timeZone: zone });
 
   return (
     <>
@@ -41,7 +44,7 @@ export default function MentorPage() {
       </dl>
 
       <section aria-labelledby="slots" className="mt-8">
-        <h2 id="slots" className="text-xl font-semibold">Available times (next 14 days, IST)</h2>
+        <h2 id="slots" className="text-xl font-semibold">Available times (next 14 days, {zone === "Asia/Kolkata" ? "IST" : zone})</h2>
         <div role="group" aria-label="Session length" className="mt-3 flex gap-2">
           {([30, 60] as const).map((d) => (
             <button key={d} type="button" aria-pressed={duration === d} onClick={() => setDuration(d)} className={`min-h-tap rounded-md border px-4 text-sm font-medium ${duration === d ? "border-accent bg-accent text-accent-fg" : "border-neutral-300 bg-white"}`}>

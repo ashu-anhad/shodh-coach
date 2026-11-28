@@ -1,7 +1,7 @@
 import { newCertificateNo, VIDEO_COMPLETE_AT } from "../learning";
 import { mutate, store } from "../store";
 import { allLessons, courseMinutes, isEnrolmentLive } from "../selectors";
-import type { AppState, Course, Doubt, Lesson, Quiz, QuizAttempt, Review, Submission, User } from "../types";
+import type { AppState, Course, Lesson, Quiz, QuizAttempt, Review, Submission, User } from "../types";
 import { AppError, delay, nowIso, uid } from "./base";
 
 function me(): User {
@@ -158,40 +158,6 @@ export async function submitAssignment(assignmentId: string, input: { text: stri
     completeInDraft(d, user, course, lesson);
   });
   return submission;
-}
-
-export async function postDoubt(input: { courseId: string; lessonId?: string; text: string }): Promise<Doubt> {
-  await delay(200);
-  const user = me();
-  requireAccess(store.getState(), user.id, input.courseId);
-  const text = input.text.trim();
-  if (text.length < 10) throw new AppError("too_short", "Describe your doubt in a sentence or two (10 characters).", 422);
-  const doubt: Doubt = { id: uid("d"), userId: user.id, courseId: input.courseId, lessonId: input.lessonId, text, status: "open", createdAt: nowIso(), replies: [] };
-  mutate((d) => {
-    d.doubts.unshift(doubt);
-  });
-  return doubt;
-}
-
-export async function replyToDoubt(doubtId: string, text: string): Promise<void> {
-  await delay(150);
-  const user = me();
-  if (text.trim().length < 2) throw new AppError("too_short", "Write a reply.", 422);
-  mutate((d) => {
-    const doubt = d.doubts.find((x) => x.id === doubtId && x.userId === user.id);
-    if (!doubt) return;
-    doubt.replies.push({ id: uid("r"), by: user.id, byName: user.fullName, role: "learner", text: text.trim(), createdAt: nowIso() });
-    if (doubt.status === "resolved") doubt.status = "open";
-  });
-}
-
-export async function resolveDoubt(doubtId: string): Promise<void> {
-  await delay(120);
-  const user = me();
-  mutate((d) => {
-    const doubt = d.doubts.find((x) => x.id === doubtId && x.userId === user.id);
-    if (doubt) doubt.status = "resolved";
-  });
 }
 
 export const REVIEW_MIN_PROGRESS_PCT = 25;

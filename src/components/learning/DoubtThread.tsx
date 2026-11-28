@@ -7,11 +7,11 @@ import { Button } from "~/components/ui/Button";
 import { Textarea } from "~/components/ui/fields";
 import { formatDateTime } from "~/lib/format";
 import { errorMessage } from "~/lib/services/base";
-import { postDoubt, replyToDoubt, resolveDoubt } from "~/lib/services/learning";
+import { postDoubt, replyToDoubt, resolveDoubt } from "~/lib/services/doubts";
 import { toast } from "~/lib/toast";
 import type { Doubt } from "~/lib/types";
 
-const TONE = { open: "warning", answered: "accent", resolved: "success" } as const;
+import { DOUBT_STATUS } from "~/components/support/status";
 
 function Reply({ doubt }: { doubt: Doubt }) {
   const [text, setText] = useState("");
@@ -51,7 +51,7 @@ export function DoubtThread({ courseId, lessonId, doubts }: { courseId: string; 
         <ul className="grid gap-3">
           {doubts.map((d) => (
             <li key={d.id} className="rounded-lg border border-neutral-200 bg-white p-3">
-              <div className="flex flex-wrap items-center gap-2"><Badge tone={TONE[d.status]}>{d.status}</Badge><span className="text-xs text-muted">{formatDateTime(d.createdAt)}</span></div>
+              <div className="flex flex-wrap items-center gap-2"><Badge tone={DOUBT_STATUS[d.status].tone}>{DOUBT_STATUS[d.status].label}</Badge><span className="text-xs text-muted">{formatDateTime(d.createdAt)}</span></div>
               <p className="mt-2">{d.text}</p>
               {d.replies.map((r) => (
                 <div key={r.id} className={`mt-2 rounded-md p-2 text-sm ${r.role === "staff" ? "bg-accent-50" : "bg-neutral-50"}`}>
