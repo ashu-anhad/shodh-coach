@@ -21,6 +21,8 @@ const WHY = [
 
 export default function HomePage() {
   const router = useRouter();
+  const content = useAppState((s) => s.siteContent);
+  const on = (id: string) => content.homeSections.find((x) => x.id === id)?.enabled !== false;
   const [q, setQ] = useState("");
   const stages = useAppState((s) => s.stages);
   const courses = useAppState((s) => s.courses);
@@ -50,10 +52,8 @@ export default function HomePage() {
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-5 md:py-16">
           <div className="md:col-span-3">
             <p className="text-sm font-semibold tracking-wide text-accent-800 uppercase">For research scholars in India</p>
-            <h1 className="mt-2 text-4xl leading-tight font-semibold sm:text-5xl">Know exactly what to do next in your PhD</h1>
-            <p className="mt-4 max-w-xl text-lg text-muted">
-              Learn from experts, get help when you are stuck, and move through every stage from topic selection to the viva. We teach you to do your own research and never do it for you.
-            </p>
+            <h1 className="mt-2 text-4xl leading-tight font-semibold sm:text-5xl">{content.hero.title}</h1>
+            <p className="mt-4 max-w-xl text-lg text-muted">{content.hero.subtitle}</p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Button href="/roadmap" size="lg">Find your stage</Button>
               <Button href="/courses" size="lg" variant="secondary">Browse courses</Button>
@@ -82,6 +82,7 @@ export default function HomePage() {
         </div>
       </section>
 
+      {on("stages") && (
       <section className="mx-auto w-full max-w-6xl px-4 py-12" aria-labelledby="roadmap-heading">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -92,7 +93,9 @@ export default function HomePage() {
         </div>
         <div className="mt-5"><StageStrip stages={stages} hrefFor={(s) => `/courses?stage=${s.id}`} /></div>
       </section>
+      )}
 
+      {on("featured") && (
       <section className="bg-surface" aria-labelledby="featured-heading">
         <div className="mx-auto max-w-6xl px-4 py-12">
           <div className="flex items-end justify-between gap-3">
@@ -106,7 +109,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
+      {on("bundles") && (
       <section className="mx-auto w-full max-w-6xl px-4 py-12" aria-labelledby="bundles-heading">
         <div className="flex items-end justify-between gap-3">
           <div>
@@ -119,7 +124,9 @@ export default function HomePage() {
           {featuredBundles.map((b) => <BundleCard key={b.id} bundle={b} courseCount={b.courseIds.length} valuePaise={bundleValue(b.courseIds)} />)}
         </div>
       </section>
+      )}
 
+      {on("live") && (
       <section className="bg-surface" aria-labelledby="live-heading">
         <div className="mx-auto max-w-6xl px-4 py-12">
           <div className="flex items-end justify-between gap-3">
@@ -136,7 +143,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
+      {on("why") && (
       <section className="mx-auto w-full max-w-6xl px-4 py-12" aria-labelledby="why-heading">
         <h2 id="why-heading" className="text-2xl font-semibold sm:text-3xl">Why scholars choose ShodhCoach</h2>
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -149,7 +158,9 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+      )}
 
+      {on("teachers") && (
       <section className="bg-surface" aria-labelledby="teachers-heading">
         <div className="mx-auto max-w-6xl px-4 py-12">
           <div className="flex items-end justify-between gap-3">
@@ -167,7 +178,9 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      )}
 
+      {on("testimonials") && (
       <section className="mx-auto w-full max-w-6xl px-4 py-12" aria-labelledby="stories-heading">
         <h2 id="stories-heading" className="text-2xl font-semibold sm:text-3xl">What scholars say</h2>
         <div className="mt-6 grid gap-5 md:grid-cols-3">
@@ -180,6 +193,7 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+      )}
 
       <section className="bg-accent-800 text-white" aria-labelledby="integrity-heading">
         <div className="mx-auto max-w-6xl px-4 py-12 text-center">

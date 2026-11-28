@@ -52,7 +52,9 @@ function completeInDraft(d: AppState, user: User, course: Course, lesson: Lesson
     d.progress.push({ userId: user.id, courseId: course.id, lessonId: lesson.id, status: "completed", positionSec: positionSec ?? 0, completedAt: nowIso() });
   }
   const done = new Set(d.progress.filter((p) => p.userId === user.id && p.courseId === course.id && p.status === "completed").map((p) => p.lessonId));
-  if (!allLessons(course).every((l) => done.has(l.id))) return;
+  const total = allLessons(course).length;
+  const needed = Math.ceil((total * d.settings.certificate.minCompletionPct) / 100);
+  if (total === 0 || allLessons(course).filter((l) => done.has(l.id)).length < needed) return;
 
   const enrolment = d.enrolments.find((e) => e.userId === user.id && e.courseId === course.id && isEnrolmentLive(e));
   if (enrolment && !enrolment.completedAt) enrolment.completedAt = nowIso();

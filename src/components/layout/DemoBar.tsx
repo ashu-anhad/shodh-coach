@@ -6,7 +6,7 @@ import { useState } from "react";
 
 import { Button } from "~/components/ui/Button";
 import { homeFor } from "~/config/navigation";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "~/data/people";
+import { DEMO_ACCOUNTS, DEMO_GROUPS, DEMO_PASSWORD } from "~/data/people";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { switchAccount } from "~/lib/services/auth";
 import { resetDemo } from "~/lib/store";
@@ -33,8 +33,8 @@ export function DemoBar() {
           <p className="mt-2 text-xs text-muted">Signed in as: <strong>{user ? user.fullName : "nobody"}</strong></p>
 
           <p className="mt-3 text-xs font-semibold tracking-wide text-muted uppercase">Switch demo account</p>
-          <ul className="mt-1 flex flex-col">
-            {DEMO_ACCOUNTS.map((a) => {
+          <ul className="mt-1 flex max-h-64 flex-col overflow-y-auto">
+            {DEMO_GROUPS.flatMap((g) => [<li key={`g-${g}`} className="px-2 pt-2 text-xs font-semibold text-muted uppercase">{g}</li>, ...DEMO_ACCOUNTS.filter((x) => x.group === g).map((a) => {
               const account = users.find((u) => u.id === a.id);
               return (
                 <li key={a.id}>
@@ -42,6 +42,7 @@ export function DemoBar() {
                     type="button"
                     className="min-h-tap w-full rounded-md px-2 text-left hover:bg-neutral-100"
                     onClick={() => {
+                      if (account?.status === "blocked") { toast.error("Your account is blocked. Contact support."); return; }
                       switchAccount(a.id);
                       setOpen(false);
                       router.push(account ? homeFor(account) : "/dashboard");
@@ -51,7 +52,7 @@ export function DemoBar() {
                   </button>
                 </li>
               );
-            })}
+            })])}
             <li>
               <button type="button" className="min-h-tap w-full rounded-md px-2 text-left hover:bg-neutral-100" onClick={() => { switchAccount(null); setOpen(false); router.push("/"); }}>
                 Sign out (visitor)

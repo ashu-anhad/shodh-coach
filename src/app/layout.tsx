@@ -6,6 +6,7 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 
 import { DemoBar } from "~/components/layout/DemoBar";
+import { MaintenanceGate } from "~/components/layout/MaintenanceGate";
 import { Toaster } from "~/components/ui/Toast";
 import { SkipLink } from "~/components/layout/SkipLink";
 
@@ -21,7 +22,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body>
         <SkipLink />
-        {children}
+        <MaintenanceGate>{children}</MaintenanceGate>
         <Toaster />
         <DemoBar />
       </body>

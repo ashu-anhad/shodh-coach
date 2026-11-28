@@ -357,6 +357,8 @@ export interface AppNotification {
 
 export interface Lead {
   id: string;
+  status?: "new" | "contacted" | "closed";
+  note?: string;
   type: "newsletter" | "contact" | "institutional" | "webinar";
   name?: string;
   email: string;
@@ -494,6 +496,8 @@ export interface Doubt {
   attachments?: string[]; // file names: the prototype stores no files
   status: "open" | "in_progress" | "answered" | "resolved" | "reopened";
   rating?: "helpful" | "not_helpful";
+  assigneeId?: string;
+  escalated?: boolean;
   createdAt: string;
   replies: { id: string; by: string; byName: string; role: "learner" | "staff"; text: string; createdAt: string }[];
 }
@@ -527,6 +531,8 @@ export interface SupportTicket {
   priority: "low" | "normal" | "high";
   subject: string;
   status: "open" | "pending" | "resolved" | "closed"; // pending = waiting for the learner
+  assigneeId?: string;
+  internalNotes?: { id: string; by: string; byName: string; text: string; createdAt: string }[];
   messages: { id: string; by: string; byName: string; role: "learner" | "staff"; text: string; createdAt: string }[];
   createdAt: string;
   updatedAt: string;
@@ -548,6 +554,48 @@ export interface SessionFeedback {
   rating: number;
   comment: string;
   createdAt: string;
+}
+
+export interface SiteSettings {
+  branding: { name: string; tagline: string; supportEmail: string; whatsapp: string };
+  tax: { legalName: string; gstin: string; stateCode: string; sac: string; address: string; defaultRateBp: number };
+  refund: { windowDays: number; maxConsumedPct: number; sessionHours: number; membershipHours: number };
+  integrations: {
+    razorpay: { enabled: boolean; mode: "test" | "live"; keyId: string };
+    mux: { enabled: boolean; tokenId: string };
+    email: { enabled: boolean; provider: string };
+    google: { enabled: boolean; clientId: string };
+  };
+  maintenance: { on: boolean; message: string };
+  certificate: { signatory: string; signatoryTitle: string; minCompletionPct: number };
+}
+
+export interface SitePage {
+  slug: string;
+  title: string;
+  updated: string;
+  published: boolean;
+  sections: { heading: string; body: string }[];
+}
+
+export interface SiteContent {
+  hero: { title: string; subtitle: string };
+  banner: { enabled: boolean; text: string; href: string };
+  homeSections: { id: string; label: string; enabled: boolean }[];
+  menu: { label: string; href: string }[];
+  pages: SitePage[];
+  faqs: { id: string; group: string; q: string; a: string }[];
+  seo: { title: string; description: string };
+}
+
+export interface NotificationTemplate {
+  id: string;
+  key: string;
+  name: string;
+  channels: Channel[];
+  subject: string;
+  body: string;
+  enabled: boolean;
 }
 
 export interface AppState {
@@ -584,6 +632,10 @@ export interface AppState {
   tickets: SupportTicket[];
   sessionFeedback: SessionFeedback[];
   announcements: Announcement[];
+  settings: SiteSettings;
+  siteContent: SiteContent;
+  templates: NotificationTemplate[];
+  rolePermissions: Record<Role, string[]>;
   notifications: AppNotification[];
   leads: Lead[];
   mailbox: MailMessage[];

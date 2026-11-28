@@ -8,18 +8,10 @@ import { Button } from "~/components/ui/Button";
 import { Drawer } from "~/components/ui/Modal";
 import { cn } from "~/lib/cn";
 import { useCart } from "~/lib/cart";
-import { useCurrentUser } from "~/lib/hooks";
+import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
 import { UserMenu } from "./UserMenu";
-
-const NAV = [
-  { href: "/roadmap", label: "Roadmap" },
-  { href: "/courses", label: "Courses" },
-  { href: "/live", label: "Live" },
-  { href: "/mentors", label: "Mentors" },
-  { href: "/pricing", label: "Pricing" },
-] as const;
 
 function HeaderSearch({ onDone }: { onDone?: () => void }) {
   const router = useRouter();
@@ -79,6 +71,7 @@ function AuthArea() {
 }
 
 export function PublicHeader() {
+  const NAV = useAppState((s) => s.siteContent.menu);
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
   const { user } = useCurrentUser();

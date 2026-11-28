@@ -6,11 +6,13 @@ import { COUPONS, HELP_ARTICLES, PLANS, SESSIONS, TESTIMONIALS } from "./content
 import { INSTRUCTORS, MENTORS, RESOURCES, USERS } from "./people";
 import { STAGES } from "./stages";
 import { buildAssessments } from "./assessments";
+import { DEFAULT_SETTINGS, DEFAULT_SITE_CONTENT, TEMPLATES } from "./admin";
+import { ROLE_PERMISSIONS } from "./roles";
 import { buildReviews } from "./reviews";
 import { CATEGORIES } from "./taxonomy";
 
 /** Bump when seed data changes in a way that should reset every browser's saved demo data. */
-export const SEED_VERSION = "r6-1";
+export const SEED_VERSION = "r7-1";
 
 const billing = (name: string, email: string) => ({ name, email, stateCode: "27", address: "Pune, Maharashtra" });
 
@@ -46,6 +48,10 @@ const ENROLMENTS: Enrolment[] = [
   enrol("e4", "u-priya", "c04", "purchase", "2026-11-02T10:21:00.000Z", "o2"),
   enrol("e5", "u-rajesh", "c12", "purchase", "2026-10-18T13:41:00.000Z", "o3"),
 ];
+// A Premium member has every published course until the period ends.
+for (const c of COURSES.filter((x) => x.status === "published")) {
+  ENROLMENTS.push({ id: `e-m-${c.id}`, userId: "u-premium", courseId: c.id, source: "membership", startsAt: "2026-11-20T10:00:00.000Z", expiresAt: "2027-11-20T10:00:00.000Z", status: "active" });
+}
 ENROLMENTS[1].completedAt = "2026-10-28T11:00:00.000Z";
 
 function progressFor(userId: string, courseId: string, upTo: number): LessonProgress[] {
@@ -90,6 +96,7 @@ const DOUBTS: Doubt[] = [{
 }];
 
 const SUBSCRIPTIONS: Subscription[] = [
+  { id: "sub-2", userId: "u-premium", planId: "p-premium", billing: "annual", status: "active", startedAt: "2026-11-20T10:00:00.000Z", currentPeriodEnd: "2027-11-20T10:00:00.000Z", cancelAtPeriodEnd: false },
   { id: "sub-1", userId: "u-rajesh", planId: "p-pro", billing: "monthly", status: "active", startedAt: "2026-11-05T10:00:00.000Z", currentPeriodEnd: "2026-12-05T10:00:00.000Z", cancelAtPeriodEnd: false },
 ];
 
@@ -166,7 +173,7 @@ export function createSeedState(): AppState {
     helpArticles: HELP_ARTICLES, plans: PLANS, coupons: COUPONS,
     carts: {}, orders: ORDERS, enrolments: ENROLMENTS, progress: PROGRESS, reviews: buildReviews(COURSES),
     registrations: REGISTRATIONS, certificates: CERTIFICATES,
-    refunds: [], subscriptions: SUBSCRIPTIONS, bookings: BOOKINGS, tickets: TICKETS, sessionFeedback: FEEDBACK, announcements: ANNOUNCEMENTS,
+    refunds: [], subscriptions: SUBSCRIPTIONS, bookings: BOOKINGS, tickets: TICKETS, sessionFeedback: FEEDBACK, announcements: ANNOUNCEMENTS, settings: DEFAULT_SETTINGS, siteContent: DEFAULT_SITE_CONTENT, templates: TEMPLATES, rolePermissions: ROLE_PERMISSIONS,
     quizzes: QUIZZES, quizAttempts: QUIZ_ATTEMPTS, assignments: ASSIGNMENTS, submissions: SUBMISSIONS, doubts: DOUBTS, notifications: NOTIFICATIONS,
     leads: LEADS, mailbox: [], tokens: [], audit: AUDIT, counters: { order: 40, invoice: 40 },
   });

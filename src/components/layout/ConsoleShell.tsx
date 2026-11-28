@@ -8,6 +8,7 @@ import { Drawer } from "~/components/ui/Modal";
 import type { NavItem } from "~/config/navigation";
 import { cn } from "~/lib/cn";
 import { useCurrentUser } from "~/lib/hooks";
+import { useAppState } from "~/lib/hooks";
 import { permissionsOf } from "~/lib/permissions";
 import { Icon } from "./Icon";
 import { Logo } from "./Logo";
@@ -29,6 +30,7 @@ export function ConsoleShell({
   const pathname = usePathname();
   const { user } = useCurrentUser();
   const [open, setOpen] = useState(false);
+  useAppState((s) => s.rolePermissions); // re-render when a super admin edits roles
   const perms = permissionsOf(user);
   const visible = items.filter((i) => !i.permissions?.length || i.permissions.some((p) => perms.has(p)));
   const active = (href: string) => pathname === href || (href !== home && pathname.startsWith(`${href}/`));

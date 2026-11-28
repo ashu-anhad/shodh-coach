@@ -4,9 +4,13 @@ import { PageHeader } from "~/components/layout/PageHeader";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { Accordion } from "~/components/ui/Accordion";
 import { Button } from "~/components/ui/Button";
-import { FAQ } from "~/data/faq";
+import { useMemo } from "react";
+
+import { useAppState } from "~/lib/hooks";
 
 export default function FaqPage() {
+  const faqs = useAppState((s) => s.siteContent.faqs);
+  const FAQ = useMemo(() => [...new Set(faqs.map((f) => f.group))].map((group) => ({ group, items: faqs.filter((f) => f.group === group) })), [faqs]);
   return (
     <>
       <PageTitle>FAQ</PageTitle>

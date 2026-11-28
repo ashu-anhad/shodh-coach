@@ -7,7 +7,7 @@ import { AppError, delay, nowIso, uid } from "./base";
 import { activateSubscription } from "./membership";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const pad = (n: number) => String(n).padStart(6, "0");
+export const pad = (n: number) => String(n).padStart(6, "0");
 
 function me(): User {
   const s = store.getState();
@@ -30,7 +30,7 @@ export function validateBilling(b: BillingInput): string | null {
   return null;
 }
 
-function nextOrderNo(d: AppState, at: string) {
+export function nextOrderNo(d: AppState, at: string) {
   d.counters.order += 1;
   return `SC-${at.slice(2, 4)}-${pad(d.counters.order)}`;
 }
@@ -86,7 +86,7 @@ function fulfil(d: AppState, order: Order, user: User) {
   d.carts[user.id] = (d.carts[user.id] ?? []).filter((c) => !order.items.some((i) => i.type === c.type && i.id === c.id));
 }
 
-function markPaid(d: AppState, order: Order, user: User, method: Order["method"]) {
+export function markPaid(d: AppState, order: Order, user: User, method: Order["method"]) {
   order.status = "paid";
   order.paidAt = nowIso();
   order.failureReason = undefined;

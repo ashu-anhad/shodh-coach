@@ -12,7 +12,7 @@ import { Button } from "~/components/ui/Button";
 import { FormField } from "~/components/ui/FormField";
 import { Input } from "~/components/ui/fields";
 import { homeFor, safeNext } from "~/config/navigation";
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from "~/data/people";
+import { DEMO_ACCOUNTS, DEMO_GROUPS, DEMO_PASSWORD } from "~/data/people";
 import { useAppState } from "~/lib/hooks";
 import { login } from "~/lib/services/auth";
 import { errorMessage } from "~/lib/services/base";
@@ -61,18 +61,23 @@ export default function LoginPage() {
       <details className="mt-6 rounded-md border border-dashed border-neutral-300 p-3 text-sm">
         <summary className="cursor-pointer font-medium">Prototype: sign in as a demo account</summary>
         <p className="mt-2 text-muted">Password for all demo accounts: <code>{DEMO_PASSWORD}</code></p>
-        <ul className="mt-2 flex flex-col">
-          {DEMO_ACCOUNTS.map((a) => {
-            const account = users.find((u) => u.id === a.id);
-            return account ? (
-              <li key={a.id}>
-                <button type="button" className="min-h-tap w-full rounded-md px-2 text-left text-accent-800 hover:bg-neutral-100" onClick={() => signIn(account.email, DEMO_PASSWORD)}>
-                  {a.label}
-                </button>
-              </li>
-            ) : null;
-          })}
-        </ul>
+        {DEMO_GROUPS.map((g) => (
+          <section key={g} aria-label={g} className="mt-3">
+            <h3 className="text-xs font-semibold tracking-wide text-muted uppercase">{g}</h3>
+            <ul className="mt-1 flex flex-col">
+              {DEMO_ACCOUNTS.filter((a) => a.group === g).map((a) => {
+                const account = users.find((u) => u.id === a.id);
+                return account ? (
+                  <li key={a.id}>
+                    <button type="button" className="min-h-tap w-full rounded-md px-2 py-1 text-left text-accent-800 hover:bg-neutral-100" onClick={() => signIn(account.email, DEMO_PASSWORD)}>
+                      {a.label}<span className="block text-xs text-muted">{account.email}</span>
+                    </button>
+                  </li>
+                ) : null;
+              })}
+            </ul>
+          </section>
+        ))}
       </details>
     </>
   );

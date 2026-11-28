@@ -15,7 +15,6 @@ import { Button } from "~/components/ui/Button";
 import { EmptyState } from "~/components/ui/EmptyState";
 import { FormField } from "~/components/ui/FormField";
 import { Checkbox, Input, Select, Textarea } from "~/components/ui/fields";
-import { site } from "~/config/site";
 import { STATES } from "~/data/taxonomy";
 import { removeFromCart, useCart } from "~/lib/cart";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
@@ -110,7 +109,7 @@ function Checkout() {
         <aside aria-label="Order summary" className="h-fit rounded-xl border border-neutral-200 bg-white p-4">
           <h2 className="mb-2 text-xl font-semibold">Your order</h2>
           {q.notices.length > 0 && <ul role="status" className="mb-3 grid gap-1 rounded-md bg-warning-50 p-3 text-sm">{q.notices.map((n) => <li key={n}>{n}</li>)}</ul>}
-          <OrderSummary lines={q.lines} subtotalPaise={q.subtotalPaise} discountPaise={q.discountPaise} totalPaise={q.totalPaise} couponCode={q.coupon?.code} buyerStateCode={stateCode || undefined} sellerStateCode={site.seller.stateCode} onRemove={direct ? undefined : (l) => removeFromCart({ type: l.type as "course" | "bundle" | "session", id: l.id })} />
+          <OrderSummary lines={q.lines} subtotalPaise={q.subtotalPaise} discountPaise={q.discountPaise} totalPaise={q.totalPaise} couponCode={q.coupon?.code} buyerStateCode={stateCode || undefined} sellerStateCode={app.settings.tax.stateCode} onRemove={direct ? undefined : (l) => removeFromCart({ type: l.type as "course" | "bundle" | "session", id: l.id })} />
           <form className="mt-4 grid gap-2 border-t border-neutral-200 pt-4" onSubmit={(e) => { e.preventDefault(); setCoupon(couponInput.trim().toUpperCase()); }}>
             <Input label="Coupon code" value={couponInput} onChange={(e) => setCouponInput(e.target.value)} error={q.couponError?.message} hint={q.coupon ? `${q.coupon.code} applied` : undefined} />
             <div className="flex gap-2"><Button type="submit" variant="secondary" size="sm">Apply</Button>{coupon && <Button type="button" variant="ghost" size="sm" onClick={() => { setCoupon(""); setCouponInput(""); }}>Remove</Button>}</div>

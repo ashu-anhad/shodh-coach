@@ -1,5 +1,67 @@
-import { PlaceholderPage } from "~/components/layout/PlaceholderPage";
+"use client";
 
-export default function SupportPage() {
-  return <PlaceholderPage title="Support" round="round 7" />;
+import { useMemo, useState } from "react";
+
+import { AdminPage, useAction } from "~/components/admin/AdminPage";
+import { TICKET_STATUS } from "~/components/support/status";
+import { Badge } from "~/components/ui/Card";
+import { Button } from "~/components/ui/Button";
+import { EmptyState } from "~/components/ui/EmptyState";
+import { Select, Textarea } from "~/components/ui/fields";
+import { formatDateTime } from "~/lib/format";
+import { useAppState } from "~/lib/hooks";
+import { addInternalNote, adminReplyTicket, updateTicket } from "~/lib/services/admin";
+import { TICKET_CATEGORY } from "~/lib/services/tickets";
+
+const CANNED = [
+  { label: "We are looking into it", text: "Thanks for getting in touch. We are looking into this and will update you within one working day." },
+  { label: "Payment received", text: "We can see your payment and have unlocked your access. Please log out and in again, and tell us if anything is still missing." },
+  { label: "Refund policy", text: "Courses can be refunded within 7 days if less than 20% is complete. You can request it from Orders; we will review it within 3 working days." },
+  { label: "Closing: resolved", text: "This is now resolved. Reply here if anything is still wrong and we will reopen it." },
+];
+
+export default function AdminSupportPage() {
+  const app = useAppState((s) => s);
+  const run = useAction();
+  const [status, setStatus] = useState("open");
+  const [openId, setOpenId] = useState<string | null>(null);
+  const [reply, setReply] = useState("");
+  const [note, setNote] = useState("");
+  const [error, setError] = useState("");
+  const tickets = useMemo(() => app.tickets.filter((t) => !status || t.status === status).sort((a, b) => (a.priority === "high" ? -1 : 0) - (b.priority === "high" ? -1 : 0) || a.updatedAt.localeCompare(b.updatedAt)), [app.tickets, status]);
+  const t = app.tickets.find((x) => x.id === openId);
+  const staff = app.users.filter((u) => u.roles.some((r) => ["support", "super_admin"].includes(r)));
+  const name = (id: string) => app.users.find((u) => u.id === id)?.fullName ?? id;
+
+  return (
+    <AdminPage title="Support tickets" description="Payments, access and technical problems." permission={["support.manage"]}>
+      <div className="mb-4 max-w-xs"><Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)} placeholder="All" options={Object.entries(TICKET_STATUS).map(([value, v]) => ({ value, label: v.label }))} /></div>
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section aria-label="Tickets">{tickets.length === 0 ? <EmptyState title="No tickets here" /> : (
+          <ul className="grid gap-2">{tickets.map((x) => (
+            <li key={x.id}><button type="button" aria-pressed={openId === x.id} onClick={() => { setOpenId(x.id); setError(""); }} className={`w-full rounded-lg border p-3 text-left ${openId === x.id ? "border-accent bg-accent-50" : "border-neutral-200 bg-white"}`}>
+              <span className="flex flex-wrap items-center gap-2"><span className="font-medium">{x.ticketNo} {x.subject}</span><Badge tone={TICKET_STATUS[x.status].tone}>{TICKET_STATUS[x.status].label}</Badge>{x.priority === "high" && <Badge tone="danger">High</Badge>}</span>
+              <span className="block text-sm text-muted">{name(x.userId)} · {TICKET_CATEGORY[x.category]} · {x.assigneeId ? `assigned to ${name(x.assigneeId)}` : "unassigned"}</span></button></li>))}</ul>)}</section>
+        <section aria-label="Selected ticket" className="rounded-lg border border-neutral-200 bg-white p-4">
+          {!t ? <p className="text-muted">Choose a ticket.</p> : (
+            <div className="grid gap-3">
+              <h2 className="font-display text-lg font-semibold">{t.ticketNo}: {t.subject}</h2>
+              <div className="flex flex-wrap items-end gap-2">
+                <Select label="Assigned to" value={t.assigneeId ?? ""} placeholder="Unassigned" onChange={(e) => run(() => updateTicket(t.id, { assigneeId: e.target.value || undefined }), "Assignment saved")} options={staff.map((u) => ({ value: u.id, label: u.fullName }))} />
+                <Select label="Priority" value={t.priority} onChange={(e) => run(() => updateTicket(t.id, { priority: e.target.value as "low" | "normal" | "high" }), "Priority saved")} options={["low", "normal", "high"].map((p) => ({ value: p, label: p }))} />
+                <Select label="Status" value={t.status} onChange={(e) => run(() => updateTicket(t.id, { status: e.target.value as "open" }), "Status saved")} options={Object.entries(TICKET_STATUS).map(([value, v]) => ({ value, label: v.label }))} />
+              </div>
+              <div className="grid gap-2">{t.messages.map((m) => <div key={m.id} className={`rounded-md p-3 text-sm ${m.role === "staff" ? "bg-accent-50" : "bg-neutral-50"}`}><p className="font-medium">{m.byName} <span className="font-normal text-muted">· {formatDateTime(m.createdAt)}</span></p><p className="whitespace-pre-line">{m.text}</p></div>)}</div>
+              {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+              <div><p className="mb-1 text-sm font-medium">Canned replies</p><div className="flex flex-wrap gap-1">{CANNED.map((c) => <Button key={c.label} size="sm" variant="ghost" onClick={() => setReply(c.text)}>{c.label}</Button>)}</div></div>
+              <Textarea label="Reply to the learner" rows={3} value={reply} onChange={(e) => setReply(e.target.value)} />
+              <div className="flex flex-wrap gap-2"><Button onClick={async () => { if (await run(() => adminReplyTicket(t.id, reply, "pending"), "Reply sent", setError)) setReply(""); }}>Reply and wait for learner</Button><Button variant="secondary" onClick={async () => { if (await run(() => adminReplyTicket(t.id, reply, "resolved"), "Replied and resolved", setError)) setReply(""); }}>Reply and resolve</Button></div>
+              <div className="rounded-md border border-dashed border-warning p-3"><h3 className="text-sm font-semibold">Internal notes (the learner cannot see these)</h3>
+                <ul className="mt-1 grid gap-1 text-sm">{(t.internalNotes ?? []).map((n) => <li key={n.id}>{n.byName}: {n.text}</li>)}</ul>
+                <Textarea label="Add a note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} /><Button size="sm" variant="secondary" className="mt-2" onClick={async () => { if (await run(() => addInternalNote(t.id, note), "Note added", setError)) setNote(""); }}>Add note</Button></div>
+            </div>)}
+        </section>
+      </div>
+    </AdminPage>
+  );
 }

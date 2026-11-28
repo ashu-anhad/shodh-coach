@@ -21,6 +21,7 @@ export default function CertificatePage() {
   const { certificateNo } = useParams<{ certificateNo: string }>();
   const { user } = useCurrentUser();
   const cert = useAppState((s) => s.certificates.find((c) => c.certificateNo === certificateNo && c.userId === user?.id));
+  const signatory = useAppState((s) => s.settings.certificate);
   const used = useAppState((s) => s.certificates.some((c) => c.userId === user?.id && c.nameCorrection));
   const [origin, setOrigin] = useState("");
   const [name, setName] = useState("");
@@ -49,7 +50,7 @@ export default function CertificatePage() {
         <p className="mx-auto mt-2 max-w-xl text-xl font-medium">{cert.title}</p>
         <p className="mt-2 text-muted">{cert.hours} hours of learning · issued {formatDateTime(cert.issuedAt, "date")}</p>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-4 text-left">
-          <div className="text-sm"><p className="font-semibold">Dr. Ananya Rao</p><p className="text-muted">Domain lead, ShodhCoach</p><p className="mt-3 text-muted">Certificate no.</p><p className="font-mono">{cert.certificateNo}</p></div>
+          <div className="text-sm"><p className="font-semibold">{signatory.signatory}</p><p className="text-muted">{signatory.signatoryTitle}</p><p className="mt-3 text-muted">Certificate no.</p><p className="font-mono">{cert.certificateNo}</p></div>
           <div className="text-center">{origin && <QRCode value={verifyUrl} size={96} />}<p className="mt-1 text-xs text-muted">Scan to verify</p></div>
         </div>
         {cert.status === "revoked" && <p className="mt-4 font-semibold text-danger">Revoked: {cert.revokedReason}</p>}

@@ -40,19 +40,25 @@
 
 ## Demo accounts
 
-Password for all: `Demo@12345`. Switch from the gear button at the bottom-left of any page.
+Password for all: `Demo@12345`. Pick one under "Prototype: sign in as a demo account" on the login page, or switch from the gear button at the bottom-left of any page.
 
-| Account | Email | Lands on |
-|---|---|---|
-| Learner, Year 1 | priya@demo.shodhcoach.in | /dashboard |
-| Learner, part-time | rajesh@demo.shodhcoach.in | /dashboard |
-| Instructor and mentor (lead) | ananya@demo.shodhcoach.in | /studio |
-| Content manager | content@demo.shodhcoach.in | /admin |
-| Support agent | support@demo.shodhcoach.in | /admin |
-| Finance manager | finance@demo.shodhcoach.in | /admin |
-| Super admin | admin@demo.shodhcoach.in | /admin |
+| Type | Account | Email | Lands on |
+|---|---|---|---|
+| Learner | Priya, Year 1 PhD (courses, certificate, doubts) | priya@demo.shodhcoach.in | /dashboard |
+| Learner | Rajesh, part-time, Pro member | rajesh@demo.shodhcoach.in | /dashboard |
+| Learner | Divya, Premium member (all courses, included mentoring) | divya@demo.shodhcoach.in | /dashboard |
+| Learner | Arjun, new and unverified (shows onboarding and the verify banner) | arjun@demo.shodhcoach.in | /onboarding |
+| Learner | Blocked account (login shows the blocked error) | blocked@demo.shodhcoach.in | none |
+| Instructor and mentor | Dr. Ananya Rao, lead | ananya@demo.shodhcoach.in | /studio |
+| Instructor and mentor | Prof. Vikram Sethi | vikram@demo.shodhcoach.in | /studio |
+| Mentor only | Dr. Kavita Nair | kavita@demo.shodhcoach.in | /studio |
+| Teaching assistant | Rahul Menon | rahul.ta@demo.shodhcoach.in | /studio |
+| Content manager | | content@demo.shodhcoach.in | /admin |
+| Support agent | | support@demo.shodhcoach.in | /admin |
+| Finance manager | | finance@demo.shodhcoach.in | /admin |
+| Super admin | | admin@demo.shodhcoach.in | /admin |
 
-Mobile OTP login works for Priya (9820012345) and Rajesh (9811098765); the code appears in the mock mailbox (`/dev/mailbox`).
+Mobile OTP login works for Priya (9820012345), Rajesh (9811098765) and Divya (9830011122); the code appears in the mock mailbox (`/dev/mailbox`).
 
 ## Build rounds and screen inventory
 
@@ -126,17 +132,17 @@ Tick items as they ship (`[x]`). BRD IDs show what each screen covers.
 - [x] `/studio/mentoring` availability and bookings (FR-INS-16)
 
 ### Round 7: admin back office
-- [ ] `/admin` dashboard (FR-ADM-01)
-- [ ] Users: list, 360 view, enrol, extend, revoke, block, roles, CSV import and export (FR-ADM-02..04, 06)
-- [ ] Courses: approval queue, pricing, access validity; bundles editor; categories and stages (FR-ADM-07..09; FR-BUN-01)
-- [ ] Sessions and mentors (FR-ADM-10)
-- [ ] Site content: home sections, banners, pages, FAQs, help articles, menus, SEO, testimonials (FR-ADM-11; FR-REV-06)
-- [ ] Resource library management; certificate template and criteria (FR-ADM-12, 13)
-- [ ] Orders (resend invoice, offline payment, reconcile), refunds queue, coupons, membership plans and subscribers (FR-ADM-14..17; FR-PAY-12)
-- [ ] Support tickets and doubt monitor (FR-ADM-21, 22)
-- [ ] Notification templates and delivery log (FR-ADM-24; FR-NOT-04, 08)
-- [ ] Reports with date filters and CSV export: sales, GST, learners, courses, live, support (FR-RPT-01..06, 12)
-- [ ] Leads; roles and custom permissions; settings (branding, tax, integrations, maintenance); audit log (FR-ROLE-02; FR-ADM-20, 27..29)
+- [x] `/admin` dashboard (FR-ADM-01)
+- [x] Users: list, 360 view, enrol, extend, revoke, block, roles, CSV import and export (FR-ADM-02..04, 06)
+- [x] Courses: approval queue, pricing, access validity; bundles editor; categories and stages (FR-ADM-07..09; FR-BUN-01)
+- [x] Sessions and mentors (FR-ADM-10)
+- [x] Site content: home sections, banners, pages, FAQs, help articles, menus, SEO, testimonials (FR-ADM-11; FR-REV-06)
+- [x] Resource library management; certificate template and criteria (FR-ADM-12, 13)
+- [x] Orders (resend invoice, offline payment, reconcile), refunds queue, coupons, membership plans and subscribers (FR-ADM-14..17; FR-PAY-12)
+- [x] Support tickets and doubt monitor (FR-ADM-21, 22)
+- [x] Notification templates and delivery log (FR-ADM-24; FR-NOT-04, 08)
+- [x] Reports with date filters and CSV export: sales, GST, learners, courses, live, support (FR-RPT-01..06, 12)
+- [x] Leads; roles and custom permissions; settings (branding, tax, integrations, maintenance); audit log (FR-ROLE-02; FR-ADM-20, 27..29)
 
 ### Round 8: polish and QA
 - [ ] Remove every placeholder; empty, loading and error states everywhere

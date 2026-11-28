@@ -9,7 +9,6 @@ import { PageTitle } from "~/components/layout/PageTitle";
 import { Button } from "~/components/ui/Button";
 import { EmptyState } from "~/components/ui/EmptyState";
 import { Input } from "~/components/ui/fields";
-import { site } from "~/config/site";
 import { removeFromCart, useCart } from "~/lib/cart";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { quote } from "~/lib/pricing";
@@ -38,7 +37,7 @@ function Cart() {
         <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
           <section aria-label="Items" className="rounded-lg border border-neutral-200 bg-white p-4">
             {q.notices.length > 0 && <ul role="status" className="mb-3 grid gap-1 rounded-md bg-warning-50 p-3 text-sm">{q.notices.map((n) => <li key={n}>{n}</li>)}</ul>}
-            <OrderSummary lines={q.lines} subtotalPaise={q.subtotalPaise} discountPaise={q.discountPaise} totalPaise={q.totalPaise} couponCode={q.coupon?.code} sellerStateCode={site.seller.stateCode} onRemove={(l) => removeFromCart({ type: l.type as "course" | "bundle" | "session", id: l.id })} />
+            <OrderSummary lines={q.lines} subtotalPaise={q.subtotalPaise} discountPaise={q.discountPaise} totalPaise={q.totalPaise} couponCode={q.coupon?.code} sellerStateCode={app.settings.tax.stateCode} onRemove={(l) => removeFromCart({ type: l.type as "course" | "bundle" | "session", id: l.id })} />
           </section>
           <aside aria-label="Checkout" className="h-fit rounded-xl border border-neutral-200 bg-white p-4">
             <form className="grid gap-2" onSubmit={(e) => { e.preventDefault(); setCoupon(code.trim().toUpperCase()); }}>

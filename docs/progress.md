@@ -1,14 +1,16 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (Round 6 done)
+**Last updated:** 28 Nov 2026 (Round 7 done)
 **Working branch:** `develop`. Nothing from Step 1 is committed yet (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
 
+**Backend (Step 2) plan:** drafted in [`docs/backend-plan.md`](backend-plan.md). It needs the founder's decisions D1 to D10 before phase B0 starts. Suggested order: finish Round 8 first.
+
 **Name change (28 Nov 2026): the product is now ShodhCoach, not One Academy.** The repo folder and GitHub repo are still `one-academy`. Old order, invoice and certificate numbers use the `SC-` prefix; saved browser data was reset (`SEED_VERSION` r4-2).
 
-**Step 1: the full frontend with no backend, in Next.js. Rounds 0 to 6 are done (through the instructor studio). Next: Round 7 (admin back office).**
+**Step 1: the full frontend with no backend, in Next.js. Rounds 0 to 7 are done (through the admin back office). Next: Round 8 (polish, accessibility, journeys, founder walkthrough).**
 
 The stack changed on 28 Nov 2026 to **Next.js + PostgreSQL only** (BRD v2.0, `docs/brd-v2.txt`). The old Python/FastAPI and React/Vite code is removed. Scope chosen by the founder: **P1 screens for every portal**, as a **working prototype** (sample data saved in the browser), old code **removed without a tag**.
 
@@ -17,7 +19,7 @@ First steps of the next session:
 1. Read this file, then `docs/frontend-plan.md` (architecture, conventions, the screen inventory by round).
 2. `git status`: expect a large set of uncommitted changes (see below). Ask the founder before committing.
 3. `npm install` if `node_modules` is missing, then `npm run dev` (http://localhost:3000).
-4. Start **Round 7** from the plan, in order. Tick items in `docs/frontend-plan.md` as they ship.
+4. Start **Round 8** from the plan, in order. Tick items in `docs/frontend-plan.md` as they ship.
 5. Before finishing any round: `npm run check` and `npm run e2e`.
 
 ## What Round 0 delivered
@@ -86,6 +88,13 @@ First steps of the next session:
 - Known gaps: the admin course review queue and bulk tools are Round 7 (the review actions already work in the editor for content managers); no real video, cover image or file upload; course changes to published courses go live at once with no re-review; doubt routing rules and canned replies are not built.
 - Lesson: an `overflow-x-auto` wrapper must be `relative` if it contains `sr-only` text, or the hidden text widens the page on phones.
 
+## What Round 7 delivered
+
+- Admin at `/admin`, menus filtered by permission: dashboard (30-day numbers, what needs a decision, recent activity); users (search, filters, CSV import and export, 360 view with enrol, extend, revoke, block, roles, password reset); courses (approval queue, pricing and access, categories, stages); bundles editor; sessions and mentors; site content (hero, banner, home sections, menu, pages, FAQs, help articles, testimonials, SEO); resource library; certificates (issued list, revoke and reinstate, name corrections, criteria and signature); orders (resend invoice, reconcile, offline payment); refunds queue; coupons; membership plans and subscribers; support tickets (assign, priority, canned replies, internal notes); doubt monitor (SLA, assign, escalate); notification templates and delivery log; reports (sales, GST, learners, courses, live, support, with date range and CSV); leads; roles and permissions matrix; settings (branding, tax, refund policy, integrations, maintenance mode); audit log.
+- Settings now drive the app: the refund policy, invoice seller details and tax rate, certificate signatory and completion percentage, home headline and sections, banner, header menu, FAQs, legal pages and maintenance mode all read from state. Role permissions are editable and apply at once.
+- Every admin change checks a permission and writes an audit entry (`src/lib/services/admin.ts`, 12 tests). Reports are pure functions (`src/lib/reports.ts`, 3 tests). Shared `DataTable` and `AdminPage` components. 152 unit tests. `SEED_VERSION` is `r7-1`.
+- Known gaps: notification templates are stored and testable but the app's own emails still use their built-in text; custom roles (new role names) are not supported, only editing the eight built-in ones; payment gateway, Mux, email and Google settings are display-only; resource and image uploads are mocked.
+
 ## Update SOP: do this whenever work stops
 
 **This is mandatory.** The next session starts with no memory, so this file is the only handover. Update it **before** your final message whenever you stop, pause or hand back work. Don't wait to be asked.
@@ -123,7 +132,7 @@ If this file and the code disagree, trust the code and fix the file.
 | 4 | cart, checkout, orders, invoices, refunds, memberships, certificates | **done** |
 | 5 | my sessions, mentoring, doubts, tickets | **done** |
 | 6 | instructor studio | **done** |
-| 7 | admin back office | not started |
+| 7 | admin back office | **done** |
 | 8 | polish, accessibility, journeys, founder walkthrough | not started |
 
 Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are the largest.

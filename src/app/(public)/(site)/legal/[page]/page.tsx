@@ -5,12 +5,13 @@ import { useParams } from "next/navigation";
 
 import { NotFoundPage } from "~/components/layout/ErrorPages";
 import { PageTitle } from "~/components/layout/PageTitle";
-import { LEGAL } from "~/data/legal";
+import { useAppState } from "~/lib/hooks";
 import { formatDateTime } from "~/lib/format";
 
 export default function LegalPage() {
   const { page } = useParams<{ page: string }>();
-  const doc = LEGAL.find((l) => l.slug === page);
+  const pages = useAppState((s) => s.siteContent.pages).filter((l) => l.published);
+  const doc = pages.find((l) => l.slug === page);
   if (!doc) return <NotFoundPage />;
   return (
     <div className="mx-auto max-w-3xl">
@@ -22,7 +23,7 @@ export default function LegalPage() {
         <section key={s.heading} className="mt-6"><h2 className="text-xl font-semibold">{s.heading}</h2><p className="mt-2">{s.body}</p></section>
       ))}
       <nav aria-label="Other policies" className="mt-10 flex flex-wrap gap-3 text-sm">
-        {LEGAL.filter((l) => l.slug !== doc.slug).map((l) => <Link key={l.slug} href={`/legal/${l.slug}`} className="underline">{l.title}</Link>)}
+        {pages.filter((l) => l.slug !== doc.slug).map((l) => <Link key={l.slug} href={`/legal/${l.slug}`} className="underline">{l.title}</Link>)}
       </nav>
     </div>
   );

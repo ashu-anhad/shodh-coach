@@ -11,7 +11,6 @@ import { PageTitle } from "~/components/layout/PageTitle";
 import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { Textarea } from "~/components/ui/fields";
-import { site } from "~/config/site";
 import { STATES } from "~/data/taxonomy";
 import { formatDateTime, formatPaise } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
@@ -50,7 +49,7 @@ export default function OrderDetailPage() {
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_20rem]">
         <section aria-labelledby="items" className="rounded-lg border border-neutral-200 bg-white p-4">
           <h2 id="items" className="mb-2 font-semibold">Items</h2>
-          <OrderSummary lines={lines} subtotalPaise={order.subtotalPaise} discountPaise={order.discountPaise} totalPaise={order.totalPaise} couponCode={order.couponCode} buyerStateCode={order.billing.stateCode} sellerStateCode={site.seller.stateCode} />
+          <OrderSummary lines={lines} subtotalPaise={order.subtotalPaise} discountPaise={order.discountPaise} totalPaise={order.totalPaise} couponCode={order.couponCode} buyerStateCode={order.billing.stateCode} sellerStateCode={app.settings.tax.stateCode} />
           {order.refundedPaise ? <p className="mt-3 text-sm">Refunded so far: <strong>{formatPaise(order.refundedPaise)}</strong></p> : null}
           {order.status === "pending" && <Button className="mt-3" href={`/checkout/${order.orderNo}/status`}>{order.failureReason ? "Retry payment" : "Complete payment"}</Button>}
         </section>

@@ -681,6 +681,140 @@ for (const path of ["/studio", "/studio/courses", "/studio/courses/c01", "/studi
   ok(`mobile 360px: no horizontal scroll on ${path}`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
 }
 
+// P. Round 7: admin back office
+const setByLabel = (page, label, value) => page.evaluate((l, v) => {
+  const el = [...document.querySelectorAll("input, textarea, select")].find((x) => x.labels?.[0]?.textContent?.trim().startsWith(l));
+  if (!el) throw new Error("no field " + l);
+  const proto = el.tagName === "SELECT" ? HTMLSelectElement.prototype : el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value").set.call(el, v);
+  el.dispatchEvent(new Event(el.tagName === "SELECT" ? "change" : "input", { bubbles: true }));
+}, label, value);
+
+page = await fresh();
+await demoLogin(page, "Super admin");
+await settle(page, 700);
+ok("admin: dashboard shows what needs attention", page.url().endsWith("/admin") && (await text(page)).includes("Needs attention") && (await text(page)).includes("Recent activity"), page.url());
+await page.goto(`${BASE}/admin/users`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+await setByLabel(page, "Search", "priya");
+await settle(page, 300);
+ok("admin users: search narrows the list", (await text(page)).includes("1 result"));
+await page.click("::-p-text(Priya Menon)");
+await settle(page, 800);
+ok("admin users: the 360 view shows enrolments and orders", (await text(page)).includes("Enrolments") && (await text(page)).includes("Orders (2)"));
+await setByLabel(page, "Enrol in a course", "c12");
+await clickText("button", "Enrol");
+await settle(page, 700);
+ok("admin users: an administrator can enrol a learner", (await text(page)).includes("SPSS for Researchers") && (await text(page)).includes("via admin"));
+await clickText("button", "Block user");
+await settle(page, 600);
+ok("admin users: a user can be blocked", (await text(page)).includes("Unblock user"));
+await clickText("button", "Unblock user");
+await settle(page, 400);
+
+await page.goto(`${BASE}/admin/coupons`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+await clickText("button", "New coupon");
+await settle(page, 400);
+await setByLabel(page, "Code", "E2ETEST15");
+await setByLabel(page, "Percent", "15");
+await clickText("[role=dialog] button", "Save coupon");
+await settle(page, 700);
+ok("admin coupons: a new coupon is created", (await text(page)).includes("E2ETEST15"));
+await clickText("button", "New coupon");
+await settle(page, 300);
+await setByLabel(page, "Code", "WELCOME10");
+await setByLabel(page, "Percent", "5");
+await clickText("[role=dialog] button", "Save coupon");
+await settle(page, 600);
+ok("admin coupons: a duplicate code is refused", (await text(page)).includes("already exists"));
+
+await page.goto(`${BASE}/admin/orders`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+await clickText("button", "Record offline payment");
+await settle(page, 400);
+await setByLabel(page, "Learner", "priya@demo.shodhcoach.in");
+await setByLabel(page, "Course or bundle", "course:c13");
+await setByLabel(page, "Amount received", "3999");
+await setByLabel(page, "Bank reference", "NEFT-123456");
+await clickText("[role=dialog] button", "Record payment");
+await settle(page, 1000);
+ok("admin orders: an offline payment is recorded with an invoice", (await text(page)).includes("Payment recorded") && (await text(page)).includes("offline"));
+
+await page.goto(`${BASE}/admin/content`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+await setByLabel(page, "Headline", "Your PhD, with a coach");
+await page.evaluate(() => { const cb = [...document.querySelectorAll("input[type=checkbox]")].find((x) => x.labels?.[0]?.textContent?.includes("Show the banner")); cb.click(); });
+await setByLabel(page, "Text", "Free webinar this Saturday");
+await clickText("button", "Save home page");
+await settle(page, 600);
+await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("admin content: the headline and banner change the public home page", (await text(page)).includes("Your PhD, with a coach") && (await text(page)).includes("Free webinar this Saturday"));
+
+await page.goto(`${BASE}/admin/reports`, { waitUntil: "networkidle0" });
+await settle(page, 700);
+ok("admin reports: sales summary and export", (await text(page)).includes("Gross sales") && (await text(page)).includes("Export CSV"));
+await page.click("[role=tab]:nth-of-type(2)");
+await settle(page, 400);
+ok("admin reports: the GST report splits the tax", (await text(page)).includes("CGST") && (await text(page)).includes("IGST"));
+
+await page.goto(`${BASE}/admin/roles`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+ok("admin roles: the permission matrix is shown", (await text(page)).includes("Permissions by role") || (await text(page)).includes("coupon.manage"));
+await page.goto(`${BASE}/admin/audit-log`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+ok("admin audit log: staff actions are recorded", (await text(page)).includes("enrolment.granted") && (await text(page)).includes("coupon.saved") && (await text(page)).includes("order.offline_payment"));
+
+// Maintenance mode: visitors are held, staff are not
+await page.goto(`${BASE}/admin/settings`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+await page.click("[role=tab]:nth-of-type(4)");
+await settle(page, 300);
+await page.evaluate(() => { const cb = [...document.querySelectorAll("input[type=checkbox]")].find((x) => x.labels?.[0]?.textContent?.includes("Maintenance mode")); cb.click(); });
+await clickText("button", "Save");
+await settle(page, 600);
+await page.goto(`${BASE}/`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+ok("admin settings: staff still see the site in maintenance mode", (await text(page)).includes("Your PhD, with a coach"));
+await switchTo(page, "Learner (Priya");
+await page.goto(`${BASE}/courses`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("admin settings: maintenance mode holds learners on a holding page", (await text(page)).includes("We will be right back"));
+await switchTo(page, "Super admin");
+await page.goto(`${BASE}/admin/settings`, { waitUntil: "networkidle0" });
+await settle(page, 500);
+await page.click("[role=tab]:nth-of-type(4)");
+await settle(page, 300);
+await page.evaluate(() => { const cb = [...document.querySelectorAll("input[type=checkbox]")].find((x) => x.labels?.[0]?.textContent?.includes("Maintenance mode")); cb.click(); });
+await clickText("button", "Save");
+await settle(page, 500);
+
+// Permissions between staff roles
+await switchTo(page, "Content manager");
+await page.goto(`${BASE}/admin/settings`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("admin permissions: a content manager cannot open settings", (await text(page)).includes("have access"));
+await switchTo(page, "Finance manager");
+await page.goto(`${BASE}/admin/content`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("admin permissions: finance cannot edit site content", (await text(page)).includes("have access"));
+await page.goto(`${BASE}/admin/refunds`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("admin permissions: finance can open refunds", (await text(page)).includes("Refunds"));
+await switchTo(page, "Support agent");
+await page.goto(`${BASE}/admin/support`, { waitUntil: "networkidle0" });
+await settle(page, 600);
+ok("admin permissions: support opens tickets", (await text(page)).includes("Support tickets"));
+
+page = await fresh(360, 800);
+await demoLogin(page, "Super admin");
+for (const path of ["/admin", "/admin/users", "/admin/orders", "/admin/reports", "/admin/roles", "/admin/settings", "/admin/content", "/admin/courses", "/admin/support"]) {
+  await page.goto(`${BASE}${path}`, { waitUntil: "networkidle0" });
+  await settle(page, 600);
+  ok(`mobile 360px: no horizontal scroll on ${path}`, await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth));
+}
+
 await browser.close();
 console.log(failures ? `\n${failures} check(s) failed` : "\nAll checks passed");
 process.exit(failures ? 1 : 0);

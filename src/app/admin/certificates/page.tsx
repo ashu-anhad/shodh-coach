@@ -1,5 +1,64 @@
-import { PlaceholderPage } from "~/components/layout/PlaceholderPage";
+"use client";
 
-export default function CertificatesPage() {
-  return <PlaceholderPage title="Certificates" round="round 7" />;
+import { useState } from "react";
+
+import { AdminPage, useAction } from "~/components/admin/AdminPage";
+import { type Col, DataTable } from "~/components/admin/DataTable";
+import { CERT_TYPE } from "~/components/commerce/certificateTypes";
+import { Badge } from "~/components/ui/Card";
+import { Button } from "~/components/ui/Button";
+import { Modal } from "~/components/ui/Modal";
+import { Input, Textarea } from "~/components/ui/fields";
+import { Tabs } from "~/components/ui/Tabs";
+import { formatDateTime } from "~/lib/format";
+import { useAppState } from "~/lib/hooks";
+import { decideNameChange, reinstateCertificate, revokeCertificate, saveSettings } from "~/lib/services/admin";
+import type { Certificate } from "~/lib/types";
+
+function Criteria() {
+  const c = useAppState((s) => s.settings.certificate);
+  const run = useAction();
+  const [v, setV] = useState({ signatory: c.signatory, title: c.signatoryTitle, pct: String(c.minCompletionPct) });
+  const [error, setError] = useState("");
+  return (
+    <form noValidate className="grid max-w-xl gap-3" onSubmit={async (e) => { e.preventDefault(); setError(""); await run(() => saveSettings({ certificate: { signatory: v.signatory, signatoryTitle: v.title, minCompletionPct: Number(v.pct) } }), "Certificate settings saved", setError); }}>
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      <Input label="Signatory name" value={v.signatory} onChange={(e) => setV({ ...v, signatory: e.target.value })} /><Input label="Signatory title" value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} />
+      <Input label="Share of lessons to complete for a certificate (%)" inputMode="numeric" hint="100 means every lesson, including quizzes and assignments." value={v.pct} onChange={(e) => setV({ ...v, pct: e.target.value })} />
+      <div role="note" className="rounded-md border-4 border-double border-accent-700 bg-white p-4 text-center text-sm"><p className="font-display text-lg">Certificate of completion</p><p className="mt-1 text-muted">Preview of the signature block</p><p className="mt-2 font-semibold">{v.signatory}</p><p className="text-muted">{v.title}</p></div>
+      <Button type="submit" className="self-start">Save</Button>
+    </form>
+  );
+}
+
+export default function AdminCertificatesPage() {
+  const app = useAppState((s) => s);
+  const run = useAction();
+  const [revoke, setRevoke] = useState<Certificate | null>(null);
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const name = (id: string) => app.users.find((u) => u.id === id)?.fullName ?? id;
+  const pending = app.certificates.filter((c) => c.nameCorrection?.status === "pending");
+  const columns: Col<Certificate>[] = [
+    { key: "n", header: "Number", render: (c) => <span className="font-mono">{c.certificateNo}</span>, value: (c) => c.certificateNo },
+    { key: "r", header: "Recipient", render: (c) => c.recipientName, value: (c) => c.recipientName },
+    { key: "t", header: "For", render: (c) => c.title, value: (c) => c.title },
+    { key: "k", header: "Type", render: (c) => CERT_TYPE[c.type], value: (c) => c.type },
+    { key: "d", header: "Issued", render: (c) => formatDateTime(c.issuedAt, "date"), value: (c) => c.issuedAt.slice(0, 10) },
+    { key: "s", header: "Status", render: (c) => <Badge tone={c.status === "valid" ? "success" : "danger"}>{c.status}</Badge>, value: (c) => c.status },
+    { key: "x", header: "", render: (c) => c.status === "valid" ? <Button size="sm" variant="ghost" onClick={() => { setRevoke(c); setReason(""); setError(""); }}>Revoke<span className="sr-only"> {c.certificateNo}</span></Button> : <Button size="sm" variant="secondary" onClick={() => run(() => reinstateCertificate(c.id), "Certificate reinstated")}>Reinstate<span className="sr-only"> {c.certificateNo}</span></Button> },
+  ];
+  return (
+    <AdminPage title="Certificates" description="Issued certificates, name corrections, and the criteria and signature." permission={["course.manage"]}>
+      <Tabs label="Certificates" tabs={[
+        { id: "issued", label: "Issued", content: <DataTable rows={app.certificates} columns={columns} rowKey={(c) => c.id} caption="Certificates" csvName="certificates" searchText={(c) => `${c.certificateNo} ${c.recipientName} ${c.title}`} /> },
+        { id: "names", label: `Name corrections (${pending.length})`, content: pending.length === 0 ? <p className="text-muted">No requests waiting.</p> : (
+          <ul className="grid gap-2">{pending.map((c) => <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-neutral-200 bg-white p-3 text-sm"><span>{name(c.userId)}: “{c.recipientName}” to “{c.nameCorrection!.requestedName}” on {c.certificateNo}</span><span className="flex gap-2"><Button size="sm" onClick={() => run(() => decideNameChange(c.id, true), "Name updated")}>Approve</Button><Button size="sm" variant="secondary" onClick={() => run(() => decideNameChange(c.id, false), "Request rejected")}>Reject</Button></span></li>)}</ul>) },
+        { id: "criteria", label: "Criteria and signature", content: <Criteria /> },
+      ]} />
+      <Modal open={!!revoke} onClose={() => setRevoke(null)} title={`Revoke ${revoke?.certificateNo ?? ""}`} description="The public check will show it as revoked.">
+        {revoke && <div className="grid gap-3">{error && <p role="alert" className="text-sm text-danger">{error}</p>}<Textarea label="Reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /><Button variant="danger" className="self-start" onClick={async () => { if (await run(() => revokeCertificate(revoke.id, reason), "Certificate revoked", setError)) setRevoke(null); }}>Revoke certificate</Button></div>}
+      </Modal>
+    </AdminPage>
+  );
 }

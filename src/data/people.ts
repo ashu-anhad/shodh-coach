@@ -32,17 +32,22 @@ const rajeshProfile: ScholarProfile = {
   challenges: ["Statistics", "Publishing"], goals: ["Publish a paper", "Build analysis skills"],
 };
 
-// Demo accounts: every one uses DEMO_PASSWORD. Shown on the login page of the prototype.
-export const DEMO_ACCOUNTS: { id: string; label: string }[] = [
-  { id: "u-priya", label: "Learner (Priya, Year 1 PhD)" },
-  { id: "u-rajesh", label: "Learner (Rajesh, part-time)" },
-  { id: "u-ananya", label: "Instructor and mentor (Dr. Ananya Rao, lead)" },
-  { id: "u-vikram", label: "Instructor (Vikram, statistics and SPSS)" },
-  { id: "u-ta", label: "Teaching assistant (Rahul)" },
-  { id: "u-content", label: "Content manager" },
-  { id: "u-support", label: "Support agent" },
-  { id: "u-finance", label: "Finance manager" },
-  { id: "u-admin", label: "Super admin" },
+// Demo accounts: every one uses DEMO_PASSWORD. Shown on the login page and in the demo panel of the prototype.
+export const DEMO_GROUPS = ["Learners", "Teaching", "Staff"] as const;
+export const DEMO_ACCOUNTS: { id: string; label: string; group: (typeof DEMO_GROUPS)[number] }[] = [
+  { id: "u-priya", label: "Learner (Priya, Year 1 PhD)", group: "Learners" },
+  { id: "u-rajesh", label: "Learner (Rajesh, part-time, Pro member)", group: "Learners" },
+  { id: "u-premium", label: "Learner (Divya, Premium member)", group: "Learners" },
+  { id: "u-arjun", label: "Learner (Arjun, new and unverified)", group: "Learners" },
+  { id: "u-blocked", label: "Blocked account (shows the error)", group: "Learners" },
+  { id: "u-ananya", label: "Instructor and mentor (Dr. Ananya Rao, lead)", group: "Teaching" },
+  { id: "u-vikram", label: "Instructor (Vikram, statistics and SPSS)", group: "Teaching" },
+  { id: "u-kavita", label: "Mentor only (Dr. Kavita Nair)", group: "Teaching" },
+  { id: "u-ta", label: "Teaching assistant (Rahul)", group: "Teaching" },
+  { id: "u-content", label: "Content manager", group: "Staff" },
+  { id: "u-support", label: "Support agent", group: "Staff" },
+  { id: "u-finance", label: "Finance manager", group: "Staff" },
+  { id: "u-admin", label: "Super admin", group: "Staff" },
 ];
 
 const FIRST = ["Aarav", "Diya", "Kabir", "Ishita", "Rohan", "Neha", "Siddharth", "Pooja", "Aditya", "Sneha", "Manish", "Ritu",
@@ -76,6 +81,11 @@ export const USERS: User[] = [
   user("u-rajesh", "Rajesh Kumar", "rajesh@demo.shodhcoach.in", ["learner"], {
     mobile: "9811098765", profile: rajeshProfile, createdAt: "2026-09-18T12:10:00.000Z",
   }),
+  user("u-premium", "Divya Prasad", "divya@demo.shodhcoach.in", ["learner"], {
+    mobile: "9830011122", profile: { ...priyaProfile, status: "year_2", stageId: 3, institution: "Christ University, Bengaluru", topic: "Consumer trust in digital lending" },
+    createdAt: "2026-10-12T09:00:00.000Z",
+  }),
+  user("u-blocked", "Blocked Account", "blocked@demo.shodhcoach.in", ["learner"], { status: "blocked", createdAt: "2026-09-01T09:00:00.000Z" }),
   user("u-arjun", "Arjun Nambiar", "arjun@demo.shodhcoach.in", ["learner"], {
     onboarded: false, emailVerified: false, createdAt: "2026-11-24T16:45:00.000Z",
   }),

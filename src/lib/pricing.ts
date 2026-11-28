@@ -2,10 +2,6 @@ import { cartLines } from "./selectors";
 import { isEnrolmentLive, allLessons } from "./selectors";
 import type { AppState, CartItem, Coupon, Order, OrderItem } from "./types";
 
-export const REFUND_WINDOW_DAYS = 7;
-export const REFUND_MAX_CONSUMED_PCT = 20;
-export const SESSION_REFUND_HOURS = 24;
-export const MEMBERSHIP_REFUND_HOURS = 48;
 export const DEFAULT_GST_BP = 1800;
 
 export type CheckoutItem = CartItem | { type: "membership"; id: string; billing: "monthly" | "annual" } | { type: "mentoring"; id: string }; // mentoring id = booking id
@@ -154,6 +150,7 @@ export interface RefundItemCheck {
 
 /** Automatic refund eligibility (FR-REF-02), following the refund policy page. */
 export function refundEligibility(state: AppState, order: Order, now: Date): { items: RefundItemCheck[]; refundablePaise: number } {
+  const { windowDays: REFUND_WINDOW_DAYS, maxConsumedPct: REFUND_MAX_CONSUMED_PCT, sessionHours: SESSION_REFUND_HOURS, membershipHours: MEMBERSHIP_REFUND_HOURS } = state.settings.refund;
   const alreadyRefunded = new Set(state.refunds.filter((r) => r.orderId === order.id && r.status !== "rejected").flatMap((r) => r.itemIds));
   const paidAt = order.paidAt ? new Date(order.paidAt).getTime() : 0;
   const hoursSince = (now.getTime() - paidAt) / 3600e3;
@@ -167,14 +164,14 @@ export function refundEligibility(state: AppState, order: Order, now: Date): { i
     if (it.type === "session") {
       const s = state.sessions.find((x) => x.id === it.id);
       if (!s) return no("The session was not found.");
-      return new Date(s.startsAt).getTime() - now.getTime() >= SESSION_REFUND_HOURS * 3600e3 ? { ...base, eligible: true, reason: "More than 24 hours before the session." } : no("Tickets can be refunded until 24 hours before the session.");
+      return new Date(s.startsAt).getTime() - now.getTime() >= SESSION_REFUND_HOURS * 3600e3 ? { ...base, eligible: true, reason: `More than ${SESSION_REFUND_HOURS} hours before the session.` } : no(`Tickets can be refunded until ${SESSION_REFUND_HOURS} hours before the session.`);
     }
     if (it.type === "mentoring") {
       const b = state.bookings.find((x) => x.id === it.id);
       if (!b) return no("The booking was not found.");
-      return new Date(b.startsAt).getTime() - now.getTime() >= SESSION_REFUND_HOURS * 3600e3 ? { ...base, eligible: true, reason: "More than 24 hours before the session." } : no("Bookings can be cancelled with a refund until 24 hours before the session.");
+      return new Date(b.startsAt).getTime() - now.getTime() >= SESSION_REFUND_HOURS * 3600e3 ? { ...base, eligible: true, reason: `More than ${SESSION_REFUND_HOURS} hours before the session.` } : no(`Bookings can be cancelled with a refund until ${SESSION_REFUND_HOURS} hours before the session.`);
     }
-    if (it.type === "membership") return hoursSince <= MEMBERSHIP_REFUND_HOURS ? { ...base, eligible: true, reason: "Within 48 hours of the first charge." } : no("Memberships are refundable within 48 hours of the first charge. You can cancel renewal at any time.");
+    if (it.type === "membership") return hoursSince <= MEMBERSHIP_REFUND_HOURS ? { ...base, eligible: true, reason: `Within ${MEMBERSHIP_REFUND_HOURS} hours of the first charge.` } : no(`Memberships are refundable within ${MEMBERSHIP_REFUND_HOURS} hours of the first charge. You can cancel renewal at any time.`);
     if (hoursSince > REFUND_WINDOW_DAYS * 24) return no(`The ${REFUND_WINDOW_DAYS}-day refund window has passed.`);
     const courses = it.type === "course" ? state.courses.filter((c) => c.id === it.id) : state.courses.filter((c) => state.bundles.find((b) => b.id === it.id)?.courseIds.includes(c.id));
     const lessonIds = new Set(courses.flatMap((c) => allLessons(c).map((l) => l.id)));

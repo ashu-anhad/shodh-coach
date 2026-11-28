@@ -65,9 +65,9 @@ describe("grading and insights", () => {
   });
   it("computes course insights from enrolments, progress and orders", () => {
     const i = courseInsights(state, state.courses.find((c) => c.id === "c01")!);
-    expect(i.enrolled).toBe(1);
+    expect(i.enrolled).toBe(2); // Priya, and Divya through her Premium membership
     expect(i.completed).toBe(1);
-    expect(i.completionPct).toBe(100);
+    expect(i.completionPct).toBe(50);
     expect(i.revenuePaise).toBe(149900);
     expect(i.avgQuizPct).toBe(100);
   });
