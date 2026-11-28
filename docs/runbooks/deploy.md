@@ -1,6 +1,6 @@
 # Runbook: deploy to production
 
-**Use when:** releasing a new version. **Stack:** one Next.js app on Vercel (region `bom1`, Mumbai) and Supabase PostgreSQL (Mumbai). No other servers.
+**Use when:** releasing a new version. **Stack:** one Next.js app on Vercel (functions in `sin1`, Singapore) and Supabase PostgreSQL (Singapore, `ap-southeast-1`); keep both in the same region. No other servers.
 **Related:** [`rollback.md`](rollback.md), [`restore.md`](restore.md), [`secret-rotation.md`](secret-rotation.md), [`../go-live.md`](../go-live.md).
 
 ## How releases flow
@@ -26,6 +26,14 @@
    - The scheduler is still running: `npm run db:schedule -- --status` shows recent `succeeded` runs and `reply 200`.
 6. If anything is wrong, follow [`rollback.md`](rollback.md) at once; investigate afterwards.
 
+## A new database
+
+1. `npm run db:migrate` and `npm run db:check` (with `.env.local` pointing at it).
+2. `npm run db:bootstrap`: role permissions, PhD stages, categories and plans (never `db:seed` on production: it loads demo accounts with a public password).
+3. `APP_URL=https://www.shodhcoach.com npm run db:schedule -- --apply`, then `--status`.
+4. The first admin signs up on the site, verifies the email, then `npm run db:admin -- <email>`.
+5. `npm run db:verify`.
+
 ## Migration rule
 
 A migration runs while the previous version is still serving, and a rollback brings old code back onto the new schema. So every migration must work with **both** versions.
@@ -46,7 +54,7 @@ Migrations are created with `npm run db:generate` from `src/server/db/schema.ts`
 |---|---|
 | `NEXT_PUBLIC_MODE=api` | the real backend (without it the site runs the browser demo) |
 | `APP_URL=https://www.shodhcoach.com` | links in emails, Google redirect, scheduler target |
-| `DATABASE_URL` | Supabase **transaction pooler** (port 6543) |
+| `DATABASE_URL` | Supabase **transaction pooler** (`aws-0-ap-southeast-1.pooler.supabase.com:6543`, user `postgres.<ref>`); the app sets `max_pipeline: 1`, which this pooler needs |
 | `CRON_SECRET` (16+ chars) | random; mark sensitive; the scheduler sends it |
 | `SESSION_SECRET` (32+ chars) | reserved (not read by the code yet); set it anyway so it exists when needed |
 | `PAYMENT_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | live keys after KYC; without them payments are switched off in production |
