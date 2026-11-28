@@ -1,12 +1,12 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (backend B4 done, uncommitted)
+**Last updated:** 28 Nov 2026 (backend B4 done and committed)
 **Working branch:** `develop`. Nothing from Step 1 is committed yet (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
 
-**Backend phases B0 to B4 (commerce) are built and tested: 301 unit and integration tests pass, lint and typecheck are clean, the production build passes. B4 is NOT committed yet (on `develop`, see "Uncommitted work"); B3 is `11b35fd`. Full browser suites are run only once, at the end of B8, so B3 and B4 have not been clicked through in API mode; the B4 routes were checked over HTTP in tests and on a real `next dev` server in API mode. Migration `0003_commerce` was applied to Supabase on 28 Nov 2026 (4 migrations recorded; `npm run db:check` passes). Next: commit B4 (ask the founder), then B5 (live and support). Sample data is deliberately not loaded into Supabase.**
+**Backend phases B0 to B4 (commerce) are built and tested: 301 unit and integration tests pass, lint and typecheck are clean, the production build passes. B4 is committed in `8e497df`, B3 in `11b35fd` (pushed to `origin/develop`). Full browser suites are run only once, at the end of B8, so B3 and B4 have not been clicked through in API mode; the B4 routes were checked over HTTP in tests and on a real `next dev` server in API mode. Migration `0003_commerce` was applied to Supabase on 28 Nov 2026 (4 migrations recorded; `npm run db:check` passes). Next: B5 (live and support). Sample data is deliberately not loaded into Supabase.**
 
 B4 delivered: `src/server/commerce/` (state, ledger, fulfil, orders, refunds, membership, documents, mine, handlers; 44 integration tests in `commerce.test.ts`), `src/server/providers/razorpay.ts` (3 tests), migration `drizzle/0003_commerce.sql` (order seller snapshot and kind, per-line GST rate, refund gateway fields, one subscription per user, and the two commerce schedules).
 - Checkout: `/api/checkout/quote` (anyone; runs the shared `quote()` on server data; coupon details stay on the server; rate limited), `/api/checkout/orders` (verified email, billing rules shared with the form via `validateBilling` now in `src/lib/pricing.ts`, coupon row locked, unpaid orders hold a coupon use for 30 minutes, an older unpaid order for the same items is replaced, zero totals complete at once with no invoice).
@@ -163,7 +163,7 @@ Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are th
 
 ## Uncommitted work
 
-**B4 is uncommitted on `develop`:** the new `src/server/commerce/`, `src/server/providers/razorpay.ts` and its test, `drizzle/0003_commerce.sql` and its snapshot, the new routes under `src/app/api/` (checkout, orders, refunds, webhooks, admin, dev/payments, me/commerce, me/membership, me/certificates/[id]/pdf), browser changes (PayModal, useQuote, client, services, commerce pages), `pdf-lib` in `package.json`, payment settings in `.env.example`, and the docs (progress, backend plan, decisions, payment matrix). Suggested commit: "backend: commerce (B4)". Migration 0003 is already applied to Supabase. B3 is `11b35fd`, B1 and B2 are `a944652`, all pushed to `origin/develop`. Older note (Step 1 has since been committed):
+Nothing is uncommitted. B4 is `8e497df`, B3 is `11b35fd`, B1 and B2 are `a944652`, all pushed to `origin/develop`. Migration 0003 is applied to Supabase. Older note (Step 1 has since been committed):
 
 Everything from Step 1 is uncommitted on `develop`: the new `src/`, `e2e/`, `package.json` and lock file, config files, `Makefile`, `.github/workflows/ci.yml` (and the deleted `deploy-staging.yml`), the removed `api/` and `web/`, BRD v2.0, the rewritten docs and stale banners. Say if you want a commit. Suggested split: (1) remove old code, (2) BRD v2 and docs, (3) the new app.
 
