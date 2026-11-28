@@ -30,7 +30,7 @@ export const handlers: Handlers = {
     }
     const { to, template } = p;
     try {
-      const { id } = await providers.email.send({ to, subject: subject ?? "", text: text ?? "" });
+      const { id } = await providers.email.send({ to, subject: subject ?? "", text: text ?? "", idempotencyKey: `email-${job.id}` });
       await db.insert(emailLog).values({ toAddress: to, subject: subject ?? "", template, status: "sent", providerId: id });
     } catch (e) {
       await db.insert(emailLog).values({ toAddress: to, subject: subject ?? "", template, status: "failed", error: e instanceof Error ? e.message : String(e) });

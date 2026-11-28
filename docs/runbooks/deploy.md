@@ -52,7 +52,7 @@ Migrations are created with `npm run db:generate` from `src/server/db/schema.ts`
 | `PAYMENT_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | live keys after KYC; without them payments are switched off in production |
 | `VIDEO_PROVIDER=mux` and the five `MUX_*` | without them video uploads are off |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | without them Google sign-in says "not available" |
-| `EMAIL_API_KEY`, `EMAIL_FROM` | **live email provider not built yet** (see `../go-live.md`) |
+| `EMAIL_PROVIDER=resend`, `EMAIL_API_KEY` | Resend (sending-only key); the domain must be verified in Resend. `EMAIL_FROM` defaults to `ShodhCoach <no-reply@shodhcoach.com>`. Without them production refuses to send |
 | `DB_POOL_MAX` | optional, default 3 connections per instance |
 
 Never set `DATABASE_URL=pglite:...` or `PGLITE_SEED` in production (the app refuses to start with the in-memory database there).

@@ -1,12 +1,14 @@
 import { AppError } from "~/lib/errors";
 import type { Db } from "../db/client";
+import { site } from "~/config/site";
 import { loadEnv, need, type Env } from "../env";
 import { dbFileStore } from "./files";
 import { LiveGoogle } from "./google";
 import { MockEmail, MockGoogle, MockMessages, MockPayments, MockVideo, systemClock } from "./mock";
 import { MuxVideo } from "./mux";
 import { RazorpayPayments } from "./razorpay";
-import type { GoogleProvider, PaymentProvider, Providers, VideoProvider } from "./types";
+import { ResendEmail } from "./resend";
+import type { EmailProvider, GoogleProvider, PaymentProvider, Providers, VideoProvider } from "./types";
 
 /**
  * The providers for this run. In "mock" mode (the default, and always in tests) nothing leaves the machine. The live
@@ -60,6 +62,20 @@ export function videoProvider(env: Env = loadEnv()): VideoProvider {
   return new MuxVideo({ tokenId: need(env, "MUX_TOKEN_ID"), tokenSecret: need(env, "MUX_TOKEN_SECRET"), signingKeyId: need(env, "MUX_SIGNING_KEY_ID"), signingKeyPrivate: need(env, "MUX_SIGNING_KEY_PRIVATE"), webhookSecret: need(env, "MUX_WEBHOOK_SECRET") });
 }
 
+/**
+ * Without Resend in production, sending fails (the job is retried, then marked failed, and the delivery log says why)
+ * instead of vanishing into the mock outbox.
+ */
+const emailOff: EmailProvider = {
+  send: async () => { throw new Error("Email is not configured: set EMAIL_PROVIDER=resend and EMAIL_API_KEY."); },
+};
+
+/** Resend when EMAIL_PROVIDER=resend, otherwise the mock outbox (never in production). */
+export function emailProvider(env: Env = loadEnv()): EmailProvider {
+  if (env.EMAIL_PROVIDER !== "resend") return env.NODE_ENV === "production" ? emailOff : mockProviders().email;
+  return new ResendEmail({ apiKey: need(env, "EMAIL_API_KEY"), from: env.EMAIL_FROM, replyTo: site.supportEmail });
+}
+
 /** Live Google sign-in when both credentials are set; otherwise the development account chooser (never in production). */
 export function googleProvider(env: Env = loadEnv()): GoogleProvider {
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return mockProviders().google;
@@ -68,7 +84,7 @@ export function googleProvider(env: Env = loadEnv()): GoogleProvider {
 
 export function getProviders(db: Db, env = loadEnv()): Providers {
   if (env.PROVIDER_MODE === "live") throw new Error("Live providers are not built yet. Use PROVIDER_MODE=mock.");
-  return { clock: systemClock, ...mockProviders(), payments: paymentProvider(env), video: videoProvider(env), google: googleProvider(env), files: dbFileStore(db) };
+  return { clock: systemClock, ...mockProviders(), email: emailProvider(env), payments: paymentProvider(env), video: videoProvider(env), google: googleProvider(env), files: dbFileStore(db) };
 }
 
 export type * from "./types";

@@ -34,6 +34,8 @@ const schema = z.object({
   // Google sign-in (OAuth client of type "Web application"; redirect URI {APP_URL}/api/auth/google/callback).
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  // Email goes live (Resend) independently of the other providers. EMAIL_API_KEY is the Resend API key (re_...).
+  EMAIL_PROVIDER: z.enum(["mock", "resend"]).default("mock"),
   EMAIL_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().default("ShodhCoach <no-reply@shodhcoach.com>"),
 });

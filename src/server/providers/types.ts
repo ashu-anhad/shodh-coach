@@ -8,6 +8,8 @@ export interface EmailMessage {
   subject: string;
   text: string;
   html?: string;
+  /** The same key never sends twice (a retried job after a lost reply). */
+  idempotencyKey?: string;
 }
 export interface EmailProvider {
   send(msg: EmailMessage): Promise<{ id: string }>;

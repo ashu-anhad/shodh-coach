@@ -1,16 +1,18 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (backend B7a, code hardening, built, checked, committed in `ccef4d4` and pushed)
-**Working branch:** `develop`. Nothing is uncommitted (see "Uncommitted work").
+**Last updated:** 28 Nov 2026 (B7a committed in `ccef4d4`; Resend email provider built after it, **uncommitted**)
+**Working branch:** `develop`. The Resend provider is uncommitted (see "Uncommitted work").
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
 
 **B7 is split: B7a (code hardening) is built, checked, committed in `ccef4d4` and pushed to `origin/develop`; B7b (launch) waits on the founder's items in [`docs/go-live.md`](go-live.md).** Checks on 28 Nov: `npm run check` passes (lint clean, typecheck clean, 413 unit and integration tests in 35 files, production build); `npm run e2e` (demo) and `npm run e2e:api` both report "All checks passed"; `npm run e2e:audit` on a production build in API mode: 29 pages, no CSP violations, no WCAG 2.1 AA problems; load test at 500 users p95 4 ms, no errors; `npm run db:verify` run read-only against Supabase (all PASS except "no active super admin" and the warning that the schedules are overdue, both expected: no admin and no scheduler there yet). No migration in B7.
 
-First step next session: work through `docs/go-live.md` section 1 with the founder. The first blocker is the live email provider (founder deferred it: "override for now"); build it as soon as the provider is chosen.
+**After `ccef4d4`: email through Resend is built** (`src/server/providers/resend.ts`, 3 tests in `resend.test.ts`; `EMAIL_PROVIDER=resend`, `EMAIL_API_KEY`; job id as Idempotency-Key; production without Resend fails sends instead of using the mock). The founder's sending-only key is in `.env.local` and in Vercel Production (sensitive), with `EMAIL_PROVIDER=resend`. A test send to `delivered@resend.dev` was refused: **shodhcoach.com is not verified in Resend**. The domain's DNS is at Hostinger (`dns-parking.com`) and has no mail records yet. Production is still in demo mode (the founder wants API mode; not switched yet: the question about an empty catalogue, maintenance mode, the scheduler and the first admin was interrupted).
 
-Founder's choices for B7 (28 Nov, in `docs/decisions.md`): email provider deferred; domain shodhcoach.com; error tracking is Vercel logs only; analytics is Vercel Web Analytics; scheduler is Supabase pg_cron; build live Google sign-in now; load test locally now, staging later.
+First step next session: commit the Resend work if the founder agrees; check whether the founder verified shodhcoach.com in Resend (`go-live.md` 1.2), then repeat the test send; then switch production to API mode (go-live 1.4) after asking about maintenance mode and the empty catalogue.
+
+Founder's choices for B7 (28 Nov, in `docs/decisions.md`): email through Resend (first deferred, then chosen the same day); domain shodhcoach.com; error tracking is Vercel logs only; analytics is Vercel Web Analytics; scheduler is Supabase pg_cron; build live Google sign-in now; load test locally now, staging later.
 
 B7a delivered:
 - **Security review** (OWASP top 10, by a review agent over `src/server` and `src/app/api`): 4 findings, all fixed with regression tests checked to fail without the fix. (1, high) a course-only session could be "bought" for 0 through checkout, seating the buyer with the join link and recording: checkout now prices only `paid` sessions, refuses a session line without a price, and fulfilment seats only `paid` sessions. (2, medium) an instructor's curriculum save could take over another course's quiz or assignment by id: refused now. (3, medium) open redirect in `next` with tab or newline tricks: `safeNext` parses the URL and keeps it on the site. (4, low) the OTP request said which mobile numbers have accounts: same reply now (demo mode too; the OTP page says "if an account uses this number"). Sign-up still says "email taken" (decision recorded). `npm audit --omit=dev`: 0 vulnerabilities.
@@ -26,7 +28,7 @@ B7a delivered:
 - **Finance**: "Payments needing a refund" panel on Admin, Orders (`src/components/admin/FlaggedPayments.tsx`, `POST /api/admin/payments/[id]/resolve`, audited); Reconcile now also on expired and failed orders in API mode.
 - **Domain**: real addresses now `@shodhcoach.com` (sender, support, grievance, calendar UID); `SEED_VERSION` b7-1.
 - **Docs**: `docs/go-live.md` (checklist with owners and sign-off), runbooks rewritten for Vercel and Supabase (`deploy`, `rollback`, `restore` with the drill, `payment-reconciliation`, `secret-rotation`, new `load-test`), `.env.example` (Google, cron), `docs/running-locally.md`, `CLAUDE.md` commands, `docs/decisions.md`, `docs/backend-plan.md`.
-- Known gaps: no live email provider (nothing is delivered in production); OTP SMS is a mock (go-live 1.3); no error alerting (Vercel logs only); restore drill and staging load test not run (need the founder's Supabase plan and a staging project); GA4 and marketing pixels not added; the cookie banner asks about analytics cookies that do not exist yet (go-live 2.7).
+- Known gaps: email delivery waits on the Resend domain verification; OTP SMS is a mock (go-live 1.3); no error alerting (Vercel logs only); restore drill and staging load test not run (need the founder's Supabase plan and a staging project); GA4 and marketing pixels not added; the cookie banner asks about analytics cookies that do not exist yet (go-live 2.7).
 
 **Before B7:** B6 (studio, admin and video) is committed in `0a45c54` and migrated (`0005_studio_video`, 56 tables).
 
@@ -214,7 +216,7 @@ Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are th
 
 ## Uncommitted work
 
-Nothing is uncommitted. B7a is `ccef4d4` (pushed; no migration). B6 is `0a45c54`, B5 `a4a43ad`, B4 `8e497df`, B3 `11b35fd`, B1 and B2 `a944652`, all pushed to `origin/develop`; migrations 0000 to 0005 are applied to Supabase.
+**Uncommitted:** the Resend provider (`src/server/providers/resend.ts` and its test, `types.ts`, `index.ts`, `env.ts`, `jobs/handlers.ts`) and the doc updates for it (`.env.example`, `go-live.md`, `decisions.md`, runbooks `deploy` and `secret-rotation`, this file). Suggested commit: "backend: email through Resend". B7a is `ccef4d4` (pushed; no migration). B6 is `0a45c54`, B5 `a4a43ad`, B4 `8e497df`, B3 `11b35fd`, B1 and B2 `a944652`, all pushed to `origin/develop`; migrations 0000 to 0005 are applied to Supabase.
 
 ## Recovering the old code
 
@@ -234,7 +236,8 @@ The old Python and React code is in git history, not deleted from it. `b885c74` 
 
 - **Mux (B6): set up on 28 Nov.** Production environment `4k49p9`: signing key and webhook created (webhook to `https://www.shodhcoach.com/api/webhooks/mux`); the values are in `.env.local` and in Vercel (Production only: `VIDEO_PROVIDER`, `APP_URL=https://www.shodhcoach.com`, the five `MUX_*`, secrets marked sensitive). Still to do by the founder: revoke the first Mux token and replace the current one, since both were pasted in chat (new token: Mux Video and System, Read and Write; update `.env.local` and Vercel; the signing key and webhook keep working). The Vercel project has **no other variables yet** (no database, no `NEXT_PUBLIC_MODE=api`, no `SESSION_SECRET` or `CRON_SECRET`), so production still runs the demo and `/api/health` answers 503; video only works once those are set and B6 is deployed. Preview deployments have no Mux values on purpose (they should use a staging Mux environment). Vercel suggests turning on 2FA for the account. This folder is now linked to the Vercel project (`.vercel/`, git-ignored; the CLI also added `.env*` to `.gitignore`, with `!.env.example` added back).
 - **Templates (B6):** switching a template off stops that email completely, including email verification and password reset (founder's choice); the editor warns about it.
-- **Launch (B7b):** everything in `docs/go-live.md` sections 1 and 2. In short: choose the email provider (blocker), email DNS, OTP decision, production settings in Vercel, `npm run db:schedule -- --apply`, first super admin (`npm run db:admin`), seller tax details and CA sign-off, Razorpay live, Supabase plan with PITR and our own dump plus the restore drill, domain, Google OAuth client, uptime monitor, Vercel Analytics switched on, staging project and load test.
+- **Resend:** verify shodhcoach.com (Resend, Domains; records at Hostinger), then replace the API key that was pasted in chat.
+- **Launch (B7b):** everything in `docs/go-live.md` sections 1 and 2. In short: email DNS (Resend domain verification), OTP decision, production settings in Vercel, `npm run db:schedule -- --apply`, first super admin (`npm run db:admin`), seller tax details and CA sign-off, Razorpay live, Supabase plan with PITR and our own dump plus the restore drill, domain, Google OAuth client, uptime monitor, Vercel Analytics switched on, staging project and load test.
 - **Scheduler (D1, decided: pg_cron):** run `npm run db:schedule -- --apply` once production has `CRON_SECRET` and `NEXT_PUBLIC_MODE=api`.
 - **Mentors (B5, D6):** each mentor adds a meeting link under Studio, Mentoring, Availability; hosts paste a link on each live session.
 - **Razorpay (B4):** test keys for staging (`PAYMENT_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`), auto-capture on, the webhook URL and events in `docs/qa/payment-matrix.md`; KYC for live keys (D7). Then run the manual matrix on staging.
