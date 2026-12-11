@@ -1,8 +1,12 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
+import { AppError } from "~/lib/errors";
+import { log } from "../log";
 import type { PaymentEvent, PaymentProvider, ProviderPayment } from "./types";
 
 const API = "https://api.razorpay.com/v1";
+/** Razorpay refuses orders under ₹1. */
+const MIN_AMOUNT_PAISE = 100;
 
 interface RzpPayment { id: string; order_id: string; status: ProviderPayment["status"]; amount: number; method?: string; error_description?: string | null }
 
@@ -33,6 +37,11 @@ export class RazorpayPayments implements PaymentProvider {
       signal: AbortSignal.timeout(15_000),
     });
     const data = (await res.json().catch(() => ({}))) as T & { error?: { description?: string } };
+    // Rejected keys are our setup problem, not the learner's: say payments are unavailable and log the reason.
+    if (res.status === 401) {
+      log("error", "razorpay_auth_failed", { path: path.split("/")[1], detail: data.error?.description });
+      throw new AppError("payments_unavailable", "Online payments are not available right now. Please try again later or contact support.", 503);
+    }
     if (!res.ok) throw new Error(`Razorpay ${method} ${path.split("/")[1]} failed (${res.status}): ${data.error?.description ?? "no detail"}`);
     return data;
   }
@@ -40,6 +49,7 @@ export class RazorpayPayments implements PaymentProvider {
   publicKey() { return this.cfg.keyId; }
 
   async createOrder(input: { amountPaise: number; receipt: string; notes?: Record<string, string> }) {
+    if (!Number.isInteger(input.amountPaise) || input.amountPaise < MIN_AMOUNT_PAISE) throw new AppError("amount_too_small", "Online payments start at ₹1. Please contact support to complete this order.", 422);
     const o = await this.call<{ id: string }>("POST", "/orders", { amount: input.amountPaise, currency: "INR", receipt: input.receipt.slice(0, 40), notes: input.notes ?? {} });
     return { providerOrderId: o.id };
   }

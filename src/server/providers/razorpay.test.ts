@@ -55,4 +55,17 @@ describe("Razorpay provider", () => {
     await expect(rzp.fetchOrderPayments("order_bad")).rejects.toThrow(/500/);
     expect(rzp.publicKey()).toBe("rzp_test_key");
   });
+
+  it("refuses orders under ₹1 before calling Razorpay", async () => {
+    const before = calls.length;
+    await expect(rzp.createOrder({ amountPaise: 99, receipt: "SC-26-000002" })).rejects.toMatchObject({ code: "amount_too_small", status: 422 });
+    await expect(rzp.createOrder({ amountPaise: 100.5, receipt: "SC-26-000002" })).rejects.toMatchObject({ code: "amount_too_small" });
+    expect(calls.length).toBe(before);
+    expect(await rzp.createOrder({ amountPaise: 100, receipt: "SC-26-000003" })).toEqual({ providerOrderId: "order_abc" });
+  });
+
+  it("turns rejected keys into 'payments unavailable', never a login prompt for the learner", async () => {
+    const badKeys = new RazorpayPayments({ keyId: "rzp_test_wrong", keySecret: "nope", webhookSecret: "h", fetch: (async () => reply(401, { error: { description: "Authentication failed" } })) as unknown as typeof fetch });
+    await expect(badKeys.createOrder({ amountPaise: 49900, receipt: "SC-26-000004" })).rejects.toMatchObject({ code: "payments_unavailable", status: 503 });
+  });
 });

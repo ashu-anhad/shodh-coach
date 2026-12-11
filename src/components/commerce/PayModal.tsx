@@ -18,7 +18,9 @@ const OPTIONS: { outcome: GatewayOutcome; method: NonNullable<Order["method"]>; 
 ];
 
 interface RazorpayReply { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string }
-type RazorpayCtor = new (options: Record<string, unknown>) => { open(): void };
+interface RazorpayFailure { error?: { description?: string; reason?: string } }
+interface RazorpayCheckout { open(): void; on(event: "payment.failed", cb: (r: RazorpayFailure) => void): void }
+type RazorpayCtor = new (options: Record<string, unknown>) => RazorpayCheckout;
 
 let scriptLoading: Promise<RazorpayCtor> | null = null;
 /** Razorpay Checkout is loaded only when someone pays. */
@@ -47,6 +49,10 @@ export function PayModal({ order, open, onClose, onDone }: { order: Order; open:
   const [gateway, setGateway] = useState<CheckoutParams | null>(null);
   // True only while Razorpay's own window is on screen; until then (or if its script fails) this window shows progress or the error.
   const [razorpayOpen, setRazorpayOpen] = useState(false);
+  // Razorpay keeps its window open after a failed attempt so the learner can retry there; the reason is kept for when it closes.
+  const lastFailure = useRef<string | null>(null);
+  const checkout = useRef<RazorpayCheckout | null>(null);
+  const [canRetry, setCanRetry] = useState(false);
   // The latest callbacks, so the window opens once per "open" even though the parent passes new functions on every render.
   const done = useRef({ onClose, onDone });
   useEffect(() => { done.current = { onClose, onDone }; });
@@ -57,27 +63,53 @@ export function PayModal({ order, open, onClose, onDone }: { order: Order; open:
     startPayment(order.id).then(async (params) => {
       if (!live) return;
       setError("");
+      setCanRetry(false);
       setGateway(params);
       if (params.provider !== "razorpay") return;
       const Razorpay = await loadRazorpay();
       if (!live) return;
-      new Razorpay({
+      lastFailure.current = null;
+      const rzp = new Razorpay({
         key: params.keyId, amount: params.amountPaise, currency: "INR", order_id: params.providerOrderId, name: brand, description: params.description,
         prefill: { name: params.name, email: params.email }, notes: { orderNo: params.orderNo }, theme: { color: "#2a5490" },
         handler: async (r: RazorpayReply) => {
+          setRazorpayOpen(false);
           try {
-            setRazorpayOpen(false);
             done.current.onDone(await afterPayment(await confirmPayment(order.id, { providerOrderId: r.razorpay_order_id, providerPaymentId: r.razorpay_payment_id, signature: r.razorpay_signature })));
-          } catch {
-            done.current.onClose(); // the status page shows what the server knows; the webhook or the sweep completes a real payment
+          } catch (e) {
+            // Nothing is given without the server's check; the webhook or the sweep still completes a real payment.
+            setCanRetry(false);
+            setError(errorMessage(e));
           }
         },
-        modal: { ondismiss: () => { setRazorpayOpen(false); done.current.onClose(); } },
-      }).open();
+        modal: {
+          ondismiss: () => {
+            setRazorpayOpen(false);
+            if (!lastFailure.current) return done.current.onClose();
+            setCanRetry(true);
+            setError(`The payment did not go through: ${lastFailure.current} You can try again with the same or another method.`);
+          },
+        },
+      });
+      rzp.on("payment.failed", (r) => {
+        const why = r.error?.description?.trim() || "the bank or app declined it.";
+        lastFailure.current = /[.!?]$/.test(why) ? why : `${why}.`;
+      });
+      checkout.current = rzp;
+      rzp.open();
       setRazorpayOpen(true);
     }).catch((e) => { if (live) setError(errorMessage(e)); });
     return () => { live = false; };
   }, [open, order.id, brand]);
+
+  const retry = () => {
+    if (!checkout.current) return;
+    lastFailure.current = null;
+    setError("");
+    setCanRetry(false);
+    setRazorpayOpen(true);
+    checkout.current.open();
+  };
 
   const pay = async (o: (typeof OPTIONS)[number]) => {
     setBusy(o.outcome);
@@ -90,17 +122,24 @@ export function PayModal({ order, open, onClose, onDone }: { order: Order; open:
       setBusy(null);
     }
   };
-  // With Razorpay the test buttons never show: only progress, or an error if its window could not open.
-  const waiting = API_MODE && (!gateway || gateway.provider === "razorpay");
+  // With Razorpay the test buttons never show: only progress, Razorpay's own window, or what went wrong with a way on.
+  const razorpay = gateway?.provider === "razorpay";
+  const waiting = API_MODE && !gateway;
+  const description = !API_MODE ? "Prototype of the payment window (Razorpay test mode)." : razorpay ? "Secure payment by Razorpay: UPI, cards and net banking." : gateway ? "Test payment window (mock gateway on this server)." : "";
   return (
-    <Modal open={open && !razorpayOpen} onClose={onClose} title={`Pay ${formatPaise(order.totalPaise)}`} description={`Order ${order.orderNo}. ${API_MODE ? "Test payment window (mock gateway on this server)." : "Prototype of the payment window (Razorpay test mode)."}`}>
+    <Modal open={open && !razorpayOpen} onClose={onClose} title={`Pay ${formatPaise(order.totalPaise)}`} description={`Order ${order.orderNo}. ${description}`.trim()}>
       {error && <p role="alert" className="mb-3 text-danger">{error}</p>}
-      {waiting && !error ? (
-        <p role="status" className="text-muted">Opening the payment window…</p>
+      {waiting || razorpay ? (
+        !error ? <p role="status" className="text-muted">Opening the payment window…</p> : (
+          <div className="grid gap-2">
+            {canRetry && <Button fullWidth onClick={retry}>Try again</Button>}
+            <Button fullWidth variant={canRetry ? "secondary" : "primary"} onClick={onClose}>{razorpay ? "See order status" : "Close"}</Button>
+          </div>
+        )
       ) : (
         <ul className="grid gap-2">
           {OPTIONS.map((o) => (
-            <li key={o.outcome}><Button fullWidth variant={o.outcome === "success" ? "primary" : "secondary"} loading={busy === o.outcome} disabled={busy !== null || waiting} onClick={() => void pay(o)}>{o.label}</Button><p className="mt-1 text-xs text-muted">{o.hint}</p></li>
+            <li key={o.outcome}><Button fullWidth variant={o.outcome === "success" ? "primary" : "secondary"} loading={busy === o.outcome} disabled={busy !== null} onClick={() => void pay(o)}>{o.label}</Button><p className="mt-1 text-xs text-muted">{o.hint}</p></li>
           ))}
         </ul>
       )}

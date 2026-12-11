@@ -43,7 +43,7 @@ export const commerceHandlers = {
     return { order };
   }),
   pay: route({ auth: true }, async (c) => ({ checkout: await orders.startPayment(c.db, paymentProvider(), me(c), c.params.id) })),
-  verify: route({ auth: true, body: z.object({ providerOrderId: z.string().max(64), providerPaymentId: z.string().max(64), signature: z.string().max(256) }) }, async (c) => {
+  verify: route({ auth: true, body: z.object({ providerOrderId: z.string().min(1).max(64), providerPaymentId: z.string().min(1).max(64), signature: z.string().min(1).max(256) }) }, async (c) => {
     const order = await orders.confirmFromBrowser(c.db, paymentProvider(), me(c), c.params.id, c.body);
     await deliverQueued(c);
     return { order };

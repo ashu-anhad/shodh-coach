@@ -114,11 +114,15 @@ export interface CheckoutParams { provider: PaymentProvider["name"]; keyId: stri
 
 /** The gateway order for one of our orders: created once and reused, so retries after a failure pay the same order (P2). */
 async function gatewayOrder(db: Db, provider: PaymentProvider, order: OrderDto): Promise<string> {
-  const [existing] = await db.select({ providerOrderId: t.payments.providerOrderId }).from(t.payments).where(and(eq(t.payments.orderId, order.id), eq(t.payments.status, "created"), eq(t.payments.provider, provider.name))).limit(1);
-  if (existing?.providerOrderId) return existing.providerOrderId;
-  const { providerOrderId } = await provider.createOrder({ amountPaise: order.totalPaise, receipt: order.orderNo, notes: { orderNo: order.orderNo } });
-  await db.insert(t.payments).values({ orderId: order.id, provider: provider.name, providerOrderId, status: "created", amountPaise: order.totalPaise });
-  return providerOrderId;
+  // One gateway order per order, even if "Pay" is pressed twice at once (two tabs, a double click): the second call waits and reuses it.
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`gateway_order:${order.id}`}))`);
+    const [existing] = await tx.select({ providerOrderId: t.payments.providerOrderId }).from(t.payments).where(and(eq(t.payments.orderId, order.id), eq(t.payments.status, "created"), eq(t.payments.provider, provider.name))).limit(1);
+    if (existing?.providerOrderId) return existing.providerOrderId;
+    const { providerOrderId } = await provider.createOrder({ amountPaise: order.totalPaise, receipt: order.orderNo, notes: { orderNo: order.orderNo } });
+    await tx.insert(t.payments).values({ orderId: order.id, provider: provider.name, providerOrderId, status: "created", amountPaise: order.totalPaise });
+    return providerOrderId;
+  });
 }
 
 export async function startPayment(db: Db, provider: PaymentProvider, userId: string, orderId: string, now = new Date()): Promise<CheckoutParams> {

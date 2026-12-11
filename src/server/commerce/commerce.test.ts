@@ -115,6 +115,13 @@ describe("payment matrix (docs/qa/payment-matrix.md) in test mode", () => {
     expect(done.invoiceNo).toBeTruthy();
   });
 
+  it("two Pay presses at the same moment share one gateway order", async () => {
+    const order = await orders.createOrder(db, "t-a", { items: [{ type: "course", id: C5.id }], billing: billingIn("27") }, NOW);
+    const [a, b] = await Promise.all([orders.startPayment(db, gw, "t-a", order.id, NOW), orders.startPayment(db, gw, "t-a", order.id, NOW)]);
+    expect(a.providerOrderId).toBe(b.providerOrderId);
+    expect(await db.select().from(t.payments).where(eq(t.payments.orderId, order.id))).toHaveLength(1);
+  });
+
   let p3: OrderDto;
   it("P3 UPI success by webhook for a buyer in another state: IGST only", async () => {
     const order = await orders.createOrder(db, "t-b", { items: [{ type: "course", id: C1.id }], billing: billingIn("29") }, NOW);
