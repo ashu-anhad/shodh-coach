@@ -2,8 +2,9 @@ import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
 
 import { AppError } from "~/lib/errors";
+import { type CourseAction, checkCourseAction, checkCourseDelete, needsReadiness, nextStatus } from "~/lib/courseLifecycle";
 import { slugify, courseReadiness } from "~/lib/studio";
-import { checkAssignment, checkCourseDetails, checkCurriculum, checkNewCourseTitle, checkQuiz } from "~/lib/studioRules";
+import { checkAssignment, checkCourseDetails, checkCurriculum, checkNewCourse, checkQuiz } from "~/lib/studioRules";
 import type { Assignment, Course, Quiz, Section } from "~/lib/types";
 import { recordAudit } from "../audit";
 import { assembleCourses } from "../catalogue/snapshot";
@@ -47,16 +48,20 @@ export async function listStudioCourses(db: Db, actor: Actor): Promise<{ courses
 
 const hueOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % 360;
 
-export async function createCourse(db: Db, actor: Actor, input: { title: string; instructorId?: string }): Promise<string> {
+export interface NewCourse { title: string; instructorId?: string; stageId?: number; categoryId?: string; pricePaise?: number }
+
+export async function createCourse(db: Db, actor: Actor, input: NewCourse): Promise<string> {
   if (!mayStudio(actor)) throw new AppError("forbidden", "You don't have permission to do this.", 403);
-  checkNewCourseTitle(input.title);
+  checkNewCourse(input);
+  if (input.stageId !== undefined && !(await db.select({ id: t.stages.id }).from(t.stages).where(eq(t.stages.id, input.stageId)).limit(1)).length) throw new AppError("bad_stage", "Choose a PhD stage from the list.", 422);
+  if (input.categoryId && !(await db.select({ id: t.categories.id }).from(t.categories).where(eq(t.categories.id, input.categoryId)).limit(1)).length) throw new AppError("bad_category", "Choose a category from the list.", 422);
   const instructor = input.instructorId && actor.permissions.has(MANAGE) ? input.instructorId : actor.id;
   const base = slugify(input.title);
   let slug = base;
   for (let i = 0; (await db.select({ id: t.courses.id }).from(t.courses).where(eq(t.courses.slug, slug)).limit(1)).length; i++) slug = `${base}-${randomUUID().slice(0, 4)}`;
   const id = `c-${randomUUID().slice(0, 8)}`;
   await db.transaction(async (tx) => {
-    await tx.insert(t.courses).values({ id, slug, title: input.title.trim(), hue: hueOf(input.title), status: "draft", publishedAt: new Date() });
+    await tx.insert(t.courses).values({ id, slug, title: input.title.trim(), hue: hueOf(input.title), status: "draft", publishedAt: new Date(), stageId: input.stageId ?? null, categoryId: input.categoryId || null, pricePaise: input.pricePaise ?? 0 });
     await tx.insert(t.courseInstructors).values({ courseId: id, userId: instructor, position: 0 });
     await tx.insert(t.sections).values({ id: `sec-${randomUUID().slice(0, 8)}`, courseId: id, title: "Section 1", position: 0 });
     await recordAudit(tx, { actorId: actor.id, action: "course.created", entity: `Course ${id}`, detail: `Created draft “${input.title.trim()}”` });
@@ -158,32 +163,111 @@ export async function saveCurriculum(db: Db, actor: Actor, courseId: string, sec
   invalidatePublic();
 }
 
-export type CourseAction = "submit" | "approve" | "reject" | "unpublish" | "archive";
+export type { CourseAction } from "~/lib/courseLifecycle";
 
-/** Submit for review (the course's team), then a content manager approves, sends back, unpublishes or archives (FR-INS-09). */
+const quizzesOf = async (db: Db, courseId: string): Promise<Quiz[]> =>
+  (await db.select().from(t.quizzes).where(eq(t.quizzes.courseId, courseId))).map((q) => ({ id: q.id, courseId, lessonId: q.lessonId, title: q.title, passPct: q.passPct, questions: q.questions as Quiz["questions"] }));
+
+const NOTIFY: Partial<Record<CourseAction, string>> = { approve: "Your course was published", reject: "Your course needs changes", publish: "Your course was published", unpublish: "Your course was unlisted", archive: "Your course was archived" };
+
+/**
+ * Moves a course through its lifecycle (`src/lib/courseLifecycle.ts`): the course team submits or withdraws,
+ * a content manager approves, sends back, publishes directly, unlists, archives or restores (FR-INS-09).
+ */
 export async function setCourseStatus(db: Db, actor: Actor, courseId: string, action: CourseAction, note?: string) {
   const row = await editable(db, actor, courseId); // a manager passes; an instructor only for their own course
   const [course] = await assembleCourses(db, [row]);
-  if (action === "submit") {
-    if (row.status !== "draft") throw new AppError("bad_state", "Only a draft can be submitted for review.", 409);
-    const quizzes = await db.select().from(t.quizzes).where(eq(t.quizzes.courseId, courseId));
-    const ready = courseReadiness({ quizzes: quizzes.map((q) => ({ id: q.id, courseId, lessonId: q.lessonId, title: q.title, passPct: q.passPct, questions: q.questions as Quiz["questions"] })) }, course);
-    if (!ready.ok) throw new AppError("not_ready", `Not ready yet: ${ready.problems[0]}`, 422);
-  } else {
-    if (!actor.permissions.has(MANAGE)) throw new AppError("forbidden", "A content manager does this.", 403);
-    if ((action === "approve" || action === "reject") && row.status !== "in_review") throw new AppError("bad_state", action === "approve" ? "Only a course in review can be approved." : "Only a course in review can be sent back.", 409);
-    if (action === "reject" && (note?.trim().length ?? 0) < 5) throw new AppError("note_required", "Tell the instructor what to fix (5 characters or more).", 422);
-    if (action === "unpublish" && row.status !== "published") throw new AppError("bad_state", "Only a published course can be unpublished.", 409);
-  }
-  const status = { submit: "in_review", approve: "published", reject: "draft", unpublish: "unlisted", archive: "archived" }[action] as typeof row.status;
+  const who = { manage: actor.permissions.has(MANAGE), team: course.instructorIds.includes(actor.id) };
+  const problems = needsReadiness(action) ? courseReadiness({ quizzes: await quizzesOf(db, courseId) }, course).problems : [];
+  checkCourseAction(row.status, action, who, { note, problems });
+  const status = nextStatus(action);
+  const goesLive = status === "published";
   await db.transaction(async (tx) => {
-    await tx.update(t.courses).set({ status, updatedAt: new Date(), ...(action === "approve" && { publishedAt: new Date(), reviewNote: null }), ...(action === "submit" && { reviewNote: null }), ...(action === "reject" && { reviewNote: note?.trim() }) }).where(eq(t.courses.id, courseId));
+    // Only one change wins if two people press at once: the update applies only while the status is still the one checked.
+    const done = await tx.update(t.courses).set({
+      status, updatedAt: new Date(),
+      ...(goesLive && { publishedAt: new Date(), reviewNote: null }), ...(action === "submit" && { reviewNote: null }), ...(action === "reject" && { reviewNote: note?.trim() }),
+    }).where(and(eq(t.courses.id, courseId), eq(t.courses.status, row.status))).returning({ id: t.courses.id });
+    if (!done.length) throw new AppError("conflict", "Someone else changed this course just now. Reload and try again.", 409);
     await recordAudit(tx, { actorId: actor.id, action: `course.${action}`, entity: `Course ${courseId}`, detail: `${row.title}${note ? `: ${note}` : ""}` });
-    if (action === "approve" || action === "reject") {
-      await tx.insert(t.notifications).values(course.instructorIds.map((userId) => ({ userId, category: "learning", title: action === "approve" ? "Your course was published" : "Your course needs changes", body: action === "approve" ? row.title : (note ?? ""), href: `/studio/courses/${courseId}` })));
+    const title = NOTIFY[action];
+    const others = course.instructorIds.filter((id) => id !== actor.id);
+    if (title && others.length) {
+      await tx.insert(t.notifications).values(others.map((userId) => ({ userId, category: "learning", title, body: action === "reject" ? (note ?? "") : row.title, href: `/studio/courses/${courseId}` })));
     }
   });
   invalidatePublic();
+}
+
+/** Deletes a draft (or, for a manager, an archived course) that nobody has joined, bought or bundled. Its videos and files go too. */
+export async function deleteCourse(db: Db, actor: Actor, courseId: string) {
+  const row = await editable(db, actor, courseId);
+  const team = (await instructorIdsOf(db, courseId)).includes(actor.id);
+  const count = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
+  const n = sql<number>`count(*)::int`;
+  const uses = {
+    enrolments: await count(db.select({ n }).from(t.enrolments).where(eq(t.enrolments.courseId, courseId))),
+    orders: await count(db.select({ n }).from(t.orderItems).where(and(eq(t.orderItems.type, "course"), eq(t.orderItems.refId, courseId)))),
+    certificates: await count(db.select({ n }).from(t.certificates).where(eq(t.certificates.courseId, courseId))),
+    bundles: await count(db.select({ n }).from(t.bundleCourses).where(eq(t.bundleCourses.courseId, courseId))),
+  };
+  checkCourseDelete(row.status, { manage: actor.permissions.has(MANAGE), team }, uses);
+  await db.transaction(async (tx) => {
+    const lessonRows = await tx.select({ id: t.lessons.id, fileId: t.lessons.fileId }).from(t.lessons).where(eq(t.lessons.courseId, courseId));
+    const lessonIds = lessonRows.map((l) => l.id);
+    const videos = lessonIds.length ? await tx.select().from(t.videos).where(and(eq(t.videos.ownerType, "lesson"), inArray(t.videos.ownerId, lessonIds))) : [];
+    for (const v of videos) {
+      await tx.delete(t.videos).where(eq(t.videos.id, v.id));
+      if (v.assetId) await enqueue(tx, "video.delete", { assetId: v.assetId }, new Date());
+    }
+    await tx.update(t.resources).set({ courseId: null }).where(eq(t.resources.courseId, courseId));
+    await tx.delete(t.courses).where(eq(t.courses.id, courseId)); // cascades to instructors, sections, lessons, quizzes, assignments, reviews, announcements
+    const files = lessonRows.flatMap((l) => (l.fileId ? [l.fileId] : []));
+    if (files.length) await tx.delete(t.files).where(inArray(t.files.id, files));
+    await recordAudit(tx, { actorId: actor.id, action: "course.deleted", entity: `Course ${courseId}`, detail: `Deleted “${row.title}”` });
+  });
+  invalidatePublic();
+}
+
+/**
+ * Copies a course as a new draft: details, pricing, sections, lessons, quizzes and assignments.
+ * Videos and lesson files are not copied (they belong to one lesson); the copy lists them as missing.
+ */
+export async function duplicateCourse(db: Db, actor: Actor, courseId: string): Promise<string> {
+  const row = await editable(db, actor, courseId);
+  const [course] = await assembleCourses(db, [row]);
+  const quizzes = await quizzesOf(db, courseId);
+  const assignments = await db.select().from(t.assignments).where(eq(t.assignments.courseId, courseId));
+  const title = `Copy of ${row.title}`.slice(0, 200);
+  const id = `c-${randomUUID().slice(0, 8)}`;
+  const base = slugify(title);
+  let slug = base;
+  for (let i = 0; (await db.select({ id: t.courses.id }).from(t.courses).where(eq(t.courses.slug, slug)).limit(1)).length; i++) slug = `${base}-${randomUUID().slice(0, 4)}`;
+  const short = () => randomUUID().slice(0, 8);
+  await db.transaction(async (tx) => {
+    await tx.insert(t.courses).values({
+      id, slug, title, subtitle: row.subtitle, description: row.description, outcomes: row.outcomes, audience: row.audience, prerequisites: row.prerequisites, faqs: row.faqs,
+      type: row.type, level: row.level, language: row.language, stageId: row.stageId, categoryId: row.categoryId, tools: row.tools, pricePaise: row.pricePaise, gstRateBp: row.gstRateBp,
+      accessDays: row.accessDays, hue: row.hue, cohort: row.cohort, sequential: row.sequential, status: "draft", publishedAt: new Date(),
+    });
+    await tx.insert(t.courseInstructors).values(course.instructorIds.map((userId, position) => ({ courseId: id, userId, position })));
+    for (const [si, s] of course.sections.entries()) {
+      const sectionId = `sec-${short()}`;
+      await tx.insert(t.sections).values({ id: sectionId, courseId: id, title: s.title, position: si });
+      for (const [li, l] of s.lessons.entries()) {
+        const lessonId = `ls-${short()}`;
+        const quiz = l.type === "quiz" ? quizzes.find((q) => q.id === l.quizId) : undefined;
+        const assignment = l.type === "assignment" ? assignments.find((a) => a.id === l.assignmentId) : undefined;
+        const quizId = l.type === "quiz" ? `qz-${lessonId}` : null;
+        const assignmentId = l.type === "assignment" ? `as-${lessonId}` : null;
+        await tx.insert(t.lessons).values({ id: lessonId, sectionId, courseId: id, title: l.title, type: l.type, durationMin: Math.round(l.durationMin), isPreview: l.isPreview, dripDays: l.dripDays ?? null, body: l.body ?? null, url: l.url ?? null, quizId, assignmentId, resourceIds: l.resourceIds ?? [], position: li });
+        if (quizId) await tx.insert(t.quizzes).values({ id: quizId, courseId: id, lessonId, title: l.title, passPct: quiz?.passPct ?? 60, questions: quiz?.questions ?? [] });
+        if (assignmentId) await tx.insert(t.assignments).values({ id: assignmentId, courseId: id, lessonId, title: l.title, brief: assignment?.brief ?? "Describe the task for your learners.", rubric: assignment?.rubric ?? ["Clear and complete"], maxMb: assignment?.maxMb ?? 10 });
+      }
+    }
+    await recordAudit(tx, { actorId: actor.id, action: "course.created", entity: `Course ${id}`, detail: `Copied from “${row.title}” (${courseId})` });
+  });
+  return id;
 }
 
 export async function saveQuiz(db: Db, actor: Actor, quiz: Quiz) {

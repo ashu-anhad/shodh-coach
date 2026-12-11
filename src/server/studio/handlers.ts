@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { COURSE_ACTIONS, type CourseAction } from "~/lib/courseLifecycle";
 import { route, type Ctx } from "../api";
 import * as studio from "./courses";
 import * as grading from "./grading";
@@ -28,10 +29,12 @@ const nullToUndefined = <T extends Record<string, unknown>>(o: T) => Object.from
 
 export const studioHandlers = {
   list: route({ permission: PERM }, async (c) => studio.listStudioCourses(c.db, actor(c))),
-  create: route({ permission: PERM, body: z.object({ title: text(200), instructorId: z.string().max(64).optional() }) }, async (c) => ({ id: await studio.createCourse(c.db, actor(c), c.body) })),
+  create: route({ permission: PERM, body: z.object({ title: text(200), instructorId: z.string().max(64).optional(), stageId: z.number().int().min(0).max(7).optional(), categoryId: text(64).optional(), pricePaise: z.number().int().min(0).max(100_000_000).optional() }) }, async (c) => ({ id: await studio.createCourse(c.db, actor(c), c.body) })),
   update: route({ permission: PERM, body: patch }, async (c) => { await studio.updateCourse(c.db, actor(c), c.params.id, nullToUndefined(c.body) as studio.CourseDetailsPatch); return { ok: true }; }),
   curriculum: route({ permission: PERM, body: sections }, async (c) => { await studio.saveCurriculum(c.db, actor(c), c.params.id, c.body.sections); return { ok: true }; }),
-  status: route({ permission: PERM, body: z.object({ action: z.enum(["submit", "approve", "reject", "unpublish", "archive"]), note: text(1000).optional() }) }, async (c) => { await studio.setCourseStatus(c.db, actor(c), c.params.id, c.body.action, c.body.note); return { ok: true }; }),
+  status: route({ permission: PERM, body: z.object({ action: z.enum(COURSE_ACTIONS as [CourseAction, ...CourseAction[]]), note: text(1000).optional() }) }, async (c) => { await studio.setCourseStatus(c.db, actor(c), c.params.id, c.body.action, c.body.note); return { ok: true }; }),
+  remove: route({ permission: PERM }, async (c) => { await studio.deleteCourse(c.db, actor(c), c.params.id); return { ok: true }; }),
+  duplicate: route({ permission: PERM }, async (c) => ({ id: await studio.duplicateCourse(c.db, actor(c), c.params.id) })),
   quiz: route({ permission: PERM, body: z.object({ courseId: id, lessonId: z.string().max(64), title: text(200), passPct: z.number().int(), questions: z.array(question).max(200) }) }, async (c) => { await studio.saveQuiz(c.db, actor(c), { id: c.params.id, ...c.body }); return { ok: true }; }),
   assignment: route({ permission: PERM, body: z.object({ courseId: id, lessonId: z.string().max(64), title: text(200), brief: text(10000), rubric: z.array(text(300)).max(20), maxMb: z.number().int() }) }, async (c) => { await studio.saveAssignment(c.db, actor(c), { id: c.params.id, ...c.body }); return { ok: true }; }),
   grading: route({ permission: GRADE }, async (c) => grading.gradingData(c.db, actor(c))),

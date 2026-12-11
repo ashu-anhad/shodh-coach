@@ -18,27 +18,31 @@ export function canEditCourse(user: User | null | undefined, course: Course): bo
   return can(user, "course.manage") || (can(user, "course.manage_own") && course.instructorIds.includes(user.id));
 }
 
+export type EditorStep = "basics" | "curriculum" | "pricing" | "page";
 export interface Readiness {
   ok: boolean;
   problems: string[];
+  /** The same problems, each with the editor step where it is fixed. */
+  items: { step: EditorStep; text: string }[];
 }
 
-/** What a course needs before it can be submitted for review. */
+/** What a course needs before it can be submitted or published (FR-INS-09). */
 export function courseReadiness(state: Pick<AppState, "quizzes">, c: Course): Readiness {
-  const problems: string[] = [];
+  const items: Readiness["items"] = [];
+  const add = (step: EditorStep, text: string) => items.push({ step, text });
   const lessons = allLessons(c);
-  if (c.title.trim().length < 5) problems.push("Add a title of at least 5 characters.");
-  if (c.description.trim().length < 50) problems.push("Write a description of at least 50 characters.");
-  if (c.outcomes.filter((o) => o.trim()).length < 1) problems.push("Add at least one learning outcome.");
-  if (c.instructorIds.length < 1) problems.push("Choose at least one instructor.");
-  if (c.sections.length < 1 || lessons.length < 3) problems.push("Add at least 3 lessons in a section.");
-  if (!lessons.some((l) => l.isPreview)) problems.push("Mark at least one lesson as a free preview.");
-  if (lessons.some((l) => l.type === "video" && !l.videoName)) problems.push("Upload a video for every video lesson.");
+  if (c.title.trim().length < 5) add("basics", "Add a title of at least 5 characters.");
+  if (c.description.trim().length < 50) add("basics", "Write a description of at least 50 characters.");
+  if (c.outcomes.filter((o) => o.trim()).length < 1) add("basics", "Add at least one learning outcome.");
+  if (c.instructorIds.length < 1) add("basics", "Choose at least one instructor.");
+  if (c.sections.length < 1 || lessons.length < 3) add("curriculum", "Add at least 3 lessons in a section.");
+  if (!lessons.some((l) => l.isPreview)) add("curriculum", "Mark at least one lesson as a free preview.");
+  if (lessons.some((l) => l.type === "video" && !l.videoName)) add("curriculum", "Upload a video for every video lesson.");
   for (const l of lessons) {
-    if (l.type === "quiz" && !(state.quizzes.find((q) => q.id === l.quizId)?.questions.length)) problems.push(`Add questions to the quiz “${l.title}”.`);
+    if (l.type === "quiz" && !(state.quizzes.find((q) => q.id === l.quizId)?.questions.length)) add("curriculum", `Add questions to the quiz “${l.title}”.`);
   }
-  if (c.compareAtPaise !== undefined && c.compareAtPaise <= c.pricePaise) problems.push("The original price must be higher than the sale price.");
-  return { ok: problems.length === 0, problems };
+  if (c.compareAtPaise !== undefined && c.compareAtPaise <= c.pricePaise) add("pricing", "The original price must be higher than the sale price.");
+  return { ok: items.length === 0, problems: items.map((i) => i.text), items };
 }
 
 // ---- CSV ----

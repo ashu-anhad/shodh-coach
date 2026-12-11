@@ -10,6 +10,12 @@ export function checkNewCourseTitle(title: string) {
   if (title.trim().length < 5) throw new AppError("title_required", "Give the course a title of at least 5 characters.", 422);
 }
 
+/** The "New course" form: a title, and optionally the stage, category and price (whole paise, 0 for free). */
+export function checkNewCourse(input: { title: string; pricePaise?: number }) {
+  checkNewCourseTitle(input.title);
+  if (input.pricePaise !== undefined && (!Number.isInteger(input.pricePaise) || input.pricePaise < 0)) throw new AppError("bad_price", "The price must be zero or more.", 422);
+}
+
 /** `next` is the course as it would be after the change. */
 export function checkCourseDetails(next: Pick<Course, "title" | "pricePaise" | "compareAtPaise" | "saleEndsAt" | "accessDays" | "slug" | "seoTitle" | "seoDescription" | "instructorIds">, opts: { slugChanged: boolean; slugTaken: boolean }) {
   if (next.title.trim().length < 5) throw new AppError("title_required", "The title needs at least 5 characters.", 422);

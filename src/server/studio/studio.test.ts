@@ -9,7 +9,7 @@ import { type Db, setDatabase } from "../db/client";
 import * as t from "../db/schema";
 import { createTestDb } from "../db/testing";
 import { seedDatabase } from "../seed";
-import { createCourse, listStudioCourses, saveAssignment, saveCurriculum, saveQuiz, setCourseStatus, updateCourse, type Actor } from "./courses";
+import { createCourse, deleteCourse, duplicateCourse, listStudioCourses, saveAssignment, saveCurriculum, saveQuiz, setCourseStatus, updateCourse, type Actor } from "./courses";
 import { studioHandlers } from "./handlers";
 
 let db: Db;
@@ -129,6 +129,114 @@ describe("review and publishing", () => {
     const audit = await db.select().from(t.auditLog).where(eq(t.auditLog.entity, `Course ${id}`));
     expect(audit.map((a) => a.action)).toEqual(expect.arrayContaining(["course.created", "course.submit", "course.reject", "course.approve"]));
     expect(JSON.parse((await getPublicSnapshot(db)).body).courses.find((c: { id: string }) => c.id === id).reviewNote).toBeUndefined();
+  });
+});
+
+/** A draft that meets every readiness rule. */
+async function readyCourse(who: Actor, title: string) {
+  const id = await createCourse(db, who, { title });
+  await saveCurriculum(db, who, id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`l1-${id}`, { isPreview: true }), lesson(`l2-${id}`), lesson(`l3-${id}`)] }]);
+  await updateCourse(db, who, id, { description: "A short practical course that walks you through the method step by step with real examples.", outcomes: ["Do the thing"] });
+  return id;
+}
+const statusOf = async (id: string) => (await db.select().from(t.courses).where(eq(t.courses.id, id)))[0]?.status;
+
+describe("lifecycle", () => {
+  it("lets a content manager publish a draft directly, but only when it is ready", async () => {
+    const rough = await createCourse(db, content(), { title: "Unfinished Manager Course" });
+    await expect(setCourseStatus(db, content(), rough, "publish")).rejects.toMatchObject({ code: "not_ready" });
+    const id = await readyCourse(content(), "Manager Direct Publish");
+    await setCourseStatus(db, content(), id, "publish");
+    expect(await statusOf(id)).toBe("published");
+    invalidatePublic();
+    expect((await getPublicSnapshot(db)).body).toContain(id);
+  });
+  it("keeps instructors on the review path: no direct publish, and they can take a submission back", async () => {
+    const id = await readyCourse(ananya(), "Instructor Review Path");
+    await expect(setCourseStatus(db, ananya(), id, "publish")).rejects.toMatchObject({ code: "forbidden" });
+    await setCourseStatus(db, ananya(), id, "submit");
+    await setCourseStatus(db, ananya(), id, "withdraw");
+    expect(await statusOf(id)).toBe("draft");
+    await expect(setCourseStatus(db, ananya(), id, "withdraw")).rejects.toMatchObject({ code: "bad_state" });
+  });
+  it("refuses to approve a course that stopped being ready while in review", async () => {
+    const id = await readyCourse(ananya(), "Broken While In Review");
+    await setCourseStatus(db, ananya(), id, "submit");
+    await saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`only-${id}`, { isPreview: true })] }]);
+    await expect(setCourseStatus(db, content(), id, "approve")).rejects.toMatchObject({ code: "not_ready" });
+  });
+  it("unlists and republishes, archives and restores, with no dead ends", async () => {
+    const id = await readyCourse(content(), "Round Trip Course");
+    await setCourseStatus(db, content(), id, "publish");
+    await setCourseStatus(db, content(), id, "unpublish");
+    expect(await statusOf(id)).toBe("unlisted");
+    await setCourseStatus(db, content(), id, "publish");
+    expect(await statusOf(id)).toBe("published");
+    await setCourseStatus(db, content(), id, "archive");
+    await expect(setCourseStatus(db, content(), id, "archive")).rejects.toMatchObject({ code: "bad_state" });
+    await expect(setCourseStatus(db, ananya(), id, "restore")).rejects.toMatchObject({ code: "forbidden" });
+    await setCourseStatus(db, content(), id, "restore");
+    expect(await statusOf(id)).toBe("draft");
+    const audit = await db.select().from(t.auditLog).where(eq(t.auditLog.entity, `Course ${id}`));
+    expect(audit.map((a) => a.action)).toEqual(expect.arrayContaining(["course.publish", "course.unpublish", "course.archive", "course.restore"]));
+  });
+  it("tells the instructor when a manager changes their course, but not the person who did it", async () => {
+    const id = await readyCourse(ananya(), "Notify The Team");
+    await setCourseStatus(db, content(), id, "publish");
+    const ananyaNotes = await db.select().from(t.notifications).where(and(eq(t.notifications.userId, "u-ananya"), eq(t.notifications.href, `/studio/courses/${id}`)));
+    expect(ananyaNotes.map((n) => n.title)).toContain("Your course was published");
+    expect(await db.select().from(t.notifications).where(and(eq(t.notifications.userId, "u-content"), eq(t.notifications.href, `/studio/courses/${id}`)))).toHaveLength(0);
+  });
+});
+
+describe("delete and duplicate", () => {
+  it("deletes an unused draft with its lessons and quizzes", async () => {
+    const id = await createCourse(db, ananya(), { title: "Throwaway Draft" });
+    await saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`q-${id}`, { type: "quiz", videoName: undefined })] }]);
+    await expect(deleteCourse(db, vikram(), id)).rejects.toMatchObject({ code: "forbidden" });
+    await deleteCourse(db, ananya(), id);
+    expect(await db.select().from(t.courses).where(eq(t.courses.id, id))).toHaveLength(0);
+    expect(await db.select().from(t.lessons).where(eq(t.lessons.courseId, id))).toHaveLength(0);
+    expect(await db.select().from(t.quizzes).where(eq(t.quizzes.courseId, id))).toHaveLength(0);
+    expect((await db.select().from(t.auditLog).where(eq(t.auditLog.entity, `Course ${id}`))).map((a) => a.action)).toContain("course.deleted");
+  });
+  it("refuses to delete a live course, or any course with learners", async () => {
+    const live = state.courses.find((c) => c.status === "published" && state.enrolments.some((e) => e.courseId === c.id))!;
+    await expect(deleteCourse(db, content(), live.id)).rejects.toMatchObject({ code: "bad_state" });
+    await setCourseStatus(db, content(), live.id, "archive");
+    await expect(deleteCourse(db, content(), live.id)).rejects.toMatchObject({ code: "in_use" });
+  });
+  it("lets only a manager delete an archived course", async () => {
+    const id = await createCourse(db, ananya(), { title: "Archived Then Deleted" });
+    await setCourseStatus(db, content(), id, "archive");
+    await expect(deleteCourse(db, ananya(), id)).rejects.toMatchObject({ code: "bad_state" });
+    await deleteCourse(db, content(), id);
+    expect(await statusOf(id)).toBeUndefined();
+  });
+  it("duplicates a course as a draft with new ids, copied quizzes and no videos", async () => {
+    const id = await readyCourse(ananya(), "Original For Copying");
+    const c = (await listStudioCourses(db, ananya())).courses.find((x) => x.id === id)!;
+    await saveCurriculum(db, ananya(), id, [{ ...c.sections[0], lessons: [...c.sections[0].lessons, lesson(`q-${id}`, { type: "quiz", videoName: undefined })] }]);
+    const quiz = (await listStudioCourses(db, ananya())).quizzes.find((q) => q.courseId === id)!;
+    await saveQuiz(db, ananya(), { ...quiz, questions: [{ id: "q1", type: "single", text: "Pick one", options: [{ id: "a", text: "A" }, { id: "b", text: "B" }], correct: ["a"], explanation: "" }] });
+    await setCourseStatus(db, ananya(), id, "submit");
+    const copyId = await duplicateCourse(db, ananya(), id);
+    const all = await listStudioCourses(db, ananya());
+    const copy = all.courses.find((x) => x.id === copyId)!;
+    expect(copy).toMatchObject({ title: "Copy of Original For Copying", status: "draft", instructorIds: ["u-ananya"] });
+    expect(copy.slug).not.toBe(c.slug);
+    const lessons = copy.sections.flatMap((s) => s.lessons);
+    expect(lessons).toHaveLength(4);
+    expect(lessons.every((l) => !l.videoName && !l.id.includes(id))).toBe(true);
+    expect(all.quizzes.find((q) => q.courseId === copyId)?.questions).toHaveLength(1);
+    await expect(duplicateCourse(db, vikram(), id)).rejects.toMatchObject({ code: "forbidden" });
+  });
+  it("creates a course with its stage, category and price from the start", async () => {
+    const id = await createCourse(db, content(), { title: "Created With Details", stageId: 3, categoryId: state.categories[1].id, pricePaise: 99900, instructorId: "u-vikram" });
+    const c = (await listStudioCourses(db, content())).courses.find((x) => x.id === id)!;
+    expect(c).toMatchObject({ stageId: 3, categoryId: state.categories[1].id, pricePaise: 99900, instructorIds: ["u-vikram"] });
+    await expect(createCourse(db, content(), { title: "Bad Stage Course", stageId: 99 })).rejects.toMatchObject({ code: "bad_stage" });
+    await expect(createCourse(db, content(), { title: "Bad Price Course", pricePaise: -5 })).rejects.toMatchObject({ code: "bad_price" });
   });
 });
 

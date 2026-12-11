@@ -2,8 +2,9 @@ import { api, loadGrading, loadMentorDesk, loadPublic, loadStudioLive, refreshSt
 import { API_MODE } from "../api/mode";
 import { can } from "../permissions";
 import { allLessons } from "../selectors";
+import { type CourseAction, checkCourseAction, checkCourseDelete, needsReadiness, nextStatus } from "../courseLifecycle";
 import { courseReadiness, canEditCourse, rubricGrade, slugify } from "../studio";
-import { checkAssignment, checkCourseDetails, checkCurriculum, checkNewCourseTitle, checkQuiz } from "../studioRules";
+import { checkAssignment, checkCourseDetails, checkCurriculum, checkNewCourse, checkQuiz } from "../studioRules";
 import { checkMeetingUrl } from "../support";
 import { mutate, store } from "../store";
 import type { AppState, Assignment, Course, Lesson, Mentor, Quiz, Section, SessionType, User } from "../types";
@@ -30,7 +31,9 @@ function editableCourse(user: User, courseId: string): Course {
 
 const hueOf = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % 360;
 
-export async function createCourse(input: { title: string; instructorId?: string }): Promise<Course> {
+export interface NewCourse { title: string; instructorId?: string; stageId?: number; categoryId?: string; pricePaise?: number }
+
+export async function createCourse(input: NewCourse): Promise<Course> {
   if (API_MODE) {
     const { id } = await api<{ id: string }>("POST", "/api/studio/courses", input);
     await refreshStudio();
@@ -39,7 +42,7 @@ export async function createCourse(input: { title: string; instructorId?: string
   await delay(250);
   const user = me(["course.manage_own", "course.manage"]);
   const title = input.title.trim();
-  checkNewCourseTitle(title);
+  checkNewCourse(input);
   const state = store.getState();
   const n = state.courses.length;
   const id = `c${String(n).padStart(2, "0")}-${Math.random().toString(36).slice(2, 5)}`;
@@ -47,7 +50,7 @@ export async function createCourse(input: { title: string; instructorId?: string
   while (state.courses.some((c) => c.slug === slug)) slug = `${slugify(title)}-${Math.random().toString(36).slice(2, 5)}`;
   const course: Course = {
     id, slug, title, subtitle: "", description: "", outcomes: [], audience: [], prerequisites: [], faqs: [], type: "self_paced", level: "beginner", language: "English",
-    stageId: 1, categoryId: state.categories[0]?.id ?? "", tools: [], instructorIds: [input.instructorId ?? user.id], pricePaise: 0, gstRateBp: 1800, accessDays: 365, status: "draft",
+    stageId: input.stageId ?? 1, categoryId: input.categoryId || (state.categories[0]?.id ?? ""), tools: [], instructorIds: [input.instructorId && can(user, "course.manage") ? input.instructorId : user.id], pricePaise: input.pricePaise ?? 0, gstRateBp: 1800, accessDays: 365, status: "draft",
     publishedAt: nowIso(), rating: 0, ratingCount: 0, enrolmentCount: 0, hue: hueOf(title), badges: [], sections: [{ id: uid("sec"), title: "Section 1", lessons: [] }],
   };
   mutate((d) => {
@@ -109,38 +112,102 @@ export async function saveCurriculum(courseId: string, sections: Section[]): Pro
 export const newLesson = (type: Lesson["type"] = "video"): Lesson => ({ id: uid("ls"), title: "New lesson", type, durationMin: type === "video" ? 8 : type === "quiz" ? 10 : 5, isPreview: false });
 export const newSection = (): Section => ({ id: uid("sec"), title: "New section", lessons: [] });
 
-export type CourseAction = "submit" | "approve" | "reject" | "unpublish" | "archive";
+export type { CourseAction } from "../courseLifecycle";
 
-/** Submit for review (owner), then a content manager approves, rejects or unpublishes (FR-INS-09). */
+const NOTIFY: Partial<Record<CourseAction, string>> = { approve: "Your course was published", reject: "Your course needs changes", publish: "Your course was published", unpublish: "Your course was unlisted", archive: "Your course was archived" };
+
+/** Moves a course through its lifecycle (`src/lib/courseLifecycle.ts`): submit, withdraw, approve, send back, publish, unlist, archive, restore. */
 export async function setCourseStatus(courseId: string, action: CourseAction, note?: string): Promise<void> {
   if (API_MODE) return void (await api("POST", `/api/studio/courses/${courseId}/status`, { action, note }), await refreshStudio());
   await delay(250);
-  const user = me();
+  const user = me(["course.manage_own", "course.manage"]);
   const state = store.getState();
-  const course = state.courses.find((c) => c.id === courseId);
-  if (!course) throw new AppError("not_found", "Course not found.", 404);
-  if (action === "submit") {
-    editableCourse(user, courseId);
-    if (course.status !== "draft") throw new AppError("bad_state", "Only a draft can be submitted for review.", 409);
-    const r = courseReadiness(state, course);
-    if (!r.ok) throw new AppError("not_ready", `Not ready yet: ${r.problems[0]}`, 422);
-  } else {
-    me("course.manage");
-    if (action === "approve" && course.status !== "in_review") throw new AppError("bad_state", "Only a course in review can be approved.", 409);
-    if (action === "reject" && course.status !== "in_review") throw new AppError("bad_state", "Only a course in review can be sent back.", 409);
-    if (action === "reject" && (note?.trim().length ?? 0) < 5) throw new AppError("note_required", "Tell the instructor what to fix (5 characters or more).", 422);
-    if (action === "unpublish" && course.status !== "published") throw new AppError("bad_state", "Only a published course can be unpublished.", 409);
-  }
+  const course = editableCourse(user, courseId);
+  const who = { manage: can(user, "course.manage"), team: course.instructorIds.includes(user.id) };
+  checkCourseAction(course.status, action, who, { note, problems: needsReadiness(action) ? courseReadiness(state, course).problems : [] });
   mutate((d) => {
     const c = d.courses.find((x) => x.id === courseId)!;
-    if (action === "submit") { c.status = "in_review"; c.reviewNote = undefined; }
-    if (action === "approve") { c.status = "published"; c.publishedAt = nowIso(); c.reviewNote = undefined; }
-    if (action === "reject") { c.status = "draft"; c.reviewNote = note?.trim(); }
-    if (action === "unpublish") c.status = "unlisted";
-    if (action === "archive") c.status = "archived";
+    c.status = nextStatus(action);
+    if (c.status === "published") { c.publishedAt = nowIso(); c.reviewNote = undefined; }
+    if (action === "submit") c.reviewNote = undefined;
+    if (action === "reject") c.reviewNote = note?.trim();
     d.audit.unshift({ id: uid("a"), actorId: user.id, action: `course.${action}`, entity: `Course ${c.id}`, detail: `${c.title}${note ? `: ${note}` : ""}`, createdAt: nowIso() });
-    if (action === "approve" || action === "reject") for (const inst of c.instructorIds) d.notifications.unshift({ id: uid("n"), userId: inst, category: "learning", title: action === "approve" ? "Your course was published" : "Your course needs changes", body: action === "approve" ? c.title : (note ?? ""), href: `/studio/courses/${c.id}`, createdAt: nowIso(), read: false });
+    const title = NOTIFY[action];
+    if (title) for (const inst of c.instructorIds.filter((id) => id !== user.id)) d.notifications.unshift({ id: uid("n"), userId: inst, category: "learning", title, body: action === "reject" ? (note ?? "") : c.title, href: `/studio/courses/${c.id}`, createdAt: nowIso(), read: false });
   });
+}
+
+/** Deletes a draft (or, for a manager, an archived course) that nobody has joined, bought or bundled. */
+export async function deleteCourse(courseId: string): Promise<void> {
+  if (API_MODE) return void (await api("DELETE", `/api/studio/courses/${courseId}`), await refreshStudio());
+  await delay(250);
+  const user = me(["course.manage_own", "course.manage"]);
+  const s = store.getState();
+  const course = editableCourse(user, courseId);
+  checkCourseDelete(course.status, { manage: can(user, "course.manage"), team: course.instructorIds.includes(user.id) }, {
+    enrolments: s.enrolments.filter((e) => e.courseId === courseId).length,
+    orders: s.orders.filter((o) => o.items.some((i) => i.type === "course" && i.id === courseId)).length,
+    certificates: s.certificates.filter((c) => c.courseId === courseId).length,
+    bundles: s.bundles.filter((b) => b.courseIds.includes(courseId)).length,
+  });
+  mutate((d) => {
+    d.courses = d.courses.filter((c) => c.id !== courseId);
+    d.quizzes = d.quizzes.filter((q) => q.courseId !== courseId);
+    d.assignments = d.assignments.filter((a) => a.courseId !== courseId);
+    d.reviews = d.reviews.filter((r) => r.courseId !== courseId);
+    d.announcements = d.announcements.filter((a) => a.courseId !== courseId);
+    for (const r of d.resources) if (r.courseId === courseId) r.courseId = undefined;
+    d.audit.unshift({ id: uid("a"), actorId: user.id, action: "course.deleted", entity: `Course ${courseId}`, detail: `Deleted “${course.title}”`, createdAt: nowIso() });
+  });
+}
+
+/** Copies a course as a new draft. Videos and lesson files are not copied; the copy lists them as missing. */
+export async function duplicateCourse(courseId: string): Promise<Course> {
+  if (API_MODE) {
+    const { id } = await api<{ id: string }>("POST", `/api/studio/courses/${courseId}/duplicate`);
+    await refreshStudio();
+    return store.getState().courses.find((c) => c.id === id)!;
+  }
+  await delay(250);
+  const user = me(["course.manage_own", "course.manage"]);
+  const src = editableCourse(user, courseId);
+  const s = store.getState();
+  const title = `Copy of ${src.title}`.slice(0, 200);
+  let slug = slugify(title);
+  while (s.courses.some((c) => c.slug === slug)) slug = `${slugify(title)}-${Math.random().toString(36).slice(2, 5)}`;
+  const id = `c${String(s.courses.length).padStart(2, "0")}-${Math.random().toString(36).slice(2, 5)}`;
+  const quizzes: Quiz[] = [];
+  const assignments: Assignment[] = [];
+  const sections: Section[] = src.sections.map((sec) => ({
+    id: uid("sec"), title: sec.title,
+    lessons: sec.lessons.map((l) => {
+      const lessonId = uid("ls");
+      const { quizId, assignmentId } = l;
+      const copy: Lesson = { ...structuredClone(l), id: lessonId, videoName: undefined, fileName: undefined, liveSessionId: undefined, quizId: undefined, assignmentId: undefined };
+      if (l.type === "quiz") {
+        const q = s.quizzes.find((x) => x.id === quizId);
+        copy.quizId = `qz-${lessonId}`;
+        quizzes.push({ id: copy.quizId, courseId: id, lessonId, title: l.title, passPct: q?.passPct ?? 60, questions: structuredClone(q?.questions ?? []) });
+      }
+      if (l.type === "assignment") {
+        const a = s.assignments.find((x) => x.id === assignmentId);
+        copy.assignmentId = `as-${lessonId}`;
+        assignments.push({ id: copy.assignmentId, courseId: id, lessonId, title: l.title, brief: a?.brief ?? "Describe the task for your learners.", rubric: [...(a?.rubric ?? ["Clear and complete"])], maxMb: a?.maxMb ?? 10 });
+      }
+      return copy;
+    }),
+  }));
+  const course: Course = {
+    ...structuredClone(src), id, slug, title, sections, status: "draft", publishedAt: nowIso(), reviewNote: undefined, rating: 0, ratingCount: 0, enrolmentCount: 0, badges: [],
+    compareAtPaise: undefined, saleEndsAt: undefined, seoTitle: undefined, seoDescription: undefined,
+  };
+  mutate((d) => {
+    d.courses.push(course);
+    d.quizzes.push(...quizzes);
+    d.assignments.push(...assignments);
+    d.audit.unshift({ id: uid("a"), actorId: user.id, action: "course.created", entity: `Course ${id}`, detail: `Copied from “${src.title}” (${courseId})`, createdAt: nowIso() });
+  });
+  return course;
 }
 
 // ---- Quizzes and assignments ----

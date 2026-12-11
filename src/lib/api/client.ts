@@ -208,21 +208,30 @@ export async function loadPublic({ silent = false } = {}): Promise<void> {
   }
 }
 
-/** Studio: the courses this user may edit (drafts included), with their quizzes and assignments, merged over the public catalogue. */
+/**
+ * Studio: the courses this user may edit (drafts included), with their quizzes and assignments, merged over the public
+ * catalogue. It is an overlay, so a catalogue refresh never drops a draft from an open editor (which would unmount it).
+ */
+let studioLoaded = false;
+const studioListeners = new Set<() => void>();
+/** True once the studio courses (drafts and full lesson content) have been laid on; the course editor waits for it. */
+export const useStudioLoaded = (): boolean => useSyncExternalStore((l) => (studioListeners.add(l), () => void studioListeners.delete(l)), () => studioLoaded, () => false);
+
 export async function loadStudio(): Promise<void> {
   const r = await api<{ courses: AppState["courses"]; quizzes: AppState["quizzes"]; assignments: AppState["assignments"] }>("GET", "/api/studio/courses");
-  mutate((d) => {
+  overlay("studio", (d) => {
     const ids = new Set(r.courses.map((c) => c.id));
     d.courses = [...r.courses, ...d.courses.filter((c) => !ids.has(c.id))];
     d.quizzes = [...r.quizzes, ...d.quizzes.filter((q) => !ids.has(q.courseId))];
     d.assignments = [...r.assignments, ...d.assignments.filter((a) => !ids.has(a.courseId))];
   });
+  if (!studioLoaded) { studioLoaded = true; studioListeners.forEach((l) => l()); }
 }
 
-/** After a studio change: refresh the catalogue quietly, then put the studio view back on top. */
+/** After a studio change: the studio view first (it stays laid on top), then the catalogue quietly. */
 export async function refreshStudio(): Promise<void> {
-  await loadPublic({ silent: true });
   await loadStudio();
+  await loadPublic({ silent: true });
 }
 
 /** For services: remember the session an auth reply started, and show the user. */

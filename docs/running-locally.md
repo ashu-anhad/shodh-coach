@@ -31,6 +31,31 @@ NEXT_PUBLIC_MODE=api DATABASE_URL=pglite://memory PGLITE_SEED=sample npm run dev
 
 `PGLITE_SEED=sample` loads the demo accounts and courses (password `Demo@12345`), so the admin and studio screens have data; leave it out for an empty database. Data is lost when the server stops. Video uses the mock provider: an uploaded video is "ready" at once and plays in the stand-in player. Set `VIDEO_PROVIDER=mux` and the Mux settings in `.env.example` to use Mux.
 
+## Local copy of production
+
+`npm run dev` uses a local copy of the production database when `.env.development.local` exists (git-ignored; Next.js reads it on top of `.env.local`, for `npm run dev` only). The copy is the database `shodhcoach` in the PostgreSQL 18 installed on this Mac (`/Library/PostgreSQL/18`, port 5432, user `postgres`). It runs as a background service and starts with the Mac; in pgAdmin it is under **PostgreSQL 18 → Databases → shodhcoach**. That file also sets email, video and payments to the mock providers, because the copy holds real users' email addresses.
+
+- Use production again: delete `.env.development.local`.
+- The `npm run db:*` scripts still read only `.env.local`, so **they act on production**, not on the copy.
+- Videos and lesson files stored on Mux do not play locally (the mock provider has no access to them).
+- Production runs PostgreSQL 17; the app uses nothing that differs in 18.
+
+Refresh the copy from production (reads production, replaces the local data). Use plain SQL (`-Fp`): the `pg_dump` 18 in this install writes column options (`pg_attver`) that the server refuses in a custom-format restore. `PGPASSWORD` is the local `postgres` password.
+
+```bash
+B=/Library/PostgreSQL/18/bin
+set -a; source .env.local; set +a
+PGPASSWORD="$DB_PASSWORD" $B/pg_dump "host=aws-0-ap-southeast-1.pooler.supabase.com port=5432 user=postgres.tdacaxxprkynwwmzzqza dbname=postgres sslmode=require" --schema=public --schema=drizzle --no-owner --no-privileges -Fp -f /tmp/prod.sql
+grep -v "SET (pg_attver" /tmp/prod.sql > /tmp/prod-clean.sql
+export PGPASSWORD=<local postgres password>
+$B/psql -h localhost -U postgres -d postgres -c "drop database if exists shodhcoach with (force)" -c "create database shodhcoach"
+$B/psql -h localhost -U postgres -d shodhcoach -c "create schema extensions; create extension pg_trgm with schema extensions; create extension unaccent with schema extensions; alter database shodhcoach set search_path = \"\$user\", public, extensions;"
+$B/psql -h localhost -U postgres -d shodhcoach -q -f /tmp/prod-clean.sql
+rm /tmp/prod.sql /tmp/prod-clean.sql
+```
+
+The load reports one harmless error ("schema public already exists").
+
 ## Checks
 
 ```bash

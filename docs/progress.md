@@ -1,12 +1,28 @@
 # Build progress and how to resume
 
-**Last updated:** 28 Nov 2026 (production in API mode on Supabase Singapore; pooler fix `1b7a08f`)
-**Working branch:** `develop` (also Vercel's production branch: every push deploys production).
+**Last updated:** 11 Dec 2026 (course flow redesign on `feature/course-flow-redesign`; local copy of production for development)
+**Working branch:** `feature/course-flow-redesign` (from `develop`). `develop` is Vercel's production branch: every push deploys production.
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
 
-**Production runs in API mode** at https://www.shodhcoach.com since 28 Nov 2026: Vercel functions in Singapore (`sin1`), database a **new Supabase project in Singapore** (ref `tdacaxxprkynwwmzzqza`, pooler `aws-0-ap-southeast-1.pooler.supabase.com:6543`). The first project (Tokyo, ref `juuhroeazsccyfspkdhu`) held only the schema and is no longer used: **the founder should delete it**. The new database has all 6 migrations (`db:check` passes), the reference data (`npm run db:bootstrap`: 40 role permissions, 8 stages, 6 categories, 3 plans), the pg_cron scheduler (every minute, replies 200), and the first super admin **ashuanhad@gmail.com**. `npm run db:verify` passes. The catalogue is empty and the site is open (founder's choice). Email goes through **Resend** (domain verified; test send succeeded). Local development (`.env.local`) also runs in API mode **against the same live database** (founder's choice); `.env.local` holds `NEXT_PUBLIC_MODE=api`, `DATABASE_URL`, `DB_HOST`/`DB_PASSWORD` (Singapore), `CRON_SECRET`, `SESSION_SECRET`, `EMAIL_PROVIDER`, `EMAIL_API_KEY` and the Mux values.
+**11 Dec 2026: admin UX redesign, part 1 (courses).** The founder found the admin panel clumsy and asked for an easy flow for adding, editing, publishing and archiving courses. Choices (in `docs/decisions.md`): managers publish directly, courses first (other admin areas later, one at a time), one Courses screen in both Admin and Studio.
+
+Delivered on `feature/course-flow-redesign` (see the commit for the state; first thing next session: `git log -1` and `git status`):
+- `src/lib/courseLifecycle.ts`: the lifecycle (submit, withdraw, approve, reject, publish, unpublish, archive, restore) and delete rules, shared by browser services, server and screens; `courseReadiness` items now carry the editor step.
+- Server (`src/server/studio/courses.ts`): status changes through the shared rules (status-checked update, so two clicks at once cannot both win), `deleteCourse`, `duplicateCourse`, `createCourse` with stage, category and price; routes `DELETE /api/studio/courses/[id]`, `POST …/[id]/duplicate`. Demo services mirror them.
+- Screens: `CoursesScreen` (filters with counts in `?status=`, search, review banner, next step per course), `NewCourseDialog`, `CourseEditor` (four steps in `?step=`, checklist that links to the step, status-aware main button and More menu in `CourseActions`, unsaved-change tracking in `EditorParts`), reworked `CourseForms` and `CurriculumEditor`; `ActionMenu` and `ConfirmDialog` in `src/components/ui`; Admin mirrors of the editor, quiz and assignment pages under `/admin/courses/[id]`. `ReviewPanel` removed.
+- Bugs fixed that were live in production: instructors could not save Basics in API mode; new video/PDF/file lessons could not take an upload before a full save; a studio save unmounted the editor; the editor could start from the public copy (no lesson text). Details in `docs/decisions.md`.
+- Tests: 20 studio server tests (8 new), `src/lib/courseLifecycle.test.ts` (4), the studio part of `e2e/smoke.mjs` rewritten for the new flow and run in demo mode (15 checks pass). An API-mode browser walk-through (instructor builds and submits, manager approves, unlists, republishes, archives, restores, duplicates, deletes; 360 px) passed apart from checks in the script itself; the script was temporary (`e2e/.tmp`, deleted).
+- **5 unit tests were already failing before this work** (date-dependent sample data: `support.test.ts` plan tier, mentoring refund and reschedule; `search-resources.test.ts` member resources; `live.test.ts` HTTP registration). Not fixed yet.
+
+**Local development now uses a local copy of production**, not the live database: database `shodhcoach` in the Mac's PostgreSQL 18 (`/Library/PostgreSQL/18`, port 5432), through `.env.development.local` (git-ignored; mock email, video and payments). `npm run db:*` scripts still act on production. Refresh steps in `docs/running-locally.md`.
+
+Next: the founder reviews the course flow in the browser; then the next admin area to redesign (founder to pick, e.g. users, orders or site content). Deploying means merging the branch into `develop` (production) when the founder says so.
+
+### Before 11 Dec
+
+**Production runs in API mode** at https://www.shodhcoach.com since 28 Nov 2026: Vercel functions in Singapore (`sin1`), database a **new Supabase project in Singapore** (ref `tdacaxxprkynwwmzzqza`, pooler `aws-0-ap-southeast-1.pooler.supabase.com:6543`). The first project (Tokyo, ref `juuhroeazsccyfspkdhu`) held only the schema and is no longer used: **the founder should delete it**. The new database has all 6 migrations (`db:check` passes), the reference data (`npm run db:bootstrap`: 40 role permissions, 8 stages, 6 categories, 3 plans), the pg_cron scheduler (every minute, replies 200), and the first super admin **ashuanhad@gmail.com**. `npm run db:verify` passes. The catalogue is empty and the site is open (founder's choice). Email goes through **Resend** (domain verified; test send succeeded). Local development used to run in API mode against the same live database; since 11 Dec `npm run dev` uses a local copy instead (see above). `.env.local` holds `NEXT_PUBLIC_MODE=api`, `DATABASE_URL`, `DB_HOST`/`DB_PASSWORD` (Singapore), `CRON_SECRET`, `SESSION_SECRET`, `EMAIL_PROVIDER`, `EMAIL_API_KEY` and the Mux values.
 
 Found and fixed while switching (`1b7a08f`): with Supabase's transaction pooler, postgres.js pipelining made any request with more queries in flight than the pool hang forever (the public catalogue: 8 at once on a pool of 3); `max_pipeline: 1` in `src/server/db/client.ts`. Production after the fix: `/api/public` 1.9 s cold and 0.5 s warm, search 0.8 s, health reports 9 ms database latency.
 
@@ -218,7 +234,7 @@ Rounds are sized for roughly one to two Pro sessions each; rounds 6 and 7 are th
 
 ## Uncommitted work
 
-Nothing is uncommitted. Resend is `c2b400e`. B7a is `ccef4d4` (pushed; no migration). B6 is `0a45c54`, B5 `a4a43ad`, B4 `8e497df`, B3 `11b35fd`, B1 and B2 `a944652`, all pushed to `origin/develop`; migrations 0000 to 0005 are applied to Supabase.
+The course flow redesign is on `feature/course-flow-redesign` (not merged into `develop`, so not deployed). Resend is `c2b400e`. B7a is `ccef4d4` (pushed; no migration). B6 is `0a45c54`, B5 `a4a43ad`, B4 `8e497df`, B3 `11b35fd`, B1 and B2 `a944652`, all pushed to `origin/develop`; migrations 0000 to 0005 are applied to Supabase.
 
 ## Recovering the old code
 

@@ -25,7 +25,9 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body>
+      {/* Browser extensions (e.g. ColorZilla's cz-shortcut-listen) add attributes to <body> before React loads.
+          This silences only <body>'s own attributes, not anything inside it. */}
+      <body suppressHydrationWarning>
         <ClientSetup />
         <SkipLink />
         <MaintenanceGate><DataGate>{children}</DataGate></MaintenanceGate>

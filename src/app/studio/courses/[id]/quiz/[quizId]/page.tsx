@@ -5,6 +5,9 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 
 import { ForbiddenPage, NotFoundPage } from "~/components/layout/ErrorPages";
+import { useCoursesBase } from "~/components/studio/courseBase";
+import { useStudioLoaded } from "~/lib/api/client";
+import { API_MODE } from "~/lib/api/mode";
 import { PageHeader } from "~/components/layout/PageHeader";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { Button } from "~/components/ui/Button";
@@ -83,13 +86,16 @@ export default function QuizBuilderPage() {
   const { id, quizId } = useParams<{ id: string; quizId: string }>();
   const { user } = useCurrentUser();
   const course = useAppState((s) => s.courses.find((c) => c.id === id));
+  const base = useCoursesBase();
+  const loaded = useStudioLoaded();
   const quiz = useAppState((s) => s.quizzes.find((q) => q.id === quizId && q.courseId === id));
+  if (API_MODE && !loaded) return <p role="status" className="py-10 text-center text-muted">Loading…</p>;
   if (!course || !quiz) return <NotFoundPage />;
   if (!canEditCourse(user, course)) return <ForbiddenPage />;
   return (
     <>
       <PageTitle>{`Quiz: ${quiz.title}`}</PageTitle>
-      <nav aria-label="Breadcrumb" className="mb-3 text-sm text-muted"><Link href={`/studio/courses/${id}`} className="underline">{course.title}</Link></nav>
+      <nav aria-label="Breadcrumb" className="mb-3 text-sm"><Link href={`${base}/${id}?step=curriculum`} className="text-muted underline hover:text-text">← Back to {course.title}: Curriculum</Link></nav>
       <PageHeader title={`Quiz: ${quiz.title}`} />
       <Builder key={quiz.id} initial={quiz} />
     </>
