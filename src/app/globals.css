@@ -27,6 +27,10 @@
   --color-brand-light: var(--oa-brand-light);
   --color-highlight: var(--oa-highlight);
   --color-highlight-fg: var(--oa-highlight-fg);
+  --color-highlight-50: var(--oa-highlight-50);
+  --color-rose: var(--oa-rose);
+  --color-rose-50: var(--oa-rose-50);
+  --color-rose-800: var(--oa-rose-800);
   --color-success-50: var(--oa-success-50);
   --color-success: var(--oa-success-600);
   --color-success-800: var(--oa-success-800);
@@ -54,7 +58,7 @@
 
   --font-display: var(--oa-font-display);
   --font-brand: "Sora Variable", "Sora", system-ui, sans-serif;
-  --color-brand: var(--oa-accent-600); /* logo teal */
+  --color-brand: var(--oa-accent-800); /* the logo's deep teal, for the wordmark */
   --font-sans: var(--oa-font-body);
   --text-xs: var(--oa-text-xs);
   --text-sm: var(--oa-text-sm);
@@ -79,6 +83,26 @@
   h2,
   h3 {
     @apply font-display text-text;
+  }
+
+  /* File pickers: the browser's button as a teal pill, so uploads match the rest of the forms. */
+  input[type="file"] {
+    font-size: var(--oa-text-sm);
+    color: var(--oa-text-muted);
+  }
+  input[type="file"]::file-selector-button {
+    margin-right: 0.75rem;
+    min-height: var(--oa-tap-target);
+    padding: 0 1rem;
+    border: 0;
+    border-radius: 999px;
+    background: var(--oa-accent-50);
+    color: var(--oa-accent-800);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  input[type="file"]::file-selector-button:hover {
+    background: var(--oa-accent-100);
   }
 
   /* Visible focus ring for keyboard users only (NFR-10). */
@@ -107,6 +131,16 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+/* The brand band: a vivid teal gradient with soft marigold and rose glows in the corners, for the big moments
+   (home hero, course header). Text on it is white; the glows stay away from the text side. */
+.brand-band {
+  color: #ffffff;
+  background:
+    radial-gradient(38rem 22rem at 100% 0%, rgb(245 158 11 / 0.45), transparent 70%),
+    radial-gradient(30rem 20rem at 85% 110%, rgb(232 70 124 / 0.35), transparent 70%),
+    linear-gradient(135deg, var(--oa-accent-600) 0%, var(--oa-accent-800) 100%);
 }
 
 /* Printing an invoice or certificate: drop the site chrome. */

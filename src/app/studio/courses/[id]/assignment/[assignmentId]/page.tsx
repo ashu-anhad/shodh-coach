@@ -12,6 +12,7 @@ import { PageHeader } from "~/components/layout/PageHeader";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { Button } from "~/components/ui/Button";
 import { Input, Textarea } from "~/components/ui/fields";
+import { FormSection } from "~/components/ui/FormParts";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { errorMessage } from "~/lib/services/base";
 import { saveAssignment } from "~/lib/services/studio";
@@ -25,18 +26,28 @@ function Builder({ initial }: { initial: Assignment }) {
   const [busy, setBusy] = useState(false);
   return (
     <form noValidate className="grid max-w-2xl gap-4" onSubmit={async (e) => { e.preventDefault(); setBusy(true); setError(""); try { await saveAssignment(a); toast.success("Assignment saved"); } catch (err) { setError(errorMessage(err)); } finally { setBusy(false); } }}>
-      {error && <p role="alert" className="rounded-md bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
-      <Textarea label="The task" rows={6} hint="What should learners do, and how long should the answer be?" value={a.brief} onChange={(e) => setA({ ...a, brief: e.target.value })} />
-      <fieldset className="grid gap-2"><legend className="mb-1 font-medium">Marking criteria</legend>
-        <p className="text-sm text-muted">Each criterion is scored from 0 to 5 when you grade. The grade is the total as a percentage.</p>
-        {a.rubric.map((r, i) => (
-          <div key={i} className="flex items-end gap-2"><div className="flex-1"><Input label={`Criterion ${i + 1}`} value={r} onChange={(e) => setA({ ...a, rubric: a.rubric.map((x, j) => (j === i ? e.target.value : x)) })} /></div>
-            {a.rubric.length > 1 && <Button type="button" size="sm" variant="ghost" onClick={() => setA({ ...a, rubric: a.rubric.filter((_, j) => j !== i) })}>Remove<span className="sr-only"> criterion {i + 1}</span></Button>}</div>
-        ))}
-        <Button type="button" size="sm" variant="secondary" className="self-start" onClick={() => setA({ ...a, rubric: [...a.rubric, ""] })}>Add a criterion</Button>
-      </fieldset>
-      <Input label="Largest file (MB)" inputMode="numeric" value={String(a.maxMb)} onChange={(e) => setA({ ...a, maxMb: Number(e.target.value) || 0 })} />
-      <Button type="submit" loading={busy} className="self-start">Save assignment</Button>
+      {error && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
+      <FormSection icon="edit" tone="teal" title="The task" hint="What learners should do">
+        <Textarea label="The task" hideLabel rows={6} hint="What should learners do, and how long should the answer be?" value={a.brief} onChange={(e) => setA({ ...a, brief: e.target.value })} />
+      </FormSection>
+      <FormSection icon="award" tone="marigold" title="Marking criteria" hint="Each is scored 0 to 5 when you grade; the grade is the total as a percentage">
+        <ol className="grid gap-2">
+          {a.rubric.map((r, i) => (
+            <li key={i} className="flex items-center gap-2 rounded-xl border border-neutral-200 py-1 pr-2 pl-3">
+              <span aria-hidden="true" className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-highlight-50 text-xs font-bold text-highlight-fg ring-1 ring-highlight/40">{i + 1}</span>
+              <div className="flex-1"><Input label={`Criterion ${i + 1}`} hideLabel placeholder="e.g. Clear argument with evidence" value={r} onChange={(e) => setA({ ...a, rubric: a.rubric.map((x, j) => (j === i ? e.target.value : x)) })} /></div>
+              {a.rubric.length > 1 && <Button type="button" size="sm" variant="ghost" onClick={() => setA({ ...a, rubric: a.rubric.filter((_, j) => j !== i) })}>Remove<span className="sr-only"> criterion {i + 1}</span></Button>}
+            </li>
+          ))}
+        </ol>
+        <Button type="button" size="sm" variant="secondary" className="self-start" onClick={() => setA({ ...a, rubric: [...a.rubric, ""] })}>+ Add a criterion</Button>
+      </FormSection>
+      <FormSection icon="download" tone="rose" title="Submission">
+        <div className="max-w-48"><Input label="Largest file (MB)" inputMode="numeric" value={String(a.maxMb)} onChange={(e) => setA({ ...a, maxMb: Number(e.target.value) || 0 })} /></div>
+      </FormSection>
+      <div className="sticky bottom-0 z-10 -mx-1 flex items-center justify-end gap-2 border-t border-neutral-200 bg-white/95 px-1 py-3 backdrop-blur">
+        <Button type="submit" loading={busy}>Save assignment</Button>
+      </div>
     </form>
   );
 }

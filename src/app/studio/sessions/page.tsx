@@ -35,7 +35,7 @@ export default function StudioSessionsPage() {
           </li>
         ))}</ul>
       )}
-      <Modal open={open} onClose={() => setOpen(false)} title="New live session"><SessionForm onDone={(id) => router.push(`/studio/sessions/${id}`)} /></Modal>
+      <Modal size="lg" open={open} onClose={() => setOpen(false)} title="New live session" description="Plan the session; learners register on its page."><SessionForm onDone={(id) => router.push(`/studio/sessions/${id}`)} /></Modal>
     </NeedPermission>
   );
 }

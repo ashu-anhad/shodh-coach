@@ -74,6 +74,8 @@ interface DialogProps {
   footer?: ReactNode;
   closeLabel?: string;
   className?: string;
+  /** "lg" for a longer form (a wider dialog), "xl" for a video. */
+  size?: "md" | "lg" | "xl";
 }
 
 function DialogShell({
@@ -86,6 +88,7 @@ function DialogShell({
   closeLabel = "Close",
   placement,
   className,
+  size = "md",
 }: DialogProps & { placement: "center" | "left" | "right" }) {
   const panel = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -106,7 +109,7 @@ function DialogShell({
         tabIndex={-1}
         className={cn(
           "relative flex max-h-full flex-col bg-white shadow-xl outline-none",
-          placement === "center" && "m-auto w-[calc(100%-2rem)] max-w-lg rounded-lg",
+          placement === "center" && cn("m-auto w-[calc(100%-2rem)] overflow-hidden rounded-2xl", size === "xl" ? "max-w-4xl" : size === "lg" ? "max-w-3xl" : "max-w-xl"),
           placement === "right" && "ml-auto h-full w-full max-w-sm",
           placement === "left" && "mr-auto h-full w-full max-w-sm",
           className,
@@ -114,7 +117,7 @@ function DialogShell({
       >
         <div className="flex items-start justify-between gap-4 border-b border-neutral-200 p-4">
           <div>
-            <h2 id={titleId} className="text-xl font-semibold">
+            <h2 id={titleId} className="text-xl font-bold">
               {title}
             </h2>
             {description && (

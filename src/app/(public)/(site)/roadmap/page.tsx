@@ -11,6 +11,9 @@ import { formatDateTime } from "~/lib/format";
 import { useAppState } from "~/lib/hooks";
 import { instructorsOf, publishedCourses } from "~/lib/selectors";
 
+/** Each stage gets one of the brand colours in turn: teal, marigold, rose. */
+const STAGE_TONES = ["bg-accent-100 text-accent-800", "bg-highlight-50 text-highlight-fg ring-1 ring-highlight/40", "bg-rose-50 text-rose-800"];
+
 export default function RoadmapPage() {
   const stages = useAppState((s) => s.stages);
   const courses = useAppState((s) => s.courses);
@@ -26,17 +29,22 @@ export default function RoadmapPage() {
       <nav aria-label="Jump to a stage" className="mb-8 flex flex-wrap gap-2">
         {stages.map((s) => <a key={s.id} href={`#stage-${s.id}`} className="inline-flex min-h-tap items-center rounded-full border border-neutral-300 bg-white px-3 text-sm font-medium hover:bg-neutral-100">{s.id}. {s.title}</a>)}
       </nav>
-      <ol className="grid gap-10">
+      <ol className="grid gap-6">
         {stages.map((s) => {
           const stageCourses = live.filter((c) => c.stageId === s.id).slice(0, 3);
           const next = sessions.find((x) => x.stageId === s.id && x.status === "scheduled");
           const resCount = resources.filter((r) => r.stageId === s.id).length;
           return (
             <li key={s.id} id={`stage-${s.id}`} className="scroll-mt-24">
-              <section aria-labelledby={`h-${s.id}`}>
-                <p className="text-sm font-semibold text-accent-800">Stage {s.id}</p>
-                <h2 id={`h-${s.id}`} className="text-2xl font-semibold">{s.title}</h2>
-                <p className="mt-1 max-w-2xl text-muted">{s.summary}</p>
+              <section aria-labelledby={`h-${s.id}`} className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+                <div className="flex items-start gap-4">
+                  <span aria-hidden="true" className={`inline-flex size-12 shrink-0 items-center justify-center rounded-2xl font-display text-2xl font-bold ${STAGE_TONES[s.id % STAGE_TONES.length]}`}>{s.id}</span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold tracking-wide text-accent-800 uppercase">Stage {s.id}</p>
+                    <h2 id={`h-${s.id}`} className="text-2xl font-bold">{s.title}</h2>
+                    <p className="mt-1 max-w-2xl text-muted">{s.summary}</p>
+                  </div>
+                </div>
                 {stageCourses.length > 0 && (
                   <ul className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {stageCourses.map((c) => <li key={c.id} className="flex"><div className="flex w-full"><CourseCard course={c} instructors={instructorsOf(c, users).map((u) => u.fullName).join(", ")} /></div></li>)}

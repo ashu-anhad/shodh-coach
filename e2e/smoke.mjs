@@ -485,7 +485,7 @@ await settle(page, 500);
 await page.click("button[type=submit]");
 await settle(page, 600);
 ok("tickets: subject is required", (await text(page)).includes("short subject"));
-await page.type("input", "Invoice shows the wrong address");
+await page.type("input:not([type=radio])", "Invoice shows the wrong address");
 await page.type("textarea", "The address on my latest invoice is not the one I entered.");
 await page.click("button[type=submit]");
 await settle(page, 1200);
@@ -556,7 +556,7 @@ await clickHas("[role=dialog] button", "Done");
 await settle(page, 300);
 for (const title of ["Reading one", "Reading two"]) {
   await clickHas("button", "Add lesson"); await settle(page, 300);
-  await setField("Type", "text", "[role=dialog]"); await setField("Lesson title", title, "[role=dialog]");
+  await clickHas("[role=dialog] label", "Reading"); await setField("Lesson title", title, "[role=dialog]");
   await clickHas("[role=dialog] button", "Done"); await settle(page, 200);
 }
 ok("curriculum: three lessons are listed", (await page.$$('ul[aria-label^="Lessons in"] > li')).length === 3);
@@ -694,7 +694,7 @@ for (const path of ["/studio", "/studio/courses", "/studio/courses/c01", "/studi
 
 // P. Round 7: admin back office
 const setByLabel = (page, label, value) => page.evaluate((l, v) => {
-  const el = [...document.querySelectorAll("input, textarea, select")].find((x) => x.labels?.[0]?.textContent?.trim().startsWith(l));
+  const el = [...document.querySelectorAll("input:not([type=radio]), textarea, select")].find((x) => x.labels?.[0]?.textContent?.trim().startsWith(l));
   if (!el) throw new Error("no field " + l);
   const proto = el.tagName === "SELECT" ? HTMLSelectElement.prototype : el.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   Object.getOwnPropertyDescriptor(proto, "value").set.call(el, v);

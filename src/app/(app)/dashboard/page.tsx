@@ -11,6 +11,7 @@ import { EmptyState } from "~/components/ui/EmptyState";
 import { formatDateTime } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { courseProgressPct, instructorsOf, nextLesson } from "~/lib/selectors";
+import { SectionHeading } from "~/components/ui/Section";
 
 export default function DashboardPage() {
   const { user } = useCurrentUser();
@@ -72,7 +73,7 @@ export default function DashboardPage() {
       )}
 
       <section aria-labelledby="courses" className="mb-8">
-        <h2 id="courses" className="mb-3 text-xl font-semibold">My courses</h2>
+        <SectionHeading id="courses" icon="book" tone="teal" title="My courses" className="mb-4" />
         {mine.length === 0 ? (
           <EmptyState title="You have no courses yet" description="Start with the free roadmap course or browse by stage." action={<Button href="/courses">Browse courses</Button>} />
         ) : (
@@ -83,7 +84,7 @@ export default function DashboardPage() {
                   <CourseCover course={course} />
                   <h3 className="mt-3 line-clamp-2 font-display text-lg font-semibold">{course.title}</h3>
                 </Link>
-                <div className="mt-2 h-2 overflow-hidden rounded bg-neutral-200" role="progressbar" aria-label={`${course.title} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><div className="h-full bg-accent" style={{ width: `${pct}%` }} /></div>
+                <div className="mt-2 h-2 overflow-hidden rounded bg-neutral-200" role="progressbar" aria-label={`${course.title} progress`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}><div className="h-full rounded bg-gradient-to-r from-accent to-highlight" style={{ width: `${pct}%` }} /></div>
                 <p className="mt-1 text-sm text-muted">{pct === 100 ? "Completed" : `${pct}% complete`}</p>
               </li>
             ))}
@@ -107,7 +108,7 @@ export default function DashboardPage() {
 
       {recommended.length > 0 && (
         <section aria-labelledby="rec">
-          <h2 id="rec" className="mb-3 text-xl font-semibold">Recommended for {stage?.title}</h2>
+          <SectionHeading id="rec" icon="map" tone="marigold" title={<>Recommended for {stage?.title}</>} className="mb-4" />
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{recommended.map((c) => <li key={c.id} className="flex"><div className="flex w-full"><CourseCard course={c} instructors={instructorsOf(c, users).map((u) => u.fullName).join(", ")} /></div></li>)}</ul>
         </section>
       )}

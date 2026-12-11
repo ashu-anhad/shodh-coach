@@ -17,6 +17,7 @@ import { useAppState } from "~/lib/hooks";
 import { bundleValue, instructorsOf, LEVEL_LABEL, publishedCourses, TYPE_LABEL } from "~/lib/selectors";
 import { rank, courseFields, searchAll } from "~/lib/search";
 import type { Course } from "~/lib/types";
+import { SectionHeading } from "~/components/ui/Section";
 
 const PAGE_SIZE = 12;
 const SORTS = [
@@ -169,15 +170,15 @@ function Catalogue() {
           {others && (others.bundles.length > 0 || others.sessions.length > 0 || others.instructors.length > 0) && (
             <div className="mt-10 grid gap-8 border-t border-neutral-200 pt-6">
               {others.bundles.length > 0 && (
-                <section aria-labelledby="r-bundles"><h2 id="r-bundles" className="mb-3 text-xl font-semibold">Bundles</h2>
+                <section aria-labelledby="r-bundles"><SectionHeading id="r-bundles" icon="tag" tone="teal" title="Bundles" className="mb-4" />
                   <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{others.bundles.map((b) => <li key={b.id}><BundleCard bundle={b} courseCount={b.courseIds.length} valuePaise={bundleValue(state.courses, b.courseIds)} /></li>)}</ul></section>
               )}
               {others.sessions.length > 0 && (
-                <section aria-labelledby="r-sessions"><h2 id="r-sessions" className="mb-3 text-xl font-semibold">Live sessions</h2>
+                <section aria-labelledby="r-sessions"><SectionHeading id="r-sessions" icon="video" tone="marigold" title="Live sessions" className="mb-4" />
                   <ul className="grid gap-4 sm:grid-cols-2">{others.sessions.map((s) => <li key={s.id}><SessionCard session={s} hosts={s.hostIds.map((id) => state.users.find((u) => u.id === id)?.fullName).filter(Boolean).join(", ")} /></li>)}</ul></section>
               )}
               {others.instructors.length > 0 && (
-                <section aria-labelledby="r-people"><h2 id="r-people" className="mb-3 text-xl font-semibold">Instructors</h2>
+                <section aria-labelledby="r-people"><SectionHeading id="r-people" icon="users" tone="rose" title="Instructors" className="mb-4" />
                   <ul className="flex flex-wrap gap-2">{others.instructors.map((u) => <li key={u.id}><Button variant="secondary" href={`/instructors/${u.id}`}>{u.fullName}</Button></li>)}</ul></section>
               )}
             </div>

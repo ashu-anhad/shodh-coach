@@ -11,7 +11,9 @@ import { API_MODE } from "~/lib/api/mode";
 import { PageHeader } from "~/components/layout/PageHeader";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { Button } from "~/components/ui/Button";
-import { Checkbox, Input, Select, Textarea } from "~/components/ui/fields";
+import { Checkbox, Input, Textarea } from "~/components/ui/fields";
+import { ChoicePills, FormSection } from "~/components/ui/FormParts";
+import { SectionHeading } from "~/components/ui/Section";
 import { downloadText } from "~/lib/calendar";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { errorMessage } from "~/lib/services/base";
@@ -40,12 +42,15 @@ function Builder({ initial }: { initial: Quiz }) {
 
   return (
     <div className="grid max-w-3xl gap-5">
-      {error && <p role="alert" className="rounded-md bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
-      <Input label="Pass mark (%)" inputMode="numeric" value={String(quiz.passPct)} onChange={(e) => setQuiz({ ...quiz, passPct: Number(e.target.value) || 0 })} />
+      {error && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
+      <div className="grid items-start gap-5 sm:grid-cols-[14rem_1fr]">
+      <FormSection icon="award" tone="teal" title="Pass mark">
+        <Input label="Pass mark (%)" hideLabel inputMode="numeric" hint="Learners pass at this score or above." value={String(quiz.passPct)} onChange={(e) => setQuiz({ ...quiz, passPct: Number(e.target.value) || 0 })} />
+      </FormSection>
 
-      <section aria-labelledby="csv" className="rounded-lg border border-neutral-200 bg-white p-4">
-        <h2 id="csv" className="font-semibold">Import from CSV</h2>
-        <p className="mt-1 text-sm text-muted">Columns: <code>question, options, correct, explanation</code>, and optionally <code>type</code>. Separate options with <code>|</code>. Give the correct answers as option numbers, such as <code>1</code> or <code>1|3</code>.</p>
+      <section aria-labelledby="csv" className="rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
+        <SectionHeading id="csv" icon="download" tone="marigold" title="Import from CSV" level={3} />
+        <p className="mt-2 text-sm text-muted">Columns: <code>question, options, correct, explanation</code>, and optionally <code>type</code>. Separate options with <code>|</code>. Give the correct answers as option numbers, such as <code>1</code> or <code>1|3</code>.</p>
         <div className="mt-2 flex flex-wrap items-center gap-3">
           <label className="text-sm">Replace all questions<input type="file" accept=".csv,text/csv" className="mt-1 block min-h-tap" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importCsv(f, false); e.target.value = ""; }} /></label>
           <label className="text-sm">Add to the existing questions<input type="file" accept=".csv,text/csv" className="mt-1 block min-h-tap" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importCsv(f, true); e.target.value = ""; }} /></label>
@@ -53,15 +58,20 @@ function Builder({ initial }: { initial: Quiz }) {
         </div>
         {csvErrors.length > 0 && <ul role="alert" className="mt-2 list-disc pl-5 text-sm text-danger">{csvErrors.map((e) => <li key={e}>{e}</li>)}</ul>}
       </section>
+      </div>
 
       <ol className="grid gap-4">
         {quiz.questions.map((q, i) => (
-          <li key={q.id} className="rounded-lg border border-neutral-200 bg-white p-4">
-            <Textarea label={`Question ${i + 1}`} rows={2} value={q.text} onChange={(e) => setQ(i, { text: e.target.value })} />
-            <div className="mt-2 grid gap-2 sm:max-w-xs"><Select label="Type" value={q.type} onChange={(e) => setQ(i, { type: e.target.value as QuizQuestion["type"], correct: [] })} options={[{ value: "single", label: "One correct answer" }, { value: "multi", label: "Several correct answers" }, { value: "true_false", label: "True or false" }]} /></div>
-            <fieldset className="mt-3 grid gap-2"><legend className="mb-1 text-sm font-medium">Options (tick the correct ones)</legend>
+          <li key={q.id} className="grid gap-4 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-5">
+            <div className="flex items-center gap-3">
+              <span aria-hidden="true" className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-sm font-bold text-accent-fg">Q{i + 1}</span>
+              <p className="font-display text-lg font-bold">Question {i + 1}</p>
+            </div>
+            <Textarea label={`Question ${i + 1}`} hideLabel rows={2} placeholder="Write the question" value={q.text} onChange={(e) => setQ(i, { text: e.target.value })} />
+            <ChoicePills legend="Answer type" name={`type-${q.id}`} value={q.type} onChange={(t) => setQ(i, { type: t, correct: [] })} options={[{ value: "single", label: "One correct answer" }, { value: "multi", label: "Several correct" }, { value: "true_false", label: "True or false" }]} />
+            <fieldset className="grid gap-2"><legend className="mb-1 text-sm font-semibold">Options <span className="font-normal text-muted">(tick the correct ones)</span></legend>
               {q.options.map((o, j) => (
-                <div key={o.id} className="flex items-end gap-2">
+                <div key={o.id} className={`flex items-center gap-2 rounded-xl border-2 py-1 pr-2 pl-3 ${q.correct.includes(o.id) ? "border-success bg-success-50" : "border-neutral-200"}`}>
                   <Checkbox label={<span className="sr-only">Option {j + 1} is correct</span>} checked={q.correct.includes(o.id)} onChange={(e) => setQ(i, { correct: q.type === "multi" ? (e.target.checked ? [...q.correct, o.id] : q.correct.filter((x) => x !== o.id)) : e.target.checked ? [o.id] : [] })} />
                   <div className="flex-1"><Input label={`Option ${j + 1}`} hideLabel value={o.text} onChange={(e) => setQ(i, { options: q.options.map((x) => (x.id === o.id ? { ...x, text: e.target.value } : x)) })} /></div>
                   {q.options.length > 2 && q.type !== "true_false" && <Button size="sm" variant="ghost" onClick={() => setQ(i, { options: q.options.filter((x) => x.id !== o.id), correct: q.correct.filter((x) => x !== o.id) })}>Remove<span className="sr-only"> option {j + 1}</span></Button>}
@@ -69,12 +79,14 @@ function Builder({ initial }: { initial: Quiz }) {
               ))}
               {q.type !== "true_false" && <Button size="sm" variant="secondary" className="self-start" onClick={() => setQ(i, { options: [...q.options, { id: `${q.id}-x${Math.random().toString(36).slice(2, 6)}`, text: "" }] })}>Add option</Button>}
             </fieldset>
-            <Textarea label="Explanation shown after answering" rows={2} className="mt-2" value={q.explanation} onChange={(e) => setQ(i, { explanation: e.target.value })} />
-            <Button size="sm" variant="ghost" className="mt-2" onClick={() => setQuiz({ ...quiz, questions: quiz.questions.filter((_, j) => j !== i) })}>Remove question {i + 1}</Button>
+            <Textarea label="Explanation shown after answering" rows={2} value={q.explanation} onChange={(e) => setQ(i, { explanation: e.target.value })} />
+            <Button size="sm" variant="ghost" className="self-start" onClick={() => setQuiz({ ...quiz, questions: quiz.questions.filter((_, j) => j !== i) })}>Remove question {i + 1}</Button>
           </li>
         ))}
       </ol>
-      <div className="flex gap-2">
+      {quiz.questions.length === 0 && <p className="rounded-2xl border border-dashed border-neutral-300 bg-surface p-6 text-center text-muted">No questions yet. Add one, or import a CSV.</p>}
+      <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center gap-2 border-t border-neutral-200 bg-white/95 px-1 py-3 backdrop-blur">
+        <span className="mr-auto text-sm text-muted">{quiz.questions.length} {quiz.questions.length === 1 ? "question" : "questions"} · pass at {quiz.passPct}%</span>
         <Button variant="secondary" onClick={() => setQuiz({ ...quiz, questions: [...quiz.questions, blank(quiz.id, quiz.questions.length + 1)] })}>Add a question</Button>
         <Button loading={busy} onClick={async () => { setBusy(true); setError(""); try { await saveQuiz(quiz); toast.success("Quiz saved"); } catch (e) { setError(errorMessage(e)); } finally { setBusy(false); } }}>Save quiz</Button>
       </div>

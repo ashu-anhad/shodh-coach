@@ -21,6 +21,7 @@ import { cancelRegistration, eligibility, myRegistration, registerForSession } f
 import { errorMessage } from "~/lib/services/base";
 import { JOIN_WINDOW_MIN, STREAM_WINDOW_MIN } from "~/lib/support";
 import { toast } from "~/lib/toast";
+import { SectionHeading } from "~/components/ui/Section";
 
 export default function LiveDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -112,15 +113,15 @@ export default function LiveDetailPage() {
           <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">{session.title}</h1>
           <p className="mt-2 inline-flex items-center gap-2"><Icon name="calendar" className="size-5" /> {formatDateTime(session.startsAt)} IST · {session.durationMin} min</p>
           <p className="mt-4 whitespace-pre-line">{session.description}</p>
-          {hosts.length > 0 && <section aria-labelledby="hosts" className="mt-6"><h2 id="hosts" className="text-xl font-semibold">Hosted by</h2><ul className="mt-2 grid gap-1">{hosts.map((h) => <li key={h.id}><Link className="underline" href={`/instructors/${h.id}`}>{h.fullName}</Link></li>)}</ul></section>}
-          {session.materials.length > 0 && <section aria-labelledby="materials" className="mt-6"><h2 id="materials" className="text-xl font-semibold">Materials</h2><ul className="mt-2 list-disc pl-5">{session.materials.map((m) => <li key={m.label}>{m.label} <span className="text-sm text-muted">({m.when === "before" ? "before the session" : "after the session"})</span></li>)}</ul></section>}
+          {hosts.length > 0 && <section aria-labelledby="hosts" className="mt-6"><SectionHeading id="hosts" icon="users" tone="teal" title="Hosted by" /><ul className="mt-2 grid gap-1">{hosts.map((h) => <li key={h.id}><Link className="underline" href={`/instructors/${h.id}`}>{h.fullName}</Link></li>)}</ul></section>}
+          {session.materials.length > 0 && <section aria-labelledby="materials" className="mt-6"><SectionHeading id="materials" icon="file" tone="marigold" title="Materials" /><ul className="mt-2 list-disc pl-5">{session.materials.map((m) => <li key={m.label}>{m.label} <span className="text-sm text-muted">({m.when === "before" ? "before the session" : "after the session"})</span></li>)}</ul></section>}
           {canWatch && (
-            <section id="stream" aria-labelledby="stream-title" className="mt-6 scroll-mt-20"><h2 id="stream-title" className="text-xl font-semibold">Live stream</h2>
+            <section id="stream" aria-labelledby="stream-title" className="mt-6 scroll-mt-20"><SectionHeading id="stream-title" icon="video" tone="rose" title="Live stream" />
               <p className="text-sm text-muted">Press Play. Before the host goes live, YouTube shows a waiting screen.</p>
               <VideoPlayer className="mt-2" demoId={session.youtubeId} source={{ kind: "stream", id: session.id }} title={`${session.title} (live)`} durationSec={session.durationMin * 60} hue={200} /></section>
           )}
           {session.status === "ended" && session.recordingAvailable && (
-            <section id="recording" aria-labelledby="rec" className="mt-6"><h2 id="rec" className="text-xl font-semibold">Recording</h2>
+            <section id="recording" aria-labelledby="rec" className="mt-6"><SectionHeading id="rec" icon="video" tone="teal" title="Recording" />
               {(API_MODE || session.youtubeId) && user ? <VideoPlayer className="mt-2" demoId={session.youtubeId} source={{ kind: "session", id: session.id }} title={`${session.title} (recording)`} durationSec={session.durationMin * 60} /> : <p className="mt-2 text-muted">{user ? "The recording plays in the course player once available." : "Log in to watch the recording."}</p>}
               {!user && <Button className="mt-2" href={`/login?next=/live/${session.slug}`}>Log in</Button>}</section>
           )}

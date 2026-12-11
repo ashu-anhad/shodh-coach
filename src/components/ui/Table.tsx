@@ -37,12 +37,12 @@ export function Table<T>({
       <table className="hidden w-full border-collapse text-left text-sm sm:table">
         <caption className="sr-only">{caption}</caption>
         <thead>
-          <tr className="border-b border-neutral-200">
+          <tr className="border-b border-accent-100 bg-accent-50">
             {columns.map((c) => (
               <th
                 key={c.key}
                 scope="col"
-                className={cn("px-3 py-2 font-semibold text-muted", c.align === "right" && "text-right", c.className)}
+                className={cn("px-3 py-2.5 font-semibold text-accent-800 first:rounded-l-lg last:rounded-r-lg", c.align === "right" && "text-right", c.className)}
               >
                 {c.header}
               </th>

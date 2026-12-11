@@ -9,6 +9,7 @@ import { NotFoundPage } from "~/components/layout/ErrorPages";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { useAppState } from "~/lib/hooks";
 import { instructorsOf } from "~/lib/selectors";
+import { SectionHeading } from "~/components/ui/Section";
 
 export default function InstructorPage() {
   const { id } = useParams<{ id: string }>();
@@ -28,9 +29,9 @@ export default function InstructorPage() {
       <h1 className="text-3xl font-semibold">{user.fullName}</h1>
       <p className="mt-1 text-lg text-muted">{profile.headline}</p>
       <p className="mt-4 max-w-3xl whitespace-pre-line">{profile.bio}</p>
-      {profile.credentials.length > 0 && <><h2 className="mt-6 text-xl font-semibold">Credentials</h2><ul className="mt-2 list-disc pl-5">{profile.credentials.map((c) => <li key={c}>{c}</li>)}</ul></>}
+      {profile.credentials.length > 0 && <><SectionHeading icon="award" tone="teal" title="Credentials" className="mt-6" /><ul className="mt-2 list-disc pl-5">{profile.credentials.map((c) => <li key={c}>{c}</li>)}</ul></>}
       {isMentor && <p className="mt-4"><Link href={`/mentors/${id}`} className="underline">Book a 1:1 mentoring session with {user.fullName}</Link></p>}
-      <h2 className="mt-8 mb-3 text-xl font-semibold">Courses</h2>
+      <SectionHeading icon="book" tone="marigold" title="Courses" className="mt-8 mb-4" />
       {taught.length === 0 ? <p className="text-muted">No published courses yet.</p> : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {taught.map((c) => <li key={c.id} className="flex"><div className="flex w-full"><CourseCard course={c} instructors={instructorsOf(c, users).map((u) => u.fullName).join(", ")} /></div></li>)}

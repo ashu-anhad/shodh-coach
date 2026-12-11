@@ -1,10 +1,26 @@
 # Build progress and how to resume
 
-**Last updated:** 12 Dec 2026, 03:45 IST (roadmap course live; home free box fix and seed option uncommitted)
-**Working branch:** `feature/course-flow-redesign` (from `develop`). `develop` is Vercel's production branch: every push deploys production.
+**Last updated:** 12 Dec 2026 (new theme committed and deployed)
+**Working branch:** `feature/theme-teal-marigold` (from `feature/course-flow-redesign`), merged into `develop` (production). Before that: `feature/course-flow-redesign` (from `develop`). `develop` is Vercel's production branch: every push deploys production.
 **Model and plan:** Claude Sonnet 5.5 on a Pro plan. Limits are tight: build one round at a time and update this file after each finished item.
 
 ## Resume here
+
+**12 Dec 2026: new visual theme "Logo teal with marigold", committed on `feature/theme-teal-marigold` and deployed through `develop` (no migrations).** The founder chose the logo's teal with marigold and rose highlights, Baloo 2 headings and Inter text, on a crisp white page. What changed:
+- Tokens: `src/styles/tokens.css` and `src/app/globals.css`, which add the `.brand-band` gradient. All 35 contrast pairs pass in `tokens.test.ts`.
+- Shared parts:
+  - `src/components/ui/Section.tsx`: IconTile, SectionHeading, Section and Panel. About 50 section headings across the portals now use it.
+  - `src/components/ui/FormParts.tsx`: FormSection, ChoiceCards, ChoicePills and DialogActions.
+  - Modal sizes `md`, `lg` and `xl`.
+  - Button variants `marigold` and `onDark`.
+  - PageHeader picks its icon from the menus.
+- Every form is now grouped into FormSections. That covers the course creation flow (new course, basics, lesson editor, quiz, assignment), live sessions, coupons, plans, mentors, templates, offline payment, settings, site content, account, checkout, doubts, tickets, contact, signup, onboarding, consent, studio mentoring, announcements, grading, refunds, certificates, support, categories and stages, and user detail. Form popups use `size="lg"`.
+- Checked: typecheck, lint and 444 unit tests pass. Screenshots on the in-memory test server show no page errors and no sideways scrolling at 360 px.
+- Step 3 checks: `npm run check` passed, with the production build and 444 tests. `npm run e2e:audit` passed on all 29 pages, and an extra axe run on 21 form screens and popups also passed after fixing one contrast problem (active count chips). `npm run e2e` passed (185 checks) after three test steps were updated for the new choice cards (ticket subject, lesson type, and field lookup that skips the cards' hidden radios).
+
+**First thing next:** founder checks the live site; then pick the next item (open questions below, or YouTube step 8: our own live chat).
+
+Open questions for the founder: hide empty home sections, limit course covers to the brand colours, the duplicate "New" chip, and a sticky "Buy now" bar on phones.
 
 **12 Dec 2026: read [`docs/handover.md`](handover.md) first.** It has the current state of the YouTube switch (steps 1–7 done, checked and committed in `1a8e8aa` with the "Preview as learner" fix; step 8, our own live chat, remains), how to run things locally, and what must happen before going live (migrations 0006 and 0007 on production, the founder's YouTube and Mux tasks).
 

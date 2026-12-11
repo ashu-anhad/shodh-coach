@@ -17,7 +17,7 @@ export function StageStrip({ stages, current, hrefFor }: { stages: PhdStage[]; c
               current === s.id ? "border-accent bg-accent text-accent-fg" : "border-neutral-300 bg-white text-text hover:bg-neutral-100",
             )}
           >
-            <span className={cn("inline-flex size-6 items-center justify-center rounded-full text-xs", current === s.id ? "bg-white/20" : "bg-accent-100 text-accent-800")}>{s.id}</span>
+            <span className={cn("inline-flex size-6 items-center justify-center rounded-full text-xs", current === s.id ? "bg-white font-semibold text-accent-800" : "bg-accent-100 text-accent-800")}>{s.id}</span>
             {s.title}
           </Link>
         </li>

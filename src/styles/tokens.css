@@ -2,32 +2,39 @@
  * ShodhCoach design tokens (NFR-12). The single source for colour, radius, spacing and type.
  * `app.css` maps these into the Tailwind theme, so components use classes like `bg-accent`.
  * Colours are hex so `tokens.test.ts` can check AA contrast for every text/background pair.
+ *
+ * Theme "Logo teal with marigold" (decision 12 Dec 2026): the logo's teal for actions, marigold and rose
+ * for highlights, on crisp white with vivid teal bands; Baloo 2 headings (made for Indian scripts, Hindi included), Inter text.
  */
 :root {
-  /* Neutral scale */
+  /* Neutral scale: clean and bright, with a faint teal tint so greys belong to the brand */
   --oa-neutral-0: #ffffff;
-  --oa-neutral-50: #f6f9f9;
-  --oa-neutral-100: #edf2f3;
-  --oa-neutral-200: #dce5e7;
-  --oa-neutral-300: #c3d0d3;
-  --oa-neutral-400: #8ea2a7;
-  --oa-neutral-500: #5a7177;
-  --oa-neutral-600: #43575c;
-  --oa-neutral-700: #304146;
-  --oa-neutral-800: #1d2c31;
-  --oa-neutral-900: #0c1b1f;
+  --oa-neutral-50: #f5faf9;
+  --oa-neutral-100: #ebf3f1;
+  --oa-neutral-200: #dde8e5;
+  --oa-neutral-300: #c9d8d4;
+  --oa-neutral-400: #92a5a0;
+  --oa-neutral-500: #5d706b;
+  --oa-neutral-600: #475854;
+  --oa-neutral-700: #32413e;
+  --oa-neutral-800: #1e2b28;
+  --oa-neutral-900: #12201d;
 
-  /* Brand colours from the logo: deep teal (primary), light teal and amber (highlight) */
-  --oa-accent-50: #eef6f7;
-  --oa-accent-100: #d6e9ea;
-  --oa-accent-200: #b0d5d7;
-  --oa-accent-600: #0b4f5c; /* logo teal */
-  --oa-accent-700: #083f4a;
-  --oa-accent-800: #06303a;
+  /* Brand: bright teal (primary), the logo's deep teal (darkest), marigold (highlight), rose (accent) */
+  --oa-accent-50: #effaf7;
+  --oa-accent-100: #dff5f1;
+  --oa-accent-200: #b5e6dd;
+  --oa-accent-600: #0f766e; /* buttons, links, active states */
+  --oa-accent-700: #115e59;
+  --oa-accent-800: #0b4f5c; /* the logo's teal: wordmark, text on light teal */
   --oa-accent-fg: #ffffff;
-  --oa-brand-light: #8fc1c3; /* logo light teal: decorative only */
-  --oa-highlight: #f2a93b; /* logo amber: fills and decoration, never body text */
-  --oa-highlight-fg: #3b2704; /* text on the amber */
+  --oa-brand-light: #8fd3c8; /* light teal: decorative only */
+  --oa-highlight: #f59e0b; /* marigold: fills and decoration, never body text */
+  --oa-highlight-fg: #3a2300; /* text on the marigold */
+  --oa-highlight-50: #fff4e0; /* soft marigold tint for warm sections (hero) */
+  --oa-rose: #e8467c; /* rose: decoration and progress, never body text */
+  --oa-rose-50: #fde4ee;
+  --oa-rose-800: #9d1748; /* text on rose-50 ("New" badges) */
 
   /* Semantic colours: solid (`-600`, white text) and subtle (`-50` background, `-800` text) */
   --oa-success-50: #f0fdf4;
@@ -42,25 +49,25 @@
   --oa-danger-800: #7f1d1d;
 
   /* Roles */
-  --oa-bg: var(--oa-neutral-0);
+  --oa-bg: #ffffff; /* crisp white page: the colour comes from teal bands and marigold and rose accents */
   --oa-surface: var(--oa-neutral-50);
   --oa-border: var(--oa-neutral-300);
   --oa-text: var(--oa-neutral-900);
   --oa-text-muted: var(--oa-neutral-600);
   --oa-focus: var(--oa-accent-600);
 
-  /* Radius */
-  --oa-radius-sm: 0.375rem;
-  --oa-radius-md: 0.5rem;
-  --oa-radius-lg: 0.75rem;
-  --oa-radius-xl: 1rem;
+  /* Radius: a little rounder, friendlier */
+  --oa-radius-sm: 0.5rem;
+  --oa-radius-md: 0.625rem;
+  --oa-radius-lg: 0.875rem;
+  --oa-radius-xl: 1.25rem;
 
   /* Spacing step (Tailwind multiplies this: p-4 = 4 × 0.25rem) */
   --oa-spacing: 0.25rem;
   --oa-tap-target: 2.75rem; /* 44px */
 
   /* Type: one display face, one body face, system fallbacks */
-  --oa-font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
+  --oa-font-display: "Baloo 2 Variable", "Baloo 2", ui-rounded, system-ui, sans-serif;
   --oa-font-body:
     "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji";

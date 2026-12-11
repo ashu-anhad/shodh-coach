@@ -43,8 +43,8 @@ export function ConsoleShell({
             href={item.href}
             aria-current={active(item.href) ? "page" : undefined}
             className={cn(
-              "flex min-h-tap items-center gap-3 rounded-md px-3 text-sm font-medium",
-              active(item.href) ? "bg-accent-100 text-accent-800" : "text-text hover:bg-neutral-100",
+              "flex min-h-tap items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
+              active(item.href) ? "bg-accent text-accent-fg shadow-sm" : "text-text hover:bg-accent-50 hover:text-accent-800",
             )}
           >
             <Icon name={item.icon} />
@@ -69,7 +69,7 @@ export function ConsoleShell({
             <span className="sr-only">Open {area} menu</span>
           </button>
           <Logo href={home} />
-          <span className="rounded bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-muted">{area}</span>
+          <span className="rounded-full bg-highlight px-2.5 py-0.5 text-xs font-bold text-highlight-fg">{area}</span>
           <div className="ml-auto flex items-center gap-3">
             <Link href="/" className="hidden text-sm text-accent-800 hover:underline sm:inline">Back to site</Link>
             {user && <UserMenu user={user} />}

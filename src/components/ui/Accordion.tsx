@@ -49,7 +49,7 @@ export function Accordion({
   };
 
   return (
-    <div className={cn("divide-y divide-neutral-200 rounded-lg border border-neutral-200", className)}>
+    <div className={cn("divide-y divide-neutral-200 overflow-hidden rounded-2xl border border-neutral-200 bg-white", className)}>
       {items.map((item, index) => {
         const expanded = open.includes(item.id);
         const buttonId = `${baseId}-header-${item.id}`;
@@ -67,15 +67,15 @@ export function Accordion({
                 aria-controls={panelId}
                 onClick={() => toggle(item.id)}
                 onKeyDown={(e) => onKeyDown(e, index)}
-                className="flex w-full items-center justify-between gap-4 px-4 py-3 text-left hover:bg-neutral-50"
+                className="flex w-full items-center justify-between gap-4 px-5 py-3.5 text-left font-medium hover:bg-accent-50"
               >
                 <span>{item.title}</span>
-                <span aria-hidden="true" className={cn("transition-transform", expanded && "rotate-180")}>
+                <span aria-hidden="true" className={cn("inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-50 text-accent-800 transition-transform", expanded && "rotate-180")}>
                   ▾
                 </span>
               </button>
             </Heading>
-            <div id={panelId} role="region" aria-labelledby={buttonId} hidden={!expanded} className="px-4 pb-4">
+            <div id={panelId} role="region" aria-labelledby={buttonId} hidden={!expanded} className="px-5 pb-4">
               {expanded && item.content}
             </div>
           </div>

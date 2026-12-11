@@ -16,6 +16,7 @@ import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { GRACE_DAYS, membershipOf } from "~/lib/selectors";
 import { cancelRenewal, resumeRenewal, settleSubscriptions, simulateExpiry, simulateRenewal } from "~/lib/services/membership";
 import { toast } from "~/lib/toast";
+import { SectionHeading } from "~/components/ui/Section";
 
 function Membership() {
   const params = useSearchParams();
@@ -43,7 +44,7 @@ function Membership() {
       {sub && plan && (
         <section aria-labelledby="current" className="mb-8 rounded-xl border border-accent-200 bg-accent-50 p-5">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 id="current" className="text-xl font-semibold">Your plan: {plan.name}</h2>
+            <SectionHeading id="current" icon="tag" tone="teal" title={<>Your plan: {plan.name}</>} />
             <Badge tone={expired ? "neutral" : sub.status === "past_due" ? "danger" : sub.cancelAtPeriodEnd ? "warning" : "success"}>
               {expired ? "Expired" : sub.status === "past_due" ? "Payment failed" : sub.cancelAtPeriodEnd ? "Ends soon" : "Active"}
             </Badge>
@@ -73,7 +74,7 @@ function Membership() {
       )}
 
       <section aria-labelledby="plans">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><h2 id="plans" className="text-xl font-semibold">{live ? "Change plan" : "Choose a plan"}</h2><Switch label="Pay yearly (save about 2 months)" checked={annual} onChange={setAnnual} /></div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><SectionHeading id="plans" icon="tag" tone="marigold" title={<>{live ? "Change plan" : "Choose a plan"}</>} /><Switch label="Pay yearly (save about 2 months)" checked={annual} onChange={setAnnual} /></div>
         <ul className="grid gap-4 md:grid-cols-3">
           {plans.map((p) => {
             const current = live?.planId === p.id;

@@ -9,6 +9,7 @@ import { Input } from "~/components/ui/fields";
 import { loadAdminCommerce } from "~/lib/api/client";
 import { formatDateTime, formatPaise } from "~/lib/format";
 import { resolveFlaggedPayment } from "~/lib/services/admin";
+import { DialogActions, FormSection } from "~/components/ui/FormParts";
 
 type Flagged = Awaited<ReturnType<typeof loadAdminCommerce>>["flaggedPayments"][number];
 
@@ -46,14 +47,14 @@ export function FlaggedPayments({ manage }: { manage: boolean }) {
           </li>
         ))}
       </ul>
-      <Modal open={!!open} onClose={() => setOpen(null)} title="Mark as refunded" description={open ? `${formatPaise(open.amountPaise)} · ${open.providerPaymentId} · order ${open.orderNo}` : ""}>
-        <form noValidate className="grid gap-3" onSubmit={async (e) => {
+      <Modal size="lg" open={!!open} onClose={() => setOpen(null)} title="Mark as refunded" description={open ? `${formatPaise(open.amountPaise)} · ${open.providerPaymentId} · order ${open.orderNo}` : ""}>
+        <form noValidate className="grid gap-4" onSubmit={async (e) => {
           e.preventDefault();
           if (open && (await run(() => resolveFlaggedPayment(open.id, note), "Payment marked as refunded", setError))) { setOpen(null); await refresh(); }
         }}>
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          <Input label="What was done (for example the Razorpay refund id)" value={note} onChange={(e) => setNote(e.target.value)} />
-          <Button type="submit" className="self-start">Mark refunded</Button>
+          {error && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
+          <FormSection icon="receipt" tone="teal" title="What was done"><Input label="What was done (for example the Razorpay refund id)" value={note} onChange={(e) => setNote(e.target.value)} /></FormSection>
+          <DialogActions><Button type="button" variant="ghost" onClick={() => setOpen(null)}>Cancel</Button><Button type="submit">Mark refunded</Button></DialogActions>
         </form>
       </Modal>
     </section>

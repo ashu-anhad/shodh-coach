@@ -11,6 +11,7 @@ import { Badge } from "~/components/ui/Card";
 import { Switch } from "~/components/ui/fields";
 import { formatPaise } from "~/lib/format";
 import { useAppState } from "~/lib/hooks";
+import { SectionHeading } from "~/components/ui/Section";
 
 export default function PricingPage() {
   const plans = useAppState((s) => s.plans);
@@ -21,7 +22,7 @@ export default function PricingPage() {
       <PageHeader title="Pricing" description="Buy a course, save with a bundle, or join as a member. All prices include GST." />
 
       <section aria-labelledby="ways" className="mb-10">
-        <h2 id="ways" className="mb-3 text-xl font-semibold">Three ways to learn</h2>
+        <SectionHeading id="ways" icon="map" tone="teal" title="Three ways to learn" className="mb-4" />
         <ul className="grid gap-4 md:grid-cols-3">
           <li className="rounded-lg border border-neutral-200 bg-white p-4"><h3 className="font-semibold">Single courses</h3><p className="mt-1 text-sm text-muted">Pay once for the course you need. Lifetime access unless the course says otherwise.</p><Button className="mt-3" variant="secondary" href="/courses">Browse courses</Button></li>
           <li className="rounded-lg border border-neutral-200 bg-white p-4"><h3 className="font-semibold">Bundles and learning paths</h3><p className="mt-1 text-sm text-muted">Several courses together at a lower price, often with clinics or reviews included.</p><Button className="mt-3" variant="secondary" href="/bundles">See bundles</Button></li>
@@ -31,7 +32,7 @@ export default function PricingPage() {
 
       <section aria-labelledby="plans" id="plans">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="plans" className="text-xl font-semibold">Membership plans</h2>
+          <SectionHeading id="plans" icon="tag" tone="marigold" title="Membership plans" />
           <Switch label="Pay yearly (save about 2 months)" checked={annual} onChange={setAnnual} />
         </div>
         <ul className="grid gap-4 md:grid-cols-3">

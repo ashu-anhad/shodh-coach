@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 import { cn } from "~/lib/cn";
 
-export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger" | "marigold" | "onDark";
 export type ButtonSize = "sm" | "md" | "lg";
 
 const VARIANTS: Record<ButtonVariant, string> = {
@@ -11,6 +11,10 @@ const VARIANTS: Record<ButtonVariant, string> = {
   secondary: "border border-border bg-white text-text hover:bg-neutral-100",
   ghost: "text-accent-800 hover:bg-accent-50",
   danger: "bg-danger text-white hover:bg-danger-700",
+  /** The main action on a teal brand band. */
+  marigold: "bg-highlight text-highlight-fg shadow-md hover:brightness-105",
+  /** A second action on a teal brand band. */
+  onDark: "border border-white/60 bg-white/10 text-white hover:bg-white/20",
 };
 
 // Every size keeps the 44px minimum tap target; `sm` is only tighter horizontally and in text size.

@@ -22,7 +22,8 @@ export interface FieldProps {
 
 const controlClasses = (error?: string) =>
   cn(
-    "block w-full rounded-md border bg-white px-3 py-2 text-base text-text placeholder:text-neutral-500",
+    "block w-full rounded-lg border bg-white px-3.5 py-2.5 text-base text-text shadow-sm placeholder:text-neutral-500 transition-[border-color,box-shadow]",
+    "hover:border-accent-700 focus:border-accent focus:ring-4 focus:ring-accent-100 focus:outline-none",
     "disabled:bg-neutral-100 disabled:text-neutral-500",
     error ? "border-danger" : "border-neutral-500",
   );
@@ -50,7 +51,7 @@ function FieldText({ hintId, hint, errorId, error }: {
         </p>
       )}
       {error && (
-        <p id={errorId} className="mt-1 text-sm text-danger">
+        <p id={errorId} className="mt-1 text-sm font-medium text-danger">
           {error}
         </p>
       )}
@@ -60,7 +61,7 @@ function FieldText({ hintId, hint, errorId, error }: {
 
 function Label({ htmlFor, hidden, children }: { htmlFor: string; hidden?: boolean; children: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className={cn("mb-1 block text-sm font-medium text-text", hidden && "sr-only")}>
+    <label htmlFor={htmlFor} className={cn("mb-1.5 block text-sm font-semibold text-text", hidden && "sr-only")}>
       {children}
     </label>
   );

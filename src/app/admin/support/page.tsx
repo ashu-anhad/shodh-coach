@@ -60,21 +60,22 @@ export default function AdminSupportPage() {
               <span className="flex flex-wrap items-center gap-2"><span className="font-medium">{x.ticketNo} {x.subject}</span><Badge tone={TICKET_STATUS[x.status].tone}>{TICKET_STATUS[x.status].label}</Badge>{x.priority === "high" && <Badge tone="danger">High</Badge>}</span>
               <span className="block text-sm text-muted">{name(x.userId)} · {TICKET_CATEGORY[x.category]} · {x.assigneeId ? `assigned to ${name(x.assigneeId)}` : "unassigned"}</span></button></li>))}</ul>)}
           {API_MODE && <Pagination className="mt-3" page={page} pageSize={desk.size} total={desk.total} onPageChange={setPage} label="Ticket pages" />}</section>
-        <section aria-label="Selected ticket" className="rounded-lg border border-neutral-200 bg-white p-4">
+        <section aria-label="Selected ticket" className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
           {!t ? <p className="text-muted">Choose a ticket.</p> : (
-            <div className="grid gap-3">
-              <h2 className="font-display text-lg font-semibold">{t.ticketNo}: {t.subject}</h2>
-              <div className="flex flex-wrap items-end gap-2">
+            <div className="grid gap-4">
+              <h2 className="font-display text-xl font-bold">{t.ticketNo}: {t.subject}</h2>
+              <div className="grid gap-3 rounded-xl bg-neutral-50 p-3 sm:grid-cols-3">
                 <Select label="Assigned to" value={t.assigneeId ?? ""} placeholder="Unassigned" onChange={(e) => run(() => updateTicket(t.id, { assigneeId: e.target.value || undefined }), "Assignment saved")} options={staff.map((u) => ({ value: u.id, label: u.fullName }))} />
                 <Select label="Priority" value={t.priority} onChange={(e) => run(() => updateTicket(t.id, { priority: e.target.value as "low" | "normal" | "high" }), "Priority saved")} options={["low", "normal", "high"].map((p) => ({ value: p, label: p }))} />
                 <Select label="Status" value={t.status} onChange={(e) => run(() => updateTicket(t.id, { status: e.target.value as "open" }), "Status saved")} options={Object.entries(TICKET_STATUS).map(([value, v]) => ({ value, label: v.label }))} />
               </div>
-              <div className="grid gap-2">{t.messages.map((m) => <div key={m.id} className={`rounded-md p-3 text-sm ${m.role === "staff" ? "bg-accent-50" : "bg-neutral-50"}`}><p className="font-medium">{m.byName} <span className="font-normal text-muted">· {formatDateTime(m.createdAt)}</span></p><p className="whitespace-pre-line">{m.text}</p></div>)}</div>
-              {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-              <div><p className="mb-1 text-sm font-medium">Canned replies</p><div className="flex flex-wrap gap-1">{CANNED.map((c) => <Button key={c.label} size="sm" variant="ghost" onClick={() => setReply(c.text)}>{c.label}</Button>)}</div></div>
-              <Textarea label="Reply to the learner" rows={3} value={reply} onChange={(e) => setReply(e.target.value)} />
+              <div className="grid gap-2">{t.messages.map((m) => <div key={m.id} className={`rounded-xl p-3 text-sm ${m.role === "staff" ? "ml-6 bg-accent-50" : "mr-6 border border-neutral-200 bg-white"}`}><p className="font-medium">{m.byName} <span className="font-normal text-muted">· {formatDateTime(m.createdAt)}</span></p><p className="whitespace-pre-line">{m.text}</p></div>)}</div>
+              {error && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
+              <div className="grid gap-3 rounded-2xl border border-accent-100 bg-accent-50 p-4"><div><p className="mb-1.5 text-sm font-semibold">Canned replies</p><div className="flex flex-wrap gap-1">{CANNED.map((c) => <Button key={c.label} size="sm" variant="secondary" onClick={() => setReply(c.text)}>{c.label}</Button>)}</div></div>
+              <Textarea label="Reply to the learner" rows={4} value={reply} onChange={(e) => setReply(e.target.value)} />
               <div className="flex flex-wrap gap-2"><Button onClick={async () => { if (await run(() => adminReplyTicket(t.id, reply, "pending"), "Reply sent", setError)) setReply(""); }}>Reply and wait for learner</Button><Button variant="secondary" onClick={async () => { if (await run(() => adminReplyTicket(t.id, reply, "resolved"), "Replied and resolved", setError)) setReply(""); }}>Reply and resolve</Button></div>
-              <div className="rounded-md border border-dashed border-warning p-3"><h3 className="text-sm font-semibold">Internal notes (the learner cannot see these)</h3>
+              </div>
+              <div className="rounded-xl border border-dashed border-warning bg-warning-50 p-4"><h3 className="text-sm font-semibold text-warning-800">Internal notes (the learner cannot see these)</h3>
                 <ul className="mt-1 grid gap-1 text-sm">{(t.internalNotes ?? []).map((n) => <li key={n.id}>{n.byName}: {n.text}</li>)}</ul>
                 <Textarea label="Add a note" rows={2} value={note} onChange={(e) => setNote(e.target.value)} /><Button size="sm" variant="secondary" className="mt-2" onClick={async () => { if (await run(() => addInternalNote(t.id, note), "Note added", setError)) setNote(""); }}>Add note</Button></div>
             </div>)}

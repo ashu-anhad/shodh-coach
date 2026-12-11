@@ -71,7 +71,7 @@ export function PayModal({ order, open, onClose, onDone }: { order: Order; open:
       lastFailure.current = null;
       const rzp = new Razorpay({
         key: params.keyId, amount: params.amountPaise, currency: "INR", order_id: params.providerOrderId, name: brand, description: params.description,
-        prefill: { name: params.name, email: params.email }, notes: { orderNo: params.orderNo }, theme: { color: "#2a5490" },
+        prefill: { name: params.name, email: params.email }, notes: { orderNo: params.orderNo }, theme: { color: "#0f766e" },
         handler: async (r: RazorpayReply) => {
           setRazorpayOpen(false);
           try {

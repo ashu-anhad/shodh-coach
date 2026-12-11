@@ -14,6 +14,9 @@ import { errorMessage } from "~/lib/services/base";
 import { type CourseDetailsPatch, updateCourse } from "~/lib/services/studio";
 import { toast } from "~/lib/toast";
 import type { Course } from "~/lib/types";
+import type { IconName } from "~/components/layout/Icon";
+import { ChoiceCards, FormSection } from "~/components/ui/FormParts";
+import type { SectionTone } from "~/components/ui/Section";
 import { SaveBar, useReportDirty } from "./EditorParts";
 
 const lines = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
@@ -31,15 +34,9 @@ function useSave(courseId: string) {
   return { error, busy, save };
 }
 
-/** A titled group of fields inside a step. */
-export function Group({ title, description, children }: { title: string; description?: ReactNode; children: ReactNode }) {
-  return (
-    <fieldset className="grid gap-4 rounded-lg border border-neutral-200 bg-white p-4">
-      <legend className="sr-only">{title}</legend>
-      <div aria-hidden="true"><p className="text-lg font-semibold">{title}</p>{description && <p className="text-sm text-muted">{description}</p>}</div>
-      {children}
-    </fieldset>
-  );
+/** A titled group of fields inside a step (the shared form section, with an icon tile). */
+export function Group({ title, description, icon = "edit", tone = "teal", children }: { title: string; description?: ReactNode; icon?: IconName; tone?: SectionTone; children: ReactNode }) {
+  return <FormSection icon={icon} tone={tone} title={title} hint={description}>{children}</FormSection>;
 }
 
 const ErrorBox = ({ error }: { error: string }) => (error ? <p role="alert" className="rounded-md bg-danger-50 p-3 text-sm text-danger-800">{error}</p> : null);
@@ -68,17 +65,17 @@ export function DetailsForm({ course }: { course: Course }) {
         ...(canPickInstructors && !same(v.instructorIds, course.instructorIds) && { instructorIds: v.instructorIds }) });
     }}>
       <ErrorBox error={error} />
-      <Group title="About the course" description="What people see first on the course page.">
+      <Group icon="file" tone="teal" title="About the course" description="What people see first on the course page.">
         <Input label="Title" value={v.title} onChange={(e) => set("title", e.target.value)} />
         <Input label="Subtitle" hint="One line under the title." value={v.subtitle} onChange={(e) => set("subtitle", e.target.value)} />
         <Textarea label="Description" rows={5} hint={`At least 50 characters (${v.description.trim().length} so far).`} value={v.description} onChange={(e) => set("description", e.target.value)} />
       </Group>
-      <Group title="What learners get" description="Write one item per line.">
+      <Group icon="award" tone="marigold" title="What learners get" description="Write one item per line.">
         <Textarea label="What learners will learn" rows={4} hint="At least one outcome." value={v.outcomes} onChange={(e) => set("outcomes", e.target.value)} />
         <Textarea label="Who it is for" rows={3} value={v.audience} onChange={(e) => set("audience", e.target.value)} />
         <Textarea label="Before you start" rows={3} hint="Anything learners should know or have first." value={v.prerequisites} onChange={(e) => set("prerequisites", e.target.value)} />
       </Group>
-      <Group title="Where it fits" description="Used for the roadmap, catalogue filters and search.">
+      <Group icon="map" tone="rose" title="Where it fits" description="Used for the roadmap, catalogue filters and search.">
         <div className="grid gap-4 sm:grid-cols-2">
           <Select label="PhD stage" value={v.stageId} onChange={(e) => set("stageId", e.target.value)} options={app.stages.map((s) => ({ value: String(s.id), label: `${s.id}. ${s.title}` }))} />
           <Select label="Category" value={v.categoryId} onChange={(e) => set("categoryId", e.target.value)} placeholder="No category" options={app.categories.map((c) => ({ value: c.id, label: c.name }))} />
@@ -88,11 +85,11 @@ export function DetailsForm({ course }: { course: Course }) {
         </div>
         <fieldset><legend className="mb-1 font-medium">Tools covered <span className="text-sm font-normal text-muted">(optional)</span></legend><div className="grid gap-1 sm:grid-cols-3">{TOOLS.map((t) => <Checkbox key={t} label={t} checked={v.tools.includes(t)} onChange={(e) => set("tools", e.target.checked ? [...v.tools, t] : v.tools.filter((x) => x !== t))} />)}</div></fieldset>
       </Group>
-      <Group title="Instructors" description={canPickInstructors ? "Who teaches the course. They can edit it and are shown on the course page." : "A content manager changes these."}>
+      <Group icon="users" tone="teal" title="Instructors" description={canPickInstructors ? "Who teaches the course. They can edit it and are shown on the course page." : "A content manager changes these."}>
         <fieldset disabled={!canPickInstructors}><legend className="sr-only">Instructors</legend>
           <div className="grid gap-1 sm:grid-cols-2">{app.instructors.map((p) => { const name = app.users.find((u) => u.id === p.userId)?.fullName ?? p.userId; return <Checkbox key={p.userId} label={name} checked={v.instructorIds.includes(p.userId)} onChange={(e) => set("instructorIds", e.target.checked ? [...v.instructorIds, p.userId] : v.instructorIds.filter((x) => x !== p.userId))} />; })}</div></fieldset>
       </Group>
-      <Group title="Questions and answers" description="Optional. Shown at the bottom of the course page.">
+      <Group icon="help" tone="marigold" title="Questions and answers" description="Optional. Shown at the bottom of the course page.">
         {v.faqs.map((f, i) => (
           <div key={i} className="grid gap-2 rounded-md border border-neutral-200 p-3">
             <Input label={`Question ${i + 1}`} value={f.q} onChange={(e) => set("faqs", v.faqs.map((x, j) => (j === i ? { ...x, q: e.target.value } : x)))} />
@@ -131,17 +128,9 @@ export function PricingForm({ course }: { course: Course }) {
       void save({ pricePaise, compareAtPaise: onSale ? rupees(v.compare) : undefined, saleEndsAt: onSale ? fromLocal(v.saleEnds) : undefined, accessDays: v.lifetime ? null : Number(v.days) });
     }}>
       <ErrorBox error={error} />
-      <Group title="Price">
-        <fieldset><legend className="sr-only">Free or paid</legend>
-          <div className="flex flex-wrap gap-2">
-            {[{ val: false, l: "Free", h: "Anyone can enrol" }, { val: true, l: "Paid", h: "Learners buy it" }].map((o) => (
-              <label key={o.l} className={`flex min-h-tap cursor-pointer items-center gap-3 rounded-md border px-4 py-2 ${v.paid === o.val ? "border-accent bg-accent-50" : "border-neutral-300"}`}>
-                <input type="radio" name="course-price" checked={v.paid === o.val} onChange={() => set("paid", o.val)} />
-                <span><span className="block font-medium">{o.l}</span><span className="block text-xs text-muted">{o.h}</span></span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+      <Group icon="tag" tone="teal" title="Price">
+        <ChoiceCards legend="Free or paid" hideLegend name="course-price" value={v.paid ? "paid" : "free"} onChange={(x) => set("paid", x === "paid")}
+          options={[{ value: "free", label: "Free", hint: "Anyone can enrol", icon: "users" }, { value: "paid", label: "Paid", hint: "Learners buy it", icon: "tag" }]} />
         {v.paid && <Input label="Price (₹, including GST)" inputMode="decimal" value={v.price} error={v.price && !valid ? "Enter a price above 0." : undefined} onChange={(e) => set("price", e.target.value)} />}
         {v.paid && <Checkbox label="Run a sale (show an original price struck through)" checked={v.sale} onChange={(e) => set("sale", e.target.checked)} />}
         {v.paid && v.sale && (
@@ -151,7 +140,7 @@ export function PricingForm({ course }: { course: Course }) {
           </div>
         )}
       </Group>
-      <Group title="Access" description="How long learners can open the course after they join.">
+      <Group icon="clock" tone="marigold" title="Access" description="How long learners can open the course after they join.">
         <Checkbox label="Lifetime access" checked={v.lifetime} onChange={(e) => set("lifetime", e.target.checked)} />
         {!v.lifetime && <Input label="Access (days after joining)" inputMode="numeric" value={v.days} onChange={(e) => set("days", e.target.value)} />}
       </Group>
@@ -176,12 +165,12 @@ export function SeoForm({ course }: { course: Course }) {
   return (
     <form noValidate className="grid gap-5" onSubmit={(e) => { e.preventDefault(); void save({ slug: v.slug, seoTitle: v.seoTitle || undefined, seoDescription: v.seoDescription || undefined, hue: v.hue }); }}>
       <ErrorBox error={error} />
-      <Group title="Cover" description="Covers are made from the title, category and this colour.">
+      <Group icon="star" tone="teal" title="Cover" description="Covers are made from the title, category and this colour.">
         <CourseCover course={{ ...course, hue: v.hue }} className="max-w-sm" />
         <div><label htmlFor="hue" className="block text-sm font-medium">Cover colour</label>
           <input id="hue" type="range" min={0} max={360} value={v.hue} onChange={(e) => set("hue", Number(e.target.value))} className="min-h-tap w-full max-w-sm" /></div>
       </Group>
-      <Group title="Web address and search" description="Optional. Search engines use the course title and subtitle when these are empty.">
+      <Group icon="search" tone="marigold" title="Web address and search" description="Optional. Search engines use the course title and subtitle when these are empty.">
         <Input label="Web address" hint={`shodhcoach.com/courses/${v.slug}${course.status === "published" ? " — changing it breaks links people have shared" : ""}`} value={v.slug} onChange={(e) => set("slug", e.target.value)} />
         <Input label="Search title" hint={`${v.seoTitle.length} of 70 characters`} value={v.seoTitle} onChange={(e) => set("seoTitle", e.target.value)} />
         <Textarea label="Search description" rows={3} hint={`${v.seoDescription.length} of 160 characters`} value={v.seoDescription} onChange={(e) => set("seoDescription", e.target.value)} />

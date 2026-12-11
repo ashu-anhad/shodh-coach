@@ -13,24 +13,31 @@ import { formatDateTime, formatPaise } from "~/lib/format";
 import { useAppState } from "~/lib/hooks";
 import { adminCancelSubscription, adminGrantMembership, savePlan } from "~/lib/services/admin";
 import type { MembershipPlan, Subscription } from "~/lib/types";
+import { ChoicePills, DialogActions, FormSection } from "~/components/ui/FormParts";
 
 function PlanForm({ plan, onDone }: { plan: MembershipPlan; onDone: () => void }) {
   const run = useAction();
   const [v, setV] = useState({ name: plan.name, tagline: plan.tagline, monthly: String(plan.monthlyPaise / 100), annual: String(plan.annualPaise / 100), discount: String(plan.discountPct), features: plan.features.join("\n"), live: plan.liveAccess, highlight: !!plan.highlight });
   const [error, setError] = useState("");
   return (
-    <form noValidate className="grid gap-3" onSubmit={async (e) => {
+    <form noValidate className="grid gap-4" onSubmit={async (e) => {
       e.preventDefault();
       if (await run(() => savePlan({ ...plan, name: v.name, tagline: v.tagline, monthlyPaise: Math.round(Number(v.monthly) * 100), annualPaise: Math.round(Number(v.annual) * 100), discountPct: Number(v.discount), features: v.features.split("\n").map((x) => x.trim()).filter(Boolean), liveAccess: v.live, highlight: v.highlight }), "Plan saved", setError)) onDone();
     }}>
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+      {error && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
+      <FormSection icon="star" tone="teal" title="The plan">
       <Input label="Name" value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} />
       <Input label="Tagline" value={v.tagline} onChange={(e) => setV({ ...v, tagline: e.target.value })} />
+      </FormSection>
+      <FormSection icon="tag" tone="marigold" title="Prices" hint="Including GST">
       <div className="grid gap-3 sm:grid-cols-3"><Input label="Monthly (₹)" inputMode="decimal" value={v.monthly} onChange={(e) => setV({ ...v, monthly: e.target.value })} /><Input label="Yearly (₹)" inputMode="decimal" value={v.annual} onChange={(e) => setV({ ...v, annual: e.target.value })} /><Input label="Discount on mentoring (%)" inputMode="numeric" value={v.discount} onChange={(e) => setV({ ...v, discount: e.target.value })} /></div>
+      </FormSection>
+      <FormSection icon="check" tone="rose" title="What members get">
       <Textarea label="Features" hint="One per line." rows={5} value={v.features} onChange={(e) => setV({ ...v, features: e.target.value })} />
       <Checkbox label="Includes live sessions" checked={v.live} onChange={(e) => setV({ ...v, live: e.target.checked })} />
       <Checkbox label="Show as the most popular plan" checked={v.highlight} onChange={(e) => setV({ ...v, highlight: e.target.checked })} />
-      <Button type="submit" className="self-start">Save plan</Button>
+      </FormSection>
+      <DialogActions><Button type="submit">Save plan</Button></DialogActions>
     </form>
   );
 }
@@ -65,14 +72,14 @@ export default function AdminMembershipsPage() {
           ))}</ul>) },
         { id: "subs", label: `Subscribers (${app.subscriptions.length})`, content: <DataTable rows={app.subscriptions} columns={subCols} rowKey={(s) => s.id} caption="Subscribers" csvName="subscribers" searchText={(s) => name(s.userId)} /> },
       ]} />
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={`Edit ${edit?.name ?? ""}`}>{edit && <PlanForm key={edit.id} plan={edit} onDone={() => setEdit(null)} />}</Modal>
-      <Modal open={grant} onClose={() => setGrant(false)} title="Grant a membership" description="For a gift, a partnership or a fix. No payment is taken.">
+      <Modal size="lg" open={!!edit} onClose={() => setEdit(null)} title={`Edit ${edit?.name ?? ""}`}>{edit && <PlanForm key={edit.id} plan={edit} onDone={() => setEdit(null)} />}</Modal>
+      <Modal size="lg" open={grant} onClose={() => setGrant(false)} title="Grant a membership" description="For a gift, a partnership or a fix. No payment is taken.">
         <form noValidate className="grid gap-3" onSubmit={async (e) => { e.preventDefault(); setError(""); if (await run(() => adminGrantMembership(email, planId, billing), "Membership granted", setError)) setGrant(false); }}>
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+          {error && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
           <Input label="Learner's email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           <Select label="Plan" value={planId} onChange={(e) => setPlanId(e.target.value)} placeholder="Choose" options={app.plans.map((p) => ({ value: p.id, label: p.name }))} />
-          <Select label="Length" value={billing} onChange={(e) => setBilling(e.target.value as "monthly" | "annual")} options={[{ value: "monthly", label: "One month" }, { value: "annual", label: "One year" }]} />
-          <Button type="submit" className="self-start">Grant</Button>
+          <ChoicePills legend="Length" name="grant-length" value={billing} onChange={setBilling} options={[{ value: "monthly", label: "One month" }, { value: "annual", label: "One year" }]} />
+          <DialogActions><Button type="submit">Grant membership</Button></DialogActions>
         </form>
       </Modal>
     </AdminPage>

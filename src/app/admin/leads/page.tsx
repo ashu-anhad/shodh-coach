@@ -36,7 +36,7 @@ export default function AdminLeadsPage() {
     <AdminPage title="Leads" description="Newsletter sign-ups, contact messages, institutional enquiries and webinar registrations." permission={["lead.view"]}>
       <DataTable rows={rows} columns={columns} rowKey={(x) => x.id} caption="Leads" csvName="leads" searchText={(x) => `${x.name ?? ""} ${x.email} ${x.institution ?? ""} ${x.message ?? ""}`} server={API_MODE ? { kind: "leads", filters: { type } } : undefined}
         filters={<Select label="Type" value={type} onChange={(e) => setType(e.target.value)} placeholder="All" options={["newsletter", "contact", "institutional", "webinar"].map((v) => ({ value: v, label: v }))} />} />
-      <Modal open={!!l} onClose={() => setOpen(null)} title={l ? `Lead: ${l.email}` : ""}>
+      <Modal size="lg" open={!!l} onClose={() => setOpen(null)} title={l ? `Lead: ${l.email}` : ""}>
         {l && <div className="grid gap-3"><p className="text-sm">{l.message ?? "No message."}</p>
           <Select label="Status" value={l.status ?? "new"} onChange={async (e) => { const status = e.target.value as Lead["status"]; if (await run(() => updateLead(l.id, { status, note: l.note }), "Status saved") && API_MODE) setOpen({ ...l, status }); }} options={["new", "contacted", "closed"].map((v) => ({ value: v, label: v }))} />
           <Textarea label="Note" rows={3} value={note} onChange={(e) => setNote(e.target.value)} /><Button className="self-start" onClick={async () => { if (await run(() => updateLead(l.id, { status: l.status ?? "new", note }), "Note saved")) setOpen(null); }}>Save note</Button></div>}

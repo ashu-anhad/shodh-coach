@@ -56,7 +56,7 @@ export function CourseCover({ course, stageLabel, className }: { course: Pick<Co
 
 /** "No ratings yet" instead of 0.0 stars, so a new course does not look badly rated. */
 export function CourseRating({ course }: { course: Pick<Course, "rating" | "ratingCount" | "enrolmentCount"> }) {
-  if (course.ratingCount === 0) return <span className="text-sm">New course</span>;
+  if (course.ratingCount === 0) return <span className="inline-flex items-center rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-800">New course</span>;
   return <Stars rating={course.rating} count={course.ratingCount} />;
 }
 

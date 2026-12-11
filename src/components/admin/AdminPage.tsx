@@ -1,15 +1,20 @@
 "use client";
 
+import { usePathname } from "next/navigation";
+
 import { NeedPermission } from "~/components/studio/NeedPermission";
+import { ADMIN_NAV } from "~/config/navigation";
 import { PageHeader } from "~/components/layout/PageHeader";
 import { PageTitle } from "~/components/layout/PageTitle";
 
-/** Wraps an admin screen: permission guard, page title and header. */
+/** Wraps an admin screen: permission guard, page title and header. The icon is the one this page has in the Admin menu. */
 export function AdminPage({ title, description, permission, actions, children }: { title: string; description?: string; permission: string[]; actions?: React.ReactNode; children: React.ReactNode }) {
+  const pathname = usePathname();
+  const item = ADMIN_NAV.filter((n) => pathname === n.href || pathname?.startsWith(`${n.href}/`)).sort((a, b) => b.href.length - a.href.length)[0];
   return (
     <NeedPermission any={permission}>
       <PageTitle>{title}</PageTitle>
-      <PageHeader title={title} description={description} actions={actions} />
+      <PageHeader title={title} description={description} actions={actions} icon={item?.icon} eyebrow="Admin" />
       {children}
     </NeedPermission>
   );

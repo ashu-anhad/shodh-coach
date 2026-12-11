@@ -12,6 +12,7 @@ import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { can } from "~/lib/permissions";
 import type { AuditEntry } from "~/lib/types";
 import { useNow } from "~/lib/useNow";
+import { SectionHeading } from "~/components/ui/Section";
 
 function Tile({ label, value, href, tone }: { label: string; value: string | number; href?: string; tone?: "alert" }) {
   // The link sits inside <dt> (a <dl> may only hold dt/dd groups); its ::after covers the tile so all of it stays clickable.
@@ -60,7 +61,7 @@ export default function AdminHomePage() {
         {can(user, "user.view") && <><Tile label="Learners" value={m.learners} href="/admin/users" /><Tile label="New learners (30 days)" value={m.newLearners} /></>}
         <Tile label="Active enrolments" value={m.active} />
       </dl>
-      <h2 className="mt-8 mb-2 text-xl font-semibold">Needs attention</h2>
+      <SectionHeading icon="info" tone="teal" title="Needs attention" className="mt-8 mb-4" />
       <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {can(user, "order.manage") && <><Tile label="Refund requests" value={m.refunds} href="/admin/refunds" tone="alert" /><Tile label="Pending payments" value={m.pendingOrders} href="/admin/orders" tone="alert" /></>}
         {can(user, "course.manage") && <><Tile label="Courses in review" value={m.review} href="/admin/courses" tone="alert" /><Tile label="Name corrections" value={m.names} href="/admin/certificates" tone="alert" /></>}
@@ -68,7 +69,7 @@ export default function AdminHomePage() {
         {can(user, "lead.view") && <Tile label="New leads" value={m.leads} href="/admin/leads" tone="alert" />}
       </dl>
       {can(user, "audit.view") && (
-        <section aria-labelledby="act" className="mt-8"><h2 id="act" className="mb-2 text-xl font-semibold">Recent activity</h2>
+        <section aria-labelledby="act" className="mt-8"><SectionHeading id="act" icon="info" tone="marigold" title="Recent activity" className="mb-4" />
           <ul className="divide-y divide-neutral-200 rounded-lg border border-neutral-200 bg-white">{recent.map((a) => <li key={a.id} className="p-3 text-sm"><span className="font-medium">{a.action}</span> · {a.entity}<span className="block text-muted">{a.actorName} · {formatDateTime(a.createdAt)} · {a.detail}</span></li>)}</ul>
           <Link href="/admin/audit-log" className="mt-2 inline-block text-sm underline">Open the audit log</Link></section>
       )}

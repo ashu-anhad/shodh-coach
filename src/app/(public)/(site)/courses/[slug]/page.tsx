@@ -5,13 +5,13 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { CourseCard, CourseCover, CourseRating, Stars } from "~/components/catalogue/Cards";
-import { Icon } from "~/components/layout/Icon";
+import { Icon, type IconName } from "~/components/layout/Icon";
+import { IconTile, Panel, SectionHeading, type SectionTone } from "~/components/ui/Section";
 import { NotFoundPage } from "~/components/layout/ErrorPages";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { MockVideo } from "~/components/learning/MockVideo";
 import { VideoPlayer } from "~/components/learning/VideoPlayer";
 import { Accordion } from "~/components/ui/Accordion";
-import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { Countdown } from "~/components/ui/Countdown";
 import { Modal } from "~/components/ui/Modal";
@@ -23,7 +23,7 @@ import { addToCart } from "~/lib/cart";
 import { errorMessage } from "~/lib/services/base";
 import { enrolFree } from "~/lib/services/orders";
 import { toast } from "~/lib/toast";
-import { formatDateTime } from "~/lib/format";
+import { formatDateTime, formatPaise } from "~/lib/format";
 import { canEditCourse } from "~/lib/studio";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import {
@@ -35,6 +35,18 @@ import type { Lesson } from "~/lib/types";
 const LESSON_LABEL: Record<Lesson["type"], string> = {
   video: "Video", text: "Reading", pdf: "PDF", file: "File", quiz: "Quiz", assignment: "Assignment", live: "Live session", link: "Link",
 };
+
+const initials = (name: string) => name.replace(/^(Dr|Prof|Mr|Ms|Mrs)\.?\s+/i, "").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+
+/** "Who it is for" and "Before you start": a small card with a coloured icon and a list. */
+function InfoCard({ icon, tone, title, items }: { icon: IconName; tone: SectionTone; title: string; items: string[] }) {
+  return (
+    <Panel>
+      <h3 className="flex items-center gap-2 text-lg font-semibold"><IconTile icon={icon} tone={tone} size="sm" />{title}</h3>
+      <ul className="mt-3 grid gap-2">{items.map((a) => <li key={a} className="flex gap-2"><span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-accent" />{a}</li>)}</ul>
+    </Panel>
+  );
+}
 
 export default function CourseDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -68,6 +80,7 @@ export default function CourseDetailPage() {
   if (!course || (hidden && !previewing && course.status !== "unlisted")) return <NotFoundPage />;
 
   const owned = activeEnrolment(enrolments, user?.id, course.id);
+  const previews = allLessons(course).filter((l) => l.isPreview && l.type === "video");
   const lessons = allLessons(course);
   const teachers = instructorsOf(course, users);
   const stage = stages.find((s) => s.id === course.stageId);
@@ -91,41 +104,69 @@ export default function CourseDetailPage() {
 
       <div className="grid gap-8 lg:grid-cols-[1fr_22rem]">
         <div className="min-w-0">
-          <h1 className="text-3xl font-semibold sm:text-4xl">{course.title}</h1>
-          <p className="mt-2 text-lg text-muted">{course.subtitle}</p>
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
-            <CourseRating course={course} />
-            {course.enrolmentCount > 0 && <span>{course.enrolmentCount.toLocaleString("en-IN")} learners</span>}
-            <Badge>{LEVEL_LABEL[course.level]}</Badge>
-            <Badge>{TYPE_LABEL[course.type]}</Badge>
-            <span>{course.language}</span>
-          </div>
-          <p className="mt-2 text-sm text-muted">Taught by {teachers.map((t, i) => <span key={t.id}>{i > 0 && ", "}<Link href={`/instructors/${t.id}`} className="underline">{t.fullName}</Link></span>)}</p>
+          <header className="brand-band rounded-2xl p-5 shadow-md sm:p-7">
+            {stage && <Link href={`/courses?stage=${stage.id}`} className="inline-flex min-h-8 items-center rounded-full bg-highlight px-3 text-xs font-bold tracking-wide text-highlight-fg uppercase hover:brightness-95">Stage {stage.id} · {stage.title}</Link>}
+            <h1 className="mt-3 text-3xl leading-tight font-bold text-balance text-white sm:text-4xl">{course.title}</h1>
+            {course.subtitle && <p className="mt-2 text-lg text-white/90">{course.subtitle}</p>}
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+              <span className="rounded-full bg-white/15 px-3 py-1 text-white [&_.text-muted]:text-white/85"><CourseRating course={course} /></span>
+              {course.enrolmentCount > 0 && <span className="rounded-full bg-white/15 px-3 py-1 text-white">{course.enrolmentCount.toLocaleString("en-IN")} {course.enrolmentCount === 1 ? "learner" : "learners"}</span>}
+              <span className="rounded-full bg-white/15 px-3 py-1 font-medium text-white">{LEVEL_LABEL[course.level]}</span>
+              <span className="rounded-full bg-white/15 px-3 py-1 font-medium text-white">{TYPE_LABEL[course.type]}</span>
+              <span className="rounded-full bg-white/15 px-3 py-1 font-medium text-white">{course.language}</span>
+            </div>
+            {teachers.length > 0 && (
+              <p className="mt-4 flex flex-wrap items-center gap-2 text-sm">
+                <span aria-hidden="true" className="flex -space-x-2">{teachers.map((t) => <span key={t.id} className="inline-flex size-8 items-center justify-center rounded-full bg-highlight text-xs font-bold text-highlight-fg ring-2 ring-white/70">{initials(t.fullName)}</span>)}</span>
+                <span className="text-white/85">Taught by</span>
+                {teachers.map((t, i) => <span key={t.id}>{i > 0 && ", "}<Link href={`/instructors/${t.id}`} className="font-medium text-white underline">{t.fullName}</Link></span>)}
+              </p>
+            )}
+          </header>
 
-          <section aria-labelledby="outcomes" className="mt-8 rounded-lg border border-neutral-200 bg-white p-5">
-            <h2 id="outcomes" className="text-xl font-semibold">What you will learn</h2>
-            <ul className="mt-3 grid gap-2 sm:grid-cols-2">
-              {course.outcomes.map((o) => <li key={o} className="flex gap-2"><Icon name="check" className="mt-0.5 size-5 shrink-0 text-success" />{o}</li>)}
+          <nav aria-label="On this page" className="sticky top-16 z-20 -mx-1 mt-4 flex gap-1 overflow-x-auto border-b border-neutral-200 bg-bg/95 px-1 py-2 backdrop-blur">
+            {[["outcomes", "What you'll learn"], ["about", "About"], ["syllabus", "Syllabus"], ["teachers", teachers.length > 1 ? "Instructors" : "Instructor"], ...(course.faqs.length ? [["faqs", "Questions"]] : []), ["reviews", "Reviews"]].map(([id, label]) => (
+              <a key={id} href={`#${id}`} className="inline-flex min-h-tap shrink-0 items-center rounded-full px-3 text-sm font-medium text-muted hover:bg-accent-50 hover:text-accent-800">{label}</a>
+            ))}
+          </nav>
+
+          <section aria-labelledby="outcomes" className="mt-8 scroll-mt-32 rounded-2xl border border-accent-100 bg-accent-50 p-5 sm:p-6">
+            <SectionHeading id="outcomes" icon="award" tone="teal" title="What you will learn" />
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+              {course.outcomes.map((o) => <li key={o} className="flex gap-3"><span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg"><Icon name="check" className="size-4" /></span><span>{o}</span></li>)}
             </ul>
           </section>
 
-          <section aria-labelledby="about" className="mt-8">
-            <h2 id="about" className="text-xl font-semibold">About this course</h2>
-            <p className="mt-2 whitespace-pre-line">{course.description}</p>
-            {course.audience.length > 0 && <><h3 className="mt-4 font-semibold">Who it is for</h3><ul className="mt-1 list-disc pl-5">{course.audience.map((a) => <li key={a}>{a}</li>)}</ul></>}
-            {course.prerequisites.length > 0 && <><h3 className="mt-4 font-semibold">Before you start</h3><ul className="mt-1 list-disc pl-5">{course.prerequisites.map((a) => <li key={a}>{a}</li>)}</ul></>}
-            {course.tools.length > 0 && <p className="mt-4 text-sm text-muted">Tools: {course.tools.join(", ")}</p>}
+          <section aria-labelledby="about" className="mt-12 scroll-mt-32">
+            <SectionHeading id="about" icon="file" tone="marigold" title="About this course" />
+            <p className="mt-4 max-w-prose leading-relaxed whitespace-pre-line">{course.description}</p>
+            {(course.audience.length > 0 || course.prerequisites.length > 0) && (
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {course.audience.length > 0 && <InfoCard icon="users" tone="marigold" title="Who it is for" items={course.audience} />}
+                {course.prerequisites.length > 0 && <InfoCard icon="check" tone="rose" title="Before you start" items={course.prerequisites} />}
+              </div>
+            )}
+            {course.tools.length > 0 && (
+              <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
+                <span className="font-medium">Tools covered:</span>
+                {course.tools.map((t) => <span key={t} className="rounded-full border border-neutral-200 bg-white px-3 py-1">{t}</span>)}
+              </div>
+            )}
           </section>
 
-          <section aria-labelledby="syllabus" className="mt-8">
-            <h2 id="syllabus" className="text-xl font-semibold">Syllabus</h2>
-            <p className="mt-1 text-sm text-muted">{course.sections.length} sections, {lessons.length} lessons, {formatDuration(courseMinutes(course))}</p>
+          <section aria-labelledby="syllabus" className="mt-12 scroll-mt-32">
+            <SectionHeading id="syllabus" icon="book" tone="teal" title="Syllabus" />
+            <ul className="mt-4 flex flex-wrap gap-2 text-sm" aria-label="Course size">
+              <li className="inline-flex items-center gap-2 rounded-full bg-accent-50 px-3 py-1.5 font-medium text-accent-800"><Icon name="book" className="size-4" />{course.sections.length} {course.sections.length === 1 ? "section" : "sections"}</li>
+              <li className="inline-flex items-center gap-2 rounded-full bg-accent-50 px-3 py-1.5 font-medium text-accent-800"><Icon name="play" className="size-4" />{lessons.length} {lessons.length === 1 ? "lesson" : "lessons"}</li>
+              <li className="inline-flex items-center gap-2 rounded-full bg-accent-50 px-3 py-1.5 font-medium text-accent-800"><Icon name="clock" className="size-4" />{formatDuration(courseMinutes(course))}</li>
+            </ul>
             <Accordion
-              className="mt-3"
+              className="mt-4 overflow-hidden rounded-2xl border border-neutral-200 bg-white"
               headingLevel={3}
-              items={course.sections.map((sec) => ({
+              items={course.sections.map((sec, si) => ({
                 id: sec.id,
-                title: <span>{sec.title} <span className="text-sm font-normal text-muted">({sec.lessons.length} {sec.lessons.length === 1 ? "lesson" : "lessons"})</span></span>,
+                title: <span className="flex items-center gap-3"><span aria-hidden="true" className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-accent-100 text-xs font-bold text-accent-800">{si + 1}</span><span>{sec.title} <span className="text-sm font-normal text-muted">({sec.lessons.length} {sec.lessons.length === 1 ? "lesson" : "lessons"})</span></span></span>,
                 content: (
                   <ul className="divide-y divide-neutral-200">
                     {sec.lessons.map((l) => (
@@ -144,16 +185,19 @@ export default function CourseDetailPage() {
             />
           </section>
 
-          <section aria-labelledby="teachers" className="mt-8">
-            <h2 id="teachers" className="text-xl font-semibold">{teachers.length > 1 ? "Instructors" : "Instructor"}</h2>
-            <ul className="mt-3 grid gap-4 sm:grid-cols-2">
+          <section aria-labelledby="teachers" className="mt-12 scroll-mt-32">
+            <SectionHeading id="teachers" icon="user" tone="rose" title={teachers.length > 1 ? "Instructors" : "Instructor"} />
+            <ul className="mt-4 grid gap-4 sm:grid-cols-2">
               {teachers.map((t) => {
                 const p = profiles.find((x) => x.userId === t.id);
                 return (
-                  <li key={t.id} className="rounded-lg border border-neutral-200 bg-white p-4">
-                    <Link href={`/instructors/${t.id}`} className="font-semibold underline">{t.fullName}</Link>
-                    <p className="text-sm text-muted">{p?.headline}</p>
-                    <p className="mt-2 line-clamp-3 text-sm">{p?.bio}</p>
+                  <li key={t.id} className="flex gap-4 rounded-2xl border border-neutral-200 bg-white p-5">
+                    <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-base font-bold text-accent-fg">{initials(t.fullName)}</span>
+                    <div className="min-w-0">
+                      <Link href={`/instructors/${t.id}`} className="font-display text-lg font-semibold underline">{t.fullName}</Link>
+                      {p?.headline && <p className="text-sm text-muted">{p.headline}</p>}
+                      {p?.bio && <p className="mt-2 line-clamp-3 text-sm">{p.bio}</p>}
+                    </div>
                   </li>
                 );
               })}
@@ -161,15 +205,15 @@ export default function CourseDetailPage() {
           </section>
 
           {course.faqs.length > 0 && (
-            <section aria-labelledby="faqs" className="mt-8">
-              <h2 id="faqs" className="mb-3 text-xl font-semibold">Questions about this course</h2>
-              <Accordion headingLevel={3} items={course.faqs.map((f, i) => ({ id: `f${i}`, title: f.q, content: <p>{f.a}</p> }))} />
+            <section aria-labelledby="faqs" className="mt-12 scroll-mt-32">
+              <SectionHeading id="faqs" icon="help" tone="marigold" title="Questions about this course" />
+              <Accordion className="mt-4 overflow-hidden rounded-2xl border border-neutral-200 bg-white" headingLevel={3} items={course.faqs.map((f, i) => ({ id: `f${i}`, title: f.q, content: <p>{f.a}</p> }))} />
             </section>
           )}
 
-          <section aria-labelledby="reviews" className="mt-8">
-            <h2 id="reviews" className="text-xl font-semibold">Reviews</h2>
-            {course.ratingCount === 0 ? <p className="mt-3 text-muted">No reviews yet. Learners can review the course once they have started it.</p> : <div className="mt-3 grid gap-6 sm:grid-cols-[10rem_1fr]">
+          <section aria-labelledby="reviews" className="mt-12 scroll-mt-32">
+            <SectionHeading id="reviews" icon="star" tone="teal" title="Reviews" />
+            {course.ratingCount === 0 ? <p className="mt-4 rounded-2xl border border-dashed border-neutral-300 bg-surface p-6 text-center text-muted">No reviews yet. Learners can review the course once they have started it.</p> : <div className="mt-4 grid gap-6 rounded-2xl border border-neutral-200 bg-white p-5 sm:grid-cols-[10rem_1fr]">
               <div>
                 <p className="text-4xl font-semibold">{course.rating.toFixed(1)}</p>
                 <Stars rating={course.rating} />
@@ -179,7 +223,7 @@ export default function CourseDetailPage() {
                 {dist.map((pct, i) => (
                   <li key={i} className="flex items-center gap-2 text-sm">
                     <span className="w-14">{5 - i} stars</span>
-                    <span className="h-2 flex-1 overflow-hidden rounded bg-neutral-200"><span className="block h-full bg-warning" style={{ width: `${pct}%` }} /></span>
+                    <span className="h-2 flex-1 overflow-hidden rounded bg-neutral-200"><span className="block h-full bg-highlight" style={{ width: `${pct}%` }} /></span>
                     <span className="w-10 text-right text-muted">{pct}%</span>
                   </li>
                 ))}
@@ -188,7 +232,7 @@ export default function CourseDetailPage() {
             <ul className="mt-4 grid gap-4">
               {mine.length === 0 && course.ratingCount > 0 && <li className="text-muted">No written reviews yet.</li>}
               {mine.map((r) => (
-                <li key={r.id} className="rounded-lg border border-neutral-200 bg-white p-4">
+                <li key={r.id} className="rounded-2xl border border-neutral-200 bg-white p-5">
                   <div className="flex flex-wrap items-center gap-2"><Stars rating={r.rating} /><span className="font-medium">{r.authorName}</span><span className="text-sm text-muted">{formatDateTime(r.createdAt, "date")}</span></div>
                   <p className="mt-2">{r.text}</p>
                   {r.reply && <p className="mt-3 border-l-4 border-accent-200 pl-3 text-sm"><span className="font-medium">Reply from {r.reply.by}:</span> {r.reply.text}</p>}
@@ -198,8 +242,8 @@ export default function CourseDetailPage() {
           </section>
 
           {related.length > 0 && (
-            <section aria-labelledby="related" className="mt-10">
-              <h2 id="related" className="mb-3 text-xl font-semibold">You may also like</h2>
+            <section aria-labelledby="related" className="mt-14 border-t border-neutral-200 pt-10">
+              <h2 id="related" className="mb-4 text-2xl font-bold">You may also like</h2>
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {related.map((c) => <li key={c.id} className="flex"><div className="flex w-full"><CourseCard course={c} instructors={instructorsOf(c, users).map((u) => u.fullName).join(", ")} /></div></li>)}
               </ul>
@@ -242,8 +286,27 @@ export default function CourseDetailPage() {
         </aside>
       </div>
 
-      <Modal open={!!preview} onClose={() => setPreview(null)} title={preview?.title ?? ""} description="Free preview">
-        {preview && (preview.type === "video" ? <VideoPlayer autoLoad demoId={preview.youtubeId} source={{ kind: "lesson", id: preview.id }} title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} fallback={<CourseCover course={course} stageLabel={stage?.title} className="rounded-lg" />} /> : <MockVideo title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} />)}
+      <Modal size="xl" open={!!preview} onClose={() => setPreview(null)} title={preview?.title ?? ""} description={<span className="inline-flex flex-wrap items-center gap-2"><span className="rounded-full bg-highlight px-2.5 py-0.5 text-xs font-bold text-highlight-fg">Free preview</span><span>{course.title}</span></span>}>
+        {preview && (
+          <div className="grid gap-5">
+            {preview.type === "video" ? <VideoPlayer key={preview.id} autoLoad demoId={preview.youtubeId} source={{ kind: "lesson", id: preview.id }} title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} fallback={<CourseCover course={course} stageLabel={stage?.title} className="rounded-xl" />} className="overflow-hidden rounded-xl shadow-lg" /> : <MockVideo title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} />}
+            <div className="flex flex-col gap-4 rounded-2xl bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+              {previews.length > 1 ? (
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold">More free previews</p>
+                  <ul className="mt-2 flex flex-wrap gap-2">
+                    {previews.filter((l) => l.id !== preview.id).map((l) => (
+                      <li key={l.id}><button type="button" onClick={() => setPreview(l)} className="inline-flex min-h-tap items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 text-sm font-medium hover:border-accent-200 hover:bg-accent-50"><Icon name="play" className="size-4 text-accent" />{l.title}<span className="text-muted">· {l.durationMin} min</span></button></li>
+                    ))}
+                  </ul>
+                </div>
+              ) : <p className="text-sm text-muted">Like what you see? The full course has {lessons.length} lessons.</p>}
+              <div className="flex shrink-0 flex-wrap gap-2">
+                {owned ? <Button href={`/learn/${course.slug}`}>Go to course</Button> : course.pricePaise === 0 ? <Button onClick={() => void enrolFreeNow()}>Enrol for free</Button> : <Button onClick={buyNow}>Buy now · {formatPaise(course.pricePaise)}</Button>}
+              </div>
+            </div>
+          </div>
+        )}
       </Modal>
     </>
   );

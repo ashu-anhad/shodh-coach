@@ -53,7 +53,7 @@ export function Tabs({
 
   return (
     <div className={className}>
-      <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-neutral-200">
+      <div role="tablist" aria-label={label} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-full bg-neutral-100 p-1">
         {tabs.map((tab, index) => {
           const selected = tab.id === active;
           return (
@@ -71,8 +71,8 @@ export function Tabs({
               onClick={() => select(tab.id)}
               onKeyDown={(e) => onKeyDown(e, index)}
               className={cn(
-                "-mb-px shrink-0 border-b-2 px-4 text-sm font-medium",
-                selected ? "border-accent text-accent-800" : "border-transparent text-muted hover:text-text",
+                "shrink-0 rounded-full px-4 text-sm font-semibold transition-colors",
+                selected ? "bg-white text-accent-800 shadow-sm ring-1 ring-neutral-200" : "text-muted hover:bg-white/60 hover:text-text",
               )}
             >
               {tab.label}
@@ -88,7 +88,7 @@ export function Tabs({
           aria-labelledby={`${baseId}-tab-${tab.id}`}
           hidden={tab.id !== active}
           tabIndex={0}
-          className="pt-4"
+          className="pt-6"
         >
           {tab.id === active && tab.content}
         </div>

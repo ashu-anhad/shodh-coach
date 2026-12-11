@@ -16,6 +16,7 @@ import { formatDateTime } from "~/lib/format";
 import { useAppState } from "~/lib/hooks";
 import { decideNameChange, reinstateCertificate, revokeCertificate, saveSettings } from "~/lib/services/admin";
 import type { Certificate } from "~/lib/types";
+import { DialogActions, FormSection } from "~/components/ui/FormParts";
 
 function Criteria() {
   const c = useAppState((s) => s.settings.certificate);
@@ -23,12 +24,16 @@ function Criteria() {
   const [v, setV] = useState({ signatory: c.signatory, title: c.signatoryTitle, pct: String(c.minCompletionPct) });
   const [error, setError] = useState("");
   return (
-    <form noValidate className="grid max-w-xl gap-3" onSubmit={async (e) => { e.preventDefault(); setError(""); await run(() => saveSettings({ certificate: { signatory: v.signatory, signatoryTitle: v.title, minCompletionPct: Number(v.pct) } }), "Certificate settings saved", setError); }}>
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <Input label="Signatory name" value={v.signatory} onChange={(e) => setV({ ...v, signatory: e.target.value })} /><Input label="Signatory title" value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} />
+    <form noValidate className="grid max-w-3xl gap-4" onSubmit={async (e) => { e.preventDefault(); setError(""); await run(() => saveSettings({ certificate: { signatory: v.signatory, signatoryTitle: v.title, minCompletionPct: Number(v.pct) } }), "Certificate settings saved", setError); }}>
+      {error && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
+      <FormSection icon="award" tone="teal" title="When a certificate is issued">
       <Input label="Share of lessons to complete for a certificate (%)" inputMode="numeric" hint="100 means every lesson, including quizzes and assignments." value={v.pct} onChange={(e) => setV({ ...v, pct: e.target.value })} />
-      <div role="note" className="rounded-md border-4 border-double border-accent-700 bg-white p-4 text-center text-sm"><p className="font-display text-lg">Certificate of completion</p><p className="mt-1 text-muted">Preview of the signature block</p><p className="mt-2 font-semibold">{v.signatory}</p><p className="text-muted">{v.title}</p></div>
-      <Button type="submit" className="self-start">Save</Button>
+      </FormSection>
+      <FormSection icon="edit" tone="marigold" title="Signature">
+      <div className="grid gap-4 sm:grid-cols-2"><Input label="Signatory name" value={v.signatory} onChange={(e) => setV({ ...v, signatory: e.target.value })} /><Input label="Signatory title" value={v.title} onChange={(e) => setV({ ...v, title: e.target.value })} /></div>
+      <div role="note" className="rounded-xl border-4 border-double border-accent-700 bg-white p-4 text-center text-sm"><p className="font-display text-lg">Certificate of completion</p><p className="mt-1 text-muted">Preview of the signature block</p><p className="mt-2 font-semibold">{v.signatory}</p><p className="text-muted">{v.title}</p></div>
+      </FormSection>
+      <div className="flex justify-end"><Button type="submit">Save</Button></div>
     </form>
   );
 }
@@ -63,7 +68,7 @@ export default function AdminCertificatesPage() {
         { id: "criteria", label: "Criteria and signature", content: <Criteria /> },
       ]} />
       <Modal open={!!revoke} onClose={() => setRevoke(null)} title={`Revoke ${revoke?.certificateNo ?? ""}`} description="The public check will show it as revoked.">
-        {revoke && <div className="grid gap-3">{error && <p role="alert" className="text-sm text-danger">{error}</p>}<Textarea label="Reason" rows={3} value={reason} onChange={(e) => setReason(e.target.value)} /><Button variant="danger" className="self-start" onClick={async () => { if (await run(() => revokeCertificate(revoke.id, reason), "Certificate revoked", setError)) setRevoke(null); }}>Revoke certificate</Button></div>}
+        {revoke && <div className="grid gap-4">{error && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}<FormSection icon="shield" tone="rose" title="Why"><Textarea label="Reason" hint="Kept in the audit log." rows={4} value={reason} onChange={(e) => setReason(e.target.value)} /></FormSection><DialogActions><Button variant="ghost" onClick={() => setRevoke(null)}>Cancel</Button><Button variant="danger" onClick={async () => { if (await run(() => revokeCertificate(revoke.id, reason), "Certificate revoked", setError)) setRevoke(null); }}>Revoke certificate</Button></DialogActions></div>}
       </Modal>
     </AdminPage>
   );

@@ -14,6 +14,7 @@ import { addToCart } from "~/lib/cart";
 import { formatPaise } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { activeEnrolment, bundleBySlug, bundleValue, instructorsOf } from "~/lib/selectors";
+import { SectionHeading } from "~/components/ui/Section";
 
 export default function BundleDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -42,11 +43,11 @@ export default function BundleDetailPage() {
           <p className="mt-2 text-lg text-muted">{bundle.subtitle}</p>
           <p className="mt-4 whitespace-pre-line">{bundle.description}</p>
           {bundle.extras.length > 0 && (
-            <section aria-labelledby="extras" className="mt-6"><h2 id="extras" className="text-xl font-semibold">Also included</h2>
+            <section aria-labelledby="extras" className="mt-6"><SectionHeading id="extras" icon="info" tone="teal" title="Also included" />
               <ul className="mt-2 list-disc pl-5">{bundle.extras.map((e) => <li key={e}>{e}</li>)}</ul></section>
           )}
           <section aria-labelledby="courses" className="mt-8">
-            <h2 id="courses" className="mb-3 text-xl font-semibold">{included.length} courses{bundle.isLearningPath ? ", in this order" : ""}</h2>
+            <SectionHeading id="courses" icon="tag" tone="marigold" title={<>{included.length} courses{bundle.isLearningPath ? ", in this order" : ""}</>} className="mb-4" />
             <ol className="grid gap-4 sm:grid-cols-2">
               {included.map((c) => <li key={c.id} className="flex"><div className="flex w-full"><CourseCard course={c} instructors={instructorsOf(c, users).map((u) => u.fullName).join(", ")} /></div></li>)}
             </ol>

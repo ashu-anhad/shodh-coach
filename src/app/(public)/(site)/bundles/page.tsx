@@ -7,6 +7,7 @@ import { PageHeader } from "~/components/layout/PageHeader";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { useAppState } from "~/lib/hooks";
 import { bundleValue } from "~/lib/selectors";
+import { SectionHeading } from "~/components/ui/Section";
 
 export default function BundlesPage() {
   const bundles = useAppState((s) => s.bundles);
@@ -23,8 +24,8 @@ export default function BundlesPage() {
     <>
       <PageTitle>Bundles and learning paths</PageTitle>
       <PageHeader title="Bundles and learning paths" description="Several courses at a lower price than buying them one by one." />
-      {paths.length > 0 && <section aria-labelledby="paths" className="mb-10"><h2 id="paths" className="mb-3 text-xl font-semibold">Learning paths</h2>{grid(paths)}</section>}
-      {rest.length > 0 && <section aria-labelledby="bundles"><h2 id="bundles" className="mb-3 text-xl font-semibold">Bundles</h2>{grid(rest)}</section>}
+      {paths.length > 0 && <section aria-labelledby="paths" className="mb-10"><SectionHeading id="paths" icon="tag" tone="teal" title="Learning paths" className="mb-4" />{grid(paths)}</section>}
+      {rest.length > 0 && <section aria-labelledby="bundles"><SectionHeading id="bundles" icon="tag" tone="marigold" title="Bundles" className="mb-4" />{grid(rest)}</section>}
     </>
   );
 }

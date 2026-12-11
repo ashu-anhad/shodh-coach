@@ -9,6 +9,7 @@ import { Input } from "~/components/ui/fields";
 import { Button } from "~/components/ui/Button";
 import { useAppState } from "~/lib/hooks";
 import { rank } from "~/lib/search";
+import { SectionHeading } from "~/components/ui/Section";
 
 export default function HelpPage() {
   const articles = useAppState((s) => s.helpArticles);
@@ -24,7 +25,7 @@ export default function HelpPage() {
       {results.length === 0 && <p className="text-muted">No articles match. Try different words, or <Link className="underline" href="/contact">contact us</Link>.</p>}
       <div className="grid gap-8">
         {groups.map((g) => (
-          <section key={g} aria-labelledby={`c-${g}`}><h2 id={`c-${g}`} className="mb-2 text-xl font-semibold">{g}</h2>
+          <section key={g} aria-labelledby={`c-${g}`}><SectionHeading id={`c-${g}`} icon="help" tone="teal" title={<>{g}</>} className="mb-4" />
             <ul className="grid gap-1">{results.filter((a) => a.category === g).map((a) => <li key={a.id}><Link href={`/help/${a.slug}`} className="inline-flex min-h-tap items-center underline">{a.title}</Link></li>)}</ul></section>
         ))}
       </div>

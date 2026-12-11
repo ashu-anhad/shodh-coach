@@ -12,6 +12,7 @@ import { formatPaise } from "~/lib/format";
 import { useAppState } from "~/lib/hooks";
 import { slotsFor } from "~/lib/services/mentoring";
 import { groupByLocalDay } from "~/lib/slots";
+import { SectionHeading } from "~/components/ui/Section";
 
 export default function MentorPage() {
   const { id } = useParams<{ id: string }>();
@@ -44,7 +45,7 @@ export default function MentorPage() {
       </dl>
 
       <section aria-labelledby="slots" className="mt-8">
-        <h2 id="slots" className="text-xl font-semibold">Available times (next 14 days, {zone === "Asia/Kolkata" ? "IST" : zone})</h2>
+        <SectionHeading id="slots" icon="calendar" tone="teal" title={<>Available times (next 14 days, {zone === "Asia/Kolkata" ? "IST" : zone})</>} />
         <div role="group" aria-label="Session length" className="mt-3 flex gap-2">
           {([30, 60] as const).map((d) => (
             <button key={d} type="button" aria-pressed={duration === d} onClick={() => setDuration(d)} className={`min-h-tap rounded-md border px-4 text-sm font-medium ${duration === d ? "border-accent bg-accent text-accent-fg" : "border-neutral-300 bg-white"}`}>

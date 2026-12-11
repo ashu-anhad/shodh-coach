@@ -84,16 +84,16 @@ export default function DoubtInboxPage() {
                 {open.replies.map((r) => <div key={r.id} className={`rounded-md p-3 ${r.role === "staff" ? "bg-accent-50" : "bg-neutral-50"}`}><p className="text-sm font-medium">{r.byName} <span className="font-normal text-muted">· {formatDateTime(r.createdAt, "datetime", user?.timeZone)}</span></p><p className="whitespace-pre-line">{r.text}</p></div>)}
               </div>
               {open.rating && <p className="mt-2 text-sm" role="status">The learner rated the last answer {open.rating === "helpful" ? "helpful" : "not helpful"}.</p>}
-              {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
+              {error && <p role="alert" className="mt-3 rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
               {user && can(user, "doubt.answer") && (
-                <form noValidate className="mt-3 grid gap-2" onSubmit={async (e) => {
+                <form noValidate className="mt-4 grid gap-3 rounded-2xl border border-accent-100 bg-accent-50 p-4" onSubmit={async (e) => {
                   e.preventDefault();
                   setError("");
                   if (reply.trim().length < 5) return setError("Write an answer of at least 5 characters.");
                   try { await staffReplyDoubt(open.id, user.id, reply); setReply(""); toast.success("Answer sent"); } catch (err) { setError(errorMessage(err)); }
                 }}>
                   <Textarea label="Your answer" rows={4} value={reply} onChange={(e) => setReply(e.target.value)} />
-                  <div className="flex flex-wrap gap-2"><Button type="submit">Send answer</Button>{(open.status === "open" || open.status === "reopened") && <Button type="button" variant="secondary" onClick={() => staffTakeDoubt(open.id).catch((err) => setError(errorMessage(err)))}>Mark in progress</Button>}</div>
+                  <div className="flex flex-wrap justify-end gap-2">{(open.status === "open" || open.status === "reopened") && <Button type="button" variant="secondary" onClick={() => staffTakeDoubt(open.id).catch((err) => setError(errorMessage(err)))}>Mark in progress</Button>}<Button type="submit">Send answer</Button></div>
                 </form>
               )}
             </>

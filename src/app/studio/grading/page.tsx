@@ -10,6 +10,7 @@ import { Button } from "~/components/ui/Button";
 import { EmptyState } from "~/components/ui/EmptyState";
 import { Modal } from "~/components/ui/Modal";
 import { Select, Textarea } from "~/components/ui/fields";
+import { DialogActions, FormSection } from "~/components/ui/FormParts";
 import { Tabs } from "~/components/ui/Tabs";
 import { downloadText } from "~/lib/calendar";
 import { formatDateTime } from "~/lib/format";
@@ -37,16 +38,25 @@ function GradeForm({ sub, onDone }: { sub: Submission; onDone: () => void }) {
   };
 
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-4">
       <p className="text-sm text-muted">{learner} · submitted {formatDateTime(sub.submittedAt)}{sub.fileName && <> · file: {sub.fileName}</>}</p>
-      <div className="max-h-48 overflow-y-auto rounded-md bg-neutral-50 p-3"><p className="whitespace-pre-line">{sub.text}</p></div>
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      <fieldset className="grid gap-2"><legend className="mb-1 font-medium">Rubric (0 to {RUBRIC_MAX} each)</legend>
+      <FormSection icon="file" tone="teal" title="The submission">
+        <div className="max-h-56 overflow-y-auto rounded-xl border border-neutral-200 bg-white p-4"><p className="whitespace-pre-line">{sub.text}</p></div>
+      </FormSection>
+      {error && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
+      <FormSection icon="star" tone="marigold" title="Rubric" hint={`0 to ${RUBRIC_MAX} for each criterion`}>
+        <div className="grid gap-4 sm:grid-cols-2">
         {assignment.rubric.map((r, i) => <Select key={r} label={r} value={scores[i] < 0 ? "" : String(scores[i])} placeholder="Score" onChange={(e) => setScores(scores.map((x, j) => (j === i ? Number(e.target.value) : x)))} options={Array.from({ length: RUBRIC_MAX + 1 }, (_, n) => ({ value: String(n), label: String(n) }))} />)}
-      </fieldset>
-      <p className="text-sm" role="status">Grade: <strong>{complete ? `${rubricGrade(scores)}/100` : "score every criterion"}</strong></p>
-      <Textarea label="Feedback for the learner" rows={4} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
-      <div className="flex flex-wrap gap-2"><Button loading={busy} disabled={!complete} onClick={() => submit("graded")}>Save grade</Button><Button variant="secondary" loading={busy} disabled={!complete} onClick={() => submit("revision")}>Request a revision</Button></div>
+        </div>
+        <p className="rounded-xl bg-accent-50 px-4 py-3 text-sm text-accent-800" role="status">Grade: <strong className="text-base">{complete ? `${rubricGrade(scores)}/100` : "score every criterion"}</strong></p>
+      </FormSection>
+      <FormSection icon="chat" tone="rose" title="Feedback">
+        <Textarea label="Feedback for the learner" rows={5} value={feedback} onChange={(e) => setFeedback(e.target.value)} />
+      </FormSection>
+      <DialogActions note={complete ? undefined : "Score every criterion to save."}>
+        <Button variant="secondary" loading={busy} disabled={!complete} onClick={() => submit("revision")}>Request a revision</Button>
+        <Button loading={busy} disabled={!complete} onClick={() => submit("graded")}>Save grade</Button>
+      </DialogActions>
     </div>
   );
 }
@@ -110,7 +120,7 @@ export default function GradingPage() {
         ) },
         { id: "book", label: "Gradebook", content: <Gradebook /> },
       ]} />
-      <Modal open={!!sub} onClose={() => setGrading(null)} title="Grade assignment">{sub && <GradeForm key={sub.id} sub={sub} onDone={() => setGrading(null)} />}</Modal>
+      <Modal size="lg" open={!!sub} onClose={() => setGrading(null)} title="Grade assignment">{sub && <GradeForm key={sub.id} sub={sub} onDone={() => setGrading(null)} />}</Modal>
     </NeedPermission>
   );
 }

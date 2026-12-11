@@ -15,6 +15,7 @@ import { Button } from "~/components/ui/Button";
 import { EmptyState } from "~/components/ui/EmptyState";
 import { FormField } from "~/components/ui/FormField";
 import { Checkbox, Input, Select, Textarea } from "~/components/ui/fields";
+import { FormSection } from "~/components/ui/FormParts";
 import { STATES } from "~/data/taxonomy";
 import { removeFromCart, useCart } from "~/lib/cart";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
@@ -24,6 +25,7 @@ import { createOrder } from "~/lib/services/orders";
 import { useNow } from "~/lib/useNow";
 import { useQuote } from "~/lib/useQuote";
 import type { Order } from "~/lib/types";
+import { SectionHeading } from "~/components/ui/Section";
 
 const schema = z.object({
   name: z.string().min(2, "Enter the billing name."),
@@ -94,21 +96,29 @@ function Checkout() {
       <div className="grid gap-8 lg:grid-cols-[1fr_24rem]">
         <form noValidate className="grid gap-4" onSubmit={form.handleSubmit(submit)} aria-label="Billing details">
           {!user?.emailVerified && <p role="alert" className="rounded-md bg-warning-50 p-3 text-sm">Verify your email before buying. Use “Resend email” in the banner above.</p>}
-          {error && <p role="alert" className="rounded-md bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
-          <h2 className="text-xl font-semibold">Billing details</h2>
-          <FormField control={form.control} name="name" label="Name">{(f) => <Input autoComplete="name" {...f} />}</FormField>
-          <FormField control={form.control} name="email" label="Email for the invoice">{(f) => <Input type="email" autoComplete="email" {...f} />}</FormField>
+          {error && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
+          <SectionHeading icon="receipt" tone="teal" title="Billing details" description="Printed on your invoice." />
+          <FormSection icon="user" tone="teal" title="Who is paying">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField control={form.control} name="name" label="Name">{(f) => <Input autoComplete="name" {...f} />}</FormField>
+              <FormField control={form.control} name="email" label="Email for the invoice">{(f) => <Input type="email" autoComplete="email" {...f} />}</FormField>
+            </div>
+            {gstRegistered(app.settings.tax) && <FormField control={form.control} name="gstin" label="GSTIN (optional)" hint="Add it for a business invoice.">{(f) => <Input autoCapitalize="characters" {...f} />}</FormField>}
+          </FormSection>
+          <FormSection icon="home" tone="marigold" title="Billing address">
           <FormField control={form.control} name="stateCode" label="State" hint={gstRegistered(app.settings.tax) ? "Decides CGST and SGST (same state) or IGST." : "Printed on your bill as the place of supply."}>{(f) => <Select placeholder="Choose your state" options={STATES.map((s) => ({ value: s.code, label: s.name }))} {...f} />}</FormField>
           <FormField control={form.control} name="address" label="Address">{(f) => <Textarea rows={3} autoComplete="street-address" {...f} />}</FormField>
-          {gstRegistered(app.settings.tax) && <FormField control={form.control} name="gstin" label="GSTIN (optional)" hint="Add it for a business invoice.">{(f) => <Input autoCapitalize="characters" {...f} />}</FormField>}
+          </FormSection>
+          <FormSection icon="shield" tone="rose" title="Terms">
           <FormField control={form.control} name="acceptTerms" label="Terms">
             {(f) => <Checkbox checked={f.value} onChange={(e) => f.onChange(e.target.checked)} onBlur={f.onBlur} name={f.name} error={f.error} label={<>I accept the <Link className="underline" href="/legal/terms" target="_blank">Terms of use</Link> and the <Link className="underline" href="/legal/refund" target="_blank">Refund policy</Link></>} />}
           </FormField>
+          </FormSection>
           <Button type="submit" size="lg" loading={form.formState.isSubmitting} className="self-start">{free ? "Complete enrolment" : "Place order and pay"}</Button>
         </form>
 
-        <aside aria-label="Order summary" className="h-fit rounded-xl border border-neutral-200 bg-white p-4">
-          <h2 className="mb-2 text-xl font-semibold">Your order</h2>
+        <aside aria-label="Order summary" className="h-fit rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm lg:sticky lg:top-24">
+          <SectionHeading icon="receipt" tone="marigold" title="Your order" className="mb-4" />
           {q.notices.length > 0 && <ul role="status" className="mb-3 grid gap-1 rounded-md bg-warning-50 p-3 text-sm">{q.notices.map((n) => <li key={n}>{n}</li>)}</ul>}
           <OrderSummary lines={q.lines} subtotalPaise={q.subtotalPaise} discountPaise={q.discountPaise} totalPaise={q.totalPaise} couponCode={q.coupon?.code} buyerStateCode={stateCode || undefined} sellerStateCode={app.settings.tax.stateCode} onRemove={direct ? undefined : (l) => removeFromCart({ type: l.type as "course" | "bundle" | "session", id: l.id })} />
           <form className="mt-4 grid gap-2 border-t border-neutral-200 pt-4" onSubmit={(e) => { e.preventDefault(); setCoupon(couponInput.trim().toUpperCase()); }}>

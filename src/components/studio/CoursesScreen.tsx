@@ -84,7 +84,7 @@ export function CoursesScreen() {
           {FILTERS.map((f) => (
             <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}
               className={`inline-flex min-h-tap shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-medium ${filter === f.id ? "border-accent bg-accent text-accent-fg" : "border-neutral-300 bg-white hover:bg-neutral-100"}`}>
-              {f.label}<span className={`rounded-full px-2 text-xs ${filter === f.id ? "bg-white/20" : "bg-neutral-100"}`}>{counts[f.id]}</span>
+              {f.label}<span className={`rounded-full px-2 text-xs ${filter === f.id ? "bg-white font-semibold text-accent-800" : "bg-neutral-100"}`}>{counts[f.id]}</span>
             </button>
           ))}
         </div>

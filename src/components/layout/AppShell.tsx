@@ -62,8 +62,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   href={item.href}
                   aria-current={isActive(pathname, item.href) ? "page" : undefined}
                   className={cn(
-                    "flex min-h-tap items-center gap-3 rounded-md px-3 text-sm font-medium",
-                    isActive(pathname, item.href) ? "bg-accent-100 text-accent-800" : "text-text hover:bg-neutral-100",
+                    "flex min-h-tap items-center gap-3 rounded-xl px-3 text-sm font-semibold transition-colors",
+                    isActive(pathname, item.href) ? "bg-accent text-accent-fg shadow-sm" : "text-text hover:bg-accent-50 hover:text-accent-800",
                   )}
                 >
                   <Icon name={item.icon} />
@@ -92,7 +92,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             aria-current={isActive(pathname, item.href) ? "page" : undefined}
             className={cn(
               "flex flex-1 flex-col items-center justify-center gap-0.5 py-2 text-xs",
-              isActive(pathname, item.href) ? "text-accent-800" : "text-muted",
+              isActive(pathname, item.href) ? "font-semibold text-accent-800 [&>svg]:rounded-full [&>svg]:bg-accent-100 [&>svg]:p-0.5" : "text-muted",
             )}
           >
             <Icon name={item.icon} />

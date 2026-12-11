@@ -1,5 +1,5 @@
 import "@fontsource-variable/inter";
-import "@fontsource-variable/fraunces";
+import "@fontsource-variable/baloo-2";
 import "@fontsource-variable/sora";
 import "./globals.css";
 
@@ -14,7 +14,7 @@ import { SkipLink } from "~/components/layout/SkipLink";
 import { SiteAnalytics } from "~/components/layout/SiteAnalytics";
 import { ClientSetup } from "~/components/layout/ClientSetup";
 
-export const viewport: Viewport = { themeColor: "#0B4F5C" };
+export const viewport: Viewport = { themeColor: "#0F766E" };
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),

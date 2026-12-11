@@ -20,12 +20,14 @@ import { CurriculumEditor } from "./CurriculumEditor";
 import { useCoursesBase } from "./courseBase";
 import { DirtyProvider, useDirtyState } from "./EditorParts";
 import { COURSE_STATUS } from "./status";
+import type { IconName } from "~/components/layout/Icon";
+import { SectionHeading, type SectionTone } from "~/components/ui/Section";
 
-const STEPS: { id: EditorStep; label: string; help: string }[] = [
-  { id: "basics", label: "Basics", help: "Title, description, stage and instructors" },
-  { id: "curriculum", label: "Curriculum", help: "Sections, lessons, quizzes and assignments" },
-  { id: "pricing", label: "Pricing", help: "Price, sale and access" },
-  { id: "page", label: "Course page", help: "Cover, web address and search" },
+const STEPS: { id: EditorStep; label: string; help: string; icon: IconName; tone: SectionTone }[] = [
+  { id: "basics", label: "Basics", help: "Title, description, stage and instructors", icon: "edit", tone: "teal" },
+  { id: "curriculum", label: "Curriculum", help: "Sections, lessons, quizzes and assignments", icon: "book", tone: "marigold" },
+  { id: "pricing", label: "Pricing", help: "Price, sale and access", icon: "tag", tone: "rose" },
+  { id: "page", label: "Course page", help: "Cover, web address and search", icon: "search", tone: "teal" },
 ];
 const isStep = (s: string | null): s is EditorStep => STEPS.some((x) => x.id === s);
 
@@ -54,6 +56,7 @@ function Editor({ course }: { course: Course }) {
   const ready = useMemo(() => courseReadiness({ quizzes }, course), [quizzes, course]);
   const raw = params.get("step");
   const step: EditorStep = isStep(raw) ? raw : "basics";
+  const current = STEPS.find((s) => s.id === step) ?? STEPS[0];
   const isNew = params.get("new") === "1";
   const manage = !!user && can(user, "course.manage");
   const status = COURSE_STATUS[course.status];
@@ -100,7 +103,7 @@ function Editor({ course }: { course: Course }) {
                   <li key={s.id} className="min-w-0">
                     <button type="button" onClick={() => go(s.id)} aria-current={active ? "step" : undefined}
                       className={`flex min-h-tap w-full items-center gap-3 rounded-md px-3 py-2 text-left ${active ? "bg-accent text-accent-fg" : "hover:bg-neutral-100"}`}>
-                      <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? "bg-white/20" : n ? "bg-warning-50 text-warning-800" : "bg-success-50 text-success-800"}`}>{n ? i + 1 : "✓"}</span>
+                      <span aria-hidden="true" className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${active ? "bg-white text-accent-800" : n ? "bg-warning-50 text-warning-800" : "bg-success-50 text-success-800"}`}>{n ? i + 1 : "✓"}</span>
                       <span className="min-w-0"><span className="block font-medium">{s.label}</span>
                         <span className={`hidden text-xs lg:block ${active ? "opacity-90" : "text-muted"}`}>{dirty[s.id] ? "Unsaved changes" : n ? `${n} to finish` : "Complete"}</span></span>
                       <span className="sr-only">{dirty[s.id] ? ", unsaved changes" : n ? `, ${n} to finish` : ", complete"}</span>
@@ -126,8 +129,8 @@ function Editor({ course }: { course: Course }) {
         </aside>
 
         <section id="editor-step" tabIndex={-1} aria-labelledby="step-title" className="min-w-0 scroll-mt-4 outline-none">
-          <h2 id="step-title" className="text-xl font-semibold">{STEPS.find((s) => s.id === step)?.label}</h2>
-          <p className="mb-4 text-sm text-muted">{STEPS.find((s) => s.id === step)?.help}</p>
+          <SectionHeading id="step-title" icon={current.icon} tone={current.tone} title={current.label} description={current.help} />
+          <div className="mb-4" />
           {ready.items.some((i) => i.step === step) && (course.status === "draft" || course.status === "in_review") && (
             <ul className="mb-4 grid gap-1 rounded-md bg-warning-50 p-3 text-sm text-warning-800 lg:hidden">{ready.items.filter((i) => i.step === step).map((i) => <li key={i.text}>○ {i.text}</li>)}</ul>
           )}

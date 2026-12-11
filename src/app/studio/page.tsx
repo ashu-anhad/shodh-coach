@@ -14,6 +14,7 @@ import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { can } from "~/lib/permissions";
 import { type CourseInsights, courseInsights, scopedCourses } from "~/lib/studio";
 import type { Course } from "~/lib/types";
+import { SectionHeading } from "~/components/ui/Section";
 
 function Tile({ label, value, href, hint }: { label: string; value: string | number; href?: string; hint?: string }) {
   const body = <><dt className="text-sm text-muted">{label}</dt><dd className="mt-1 text-2xl font-semibold">{value}</dd>{hint && <p className="mt-1 text-xs text-muted">{hint}</p>}</>;
@@ -57,12 +58,12 @@ export default function StudioHomePage() {
         {manage && <Tile label="Course sales" value={formatPaise(totals.revenue)} hint="Direct purchases, after discounts" />}
       </dl>
 
-      {drafts.length > 0 && <section aria-labelledby="drafts" className="mt-8"><h2 id="drafts" className="mb-2 text-xl font-semibold">In progress</h2>
+      {drafts.length > 0 && <section aria-labelledby="drafts" className="mt-8"><SectionHeading id="drafts" icon="chart" tone="teal" title="In progress" className="mb-4" />
         <ul className="grid gap-2">{drafts.map((r) => <li key={r.course.id} className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-200 bg-white p-3"><Link className="font-medium underline" href={`/studio/courses/${r.course.id}`}>{r.course.title}</Link><Badge tone={COURSE_STATUS[r.course.status].tone}>{COURSE_STATUS[r.course.status].label}</Badge>{r.course.reviewNote && <span className="text-sm text-danger">Needs changes: {r.course.reviewNote}</span>}</li>)}</ul></section>}
 
-      {manage && mine.length > 0 && <section aria-labelledby="insights" className="mt-8"><h2 id="insights" className="mb-2 text-xl font-semibold">Course insights</h2><Table caption="Insights for each of your courses" columns={columns} rows={mine} rowKey={(r) => r.course.id} /></section>}
+      {manage && mine.length > 0 && <section aria-labelledby="insights" className="mt-8"><SectionHeading id="insights" icon="book" tone="marigold" title="Course insights" className="mb-4" /><Table caption="Insights for each of your courses" columns={columns} rows={mine} rowKey={(r) => r.course.id} /></section>}
 
-      {upcoming.length > 0 && <section aria-labelledby="up" className="mt-8"><h2 id="up" className="mb-2 text-xl font-semibold">Upcoming sessions</h2>
+      {upcoming.length > 0 && <section aria-labelledby="up" className="mt-8"><SectionHeading id="up" icon="video" tone="rose" title="Upcoming sessions" className="mb-4" />
         <ul className="grid gap-2">{upcoming.map((s) => <li key={s.id} className="rounded-md border border-neutral-200 bg-white p-3"><Link className="font-medium underline" href={`/studio/sessions/${s.id}`}>{s.title}</Link><p className="text-sm text-muted">{formatDateTime(s.startsAt, "datetime", user.timeZone)} · {s.registered}{s.capacity ? ` of ${s.capacity}` : ""} registered</p></li>)}</ul></section>}
     </>
   );

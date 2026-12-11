@@ -19,6 +19,7 @@ import { errorMessage } from "~/lib/services/base";
 import { cancelSession, endSession, markAttendance } from "~/lib/services/studio";
 import { toCsv } from "~/lib/studio";
 import { toast } from "~/lib/toast";
+import { SectionHeading } from "~/components/ui/Section";
 
 export default function StudioSessionPage() {
   const { id } = useParams<{ id: string }>();
@@ -45,7 +46,7 @@ export default function StudioSessionPage() {
       {error && <p role="alert" className="mb-3 rounded-md bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
 
       <section aria-labelledby="regs">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h2 id="regs" className="text-xl font-semibold">Registrations ({list.length}{session.capacity ? ` of ${session.capacity}` : ""})</h2>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2"><SectionHeading id="regs" icon="video" tone="teal" title={<>Registrations ({list.length}{session.capacity ? ` of ${session.capacity}` : ""})</>} />
           <Button size="sm" variant="secondary" onClick={() => downloadText(`${session.slug}-registrations.csv`, toCsv([["name", "email", "status", "registered at"], ...list.map((r) => [r.name, r.email, r.status, r.createdAt])]), "text/csv")}>Export CSV</Button></div>
         {list.length === 0 ? <p className="text-muted">Nobody has registered yet.</p> : (
           <div className="relative overflow-x-auto"><table className="w-full text-left text-sm"><caption className="sr-only">Registrations</caption>
@@ -70,7 +71,7 @@ export default function StudioSessionPage() {
         </section>
       )}
 
-      <Modal open={edit} onClose={() => setEdit(false)} title="Edit session"><SessionForm session={session} onDone={() => setEdit(false)} /></Modal>
+      <Modal size="lg" open={edit} onClose={() => setEdit(false)} title="Edit session"><SessionForm session={session} onDone={() => setEdit(false)} /></Modal>
       <Modal open={confirm} onClose={() => setConfirm(false)} title="Cancel this session?" description="Registered people are told, and paid tickets are refunded."
         footer={<><Button variant="ghost" onClick={() => setConfirm(false)}>Keep it</Button><Button variant="danger" onClick={async () => { await run(() => cancelSession(session.id), "Session cancelled"); setConfirm(false); }}>Yes, cancel it</Button></>}><p>{list.length} {list.length === 1 ? "person is" : "people are"} registered.</p></Modal>
     </>

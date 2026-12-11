@@ -17,6 +17,7 @@ import { useAppState } from "~/lib/hooks";
 import { saveMentorProfile } from "~/lib/services/admin";
 import { cancelSession } from "~/lib/services/studio";
 import type { LiveSession, Mentor } from "~/lib/types";
+import { DialogActions, FormSection } from "~/components/ui/FormParts";
 
 function MentorForm({ mentor, onDone }: { mentor: Mentor; onDone: () => void }) {
   const run = useAction();
@@ -24,14 +25,22 @@ function MentorForm({ mentor, onDone }: { mentor: Mentor; onDone: () => void }) 
   const [error, setError] = useState("");
   const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
   return (
-    <form noValidate className="grid gap-3" onSubmit={async (e) => { e.preventDefault(); if (await run(() => saveMentorProfile(mentor.userId, { headline: v.headline, bio: v.bio, expertise: list(v.expertise), tools: list(v.tools), price30Paise: Math.round(Number(v.p30) * 100), price60Paise: Math.round(Number(v.p60) * 100) }), "Mentor saved", setError)) onDone(); }}>
-      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    <form noValidate className="grid gap-4" onSubmit={async (e) => { e.preventDefault(); if (await run(() => saveMentorProfile(mentor.userId, { headline: v.headline, bio: v.bio, expertise: list(v.expertise), tools: list(v.tools), price30Paise: Math.round(Number(v.p30) * 100), price60Paise: Math.round(Number(v.p60) * 100) }), "Mentor saved", setError)) onDone(); }}>
+      {error && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
+      <FormSection icon="user" tone="teal" title="Profile">
       <Input label="Headline" value={v.headline} onChange={(e) => setV({ ...v, headline: e.target.value })} />
       <Textarea label="Bio" rows={3} value={v.bio} onChange={(e) => setV({ ...v, bio: e.target.value })} />
+      </FormSection>
+      <FormSection icon="award" tone="marigold" title="Expertise">
+      <div className="grid gap-4 sm:grid-cols-2">
       <Input label="Expertise" hint="Separate with commas." value={v.expertise} onChange={(e) => setV({ ...v, expertise: e.target.value })} />
       <Input label="Tools" hint="Separate with commas." value={v.tools} onChange={(e) => setV({ ...v, tools: e.target.value })} />
+      </div>
+      </FormSection>
+      <FormSection icon="tag" tone="rose" title="Prices" hint="Including GST">
       <div className="grid gap-3 sm:grid-cols-2"><Input label="30 minutes (₹)" inputMode="decimal" value={v.p30} onChange={(e) => setV({ ...v, p30: e.target.value })} /><Input label="60 minutes (₹)" inputMode="decimal" value={v.p60} onChange={(e) => setV({ ...v, p60: e.target.value })} /></div>
-      <Button type="submit" className="self-start">Save mentor</Button>
+      </FormSection>
+      <DialogActions><Button type="submit">Save mentor</Button></DialogActions>
     </form>
   );
 }
@@ -73,7 +82,7 @@ export default function AdminSessionsPage() {
           <div className="grid gap-4"><DataTable rows={app.mentors} columns={mCols} rowKey={(m) => m.userId} caption="Mentors" csvName="mentors" />
             {candidates.length > 0 && <form className="flex flex-wrap items-end gap-2" onSubmit={async (e) => { e.preventDefault(); if (await run(() => saveMentorProfile(add, {}), "Mentor profile created")) setAdd(""); }}><Select label="Add a mentor profile for" value={add} onChange={(e) => setAdd(e.target.value)} placeholder="Choose a user with the mentor role" options={candidates.map((u) => ({ value: u.id, label: u.fullName }))} /><Button type="submit" disabled={!add}>Create profile</Button></form>}</div>) },
       ]} />
-      <Modal open={!!edit} onClose={() => setEdit(null)} title={`Edit ${edit ? name(edit.userId) : ""}`}>{edit && <MentorForm key={edit.userId} mentor={edit} onDone={() => setEdit(null)} />}</Modal>
+      <Modal size="lg" open={!!edit} onClose={() => setEdit(null)} title={`Edit ${edit ? name(edit.userId) : ""}`}>{edit && <MentorForm key={edit.userId} mentor={edit} onDone={() => setEdit(null)} />}</Modal>
     </AdminPage>
   );
 }

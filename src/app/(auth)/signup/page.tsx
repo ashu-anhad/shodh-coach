@@ -8,6 +8,7 @@ import { z } from "zod";
 
 import { GoogleButton } from "~/components/auth/GoogleButton";
 import { PageTitle } from "~/components/layout/PageTitle";
+import { Icon } from "~/components/layout/Icon";
 import { Button } from "~/components/ui/Button";
 import { FormField } from "~/components/ui/FormField";
 import { Checkbox, Input } from "~/components/ui/fields";
@@ -73,7 +74,7 @@ export default function SignupPage() {
       <p className="mt-1 text-muted">Free to join. Tell us about your PhD next so we can show you the right stage.</p>
 
       <form className="mt-6 flex flex-col gap-4" noValidate onSubmit={form.handleSubmit(onSubmit)}>
-        {formError && <p role="alert" className="rounded-md bg-danger-50 p-3 text-sm text-danger-800">{formError}</p>}
+        {formError && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{formError}</p>}
         <FormField control={form.control} name="fullName" label="Full name">{(f) => <Input autoComplete="name" {...f} />}</FormField>
         <FormField control={form.control} name="email" label="Email">{(f) => <Input type="email" autoComplete="email" {...f} />}</FormField>
         <FormField control={form.control} name="password" label="Password" hint="At least 10 characters. Avoid common passwords.">
@@ -88,8 +89,8 @@ export default function SignupPage() {
           </p>
         )}
 
-        <fieldset className="flex flex-col gap-3 rounded-md border border-neutral-200 p-3">
-          <legend className="px-1 text-sm font-medium">Policies</legend>
+        <fieldset className="flex flex-col gap-3 rounded-2xl border border-accent-100 bg-accent-50 p-4">
+          <legend className="flex items-center gap-2 rounded-full bg-white px-2.5 py-0.5 text-sm font-semibold text-accent-800 ring-1 ring-accent-100"><Icon name="shield" className="size-4" />Policies</legend>
           <FormField control={form.control} name="acceptTerms" label="Terms">
             {(f) => <Checkbox name={f.name} label={<>I accept the <Link href="/legal/terms" target="_blank" className="text-accent-800 underline">Terms of Use</Link></>} error={f.error} checked={f.value} onChange={(e) => f.onChange(e.target.checked)} onBlur={f.onBlur} />}
           </FormField>

@@ -49,7 +49,7 @@ export default function AdminDoubtsPage() {
     <AdminPage title="Doubt monitor" description="Every doubt across the platform, with answer deadlines." permission={["support.manage"]}>
       <DataTable rows={rows} columns={columns} rowKey={(x) => x.id} caption="Doubts" csvName="doubts" searchText={(x) => `${x.title ?? ""} ${x.text} ${name(x.userId)}`}
         filters={<><Select label="Status" value={status} onChange={(e) => setStatus(e.target.value)} placeholder="All" options={Object.entries(DOUBT_STATUS).map(([value, v]) => ({ value, label: v.label }))} /><Checkbox label="Overdue only" checked={overdue} onChange={(e) => setOverdue(e.target.checked)} /></>} />
-      <Modal open={!!d} onClose={() => setOpen(null)} title={d ? (d.title ?? "Doubt") : ""} description={d ? `${name(d.userId)} · ${DOUBT_STATUS[d.status].label}` : ""}>
+      <Modal size="lg" open={!!d} onClose={() => setOpen(null)} title={d ? (d.title ?? "Doubt") : ""} description={d ? `${name(d.userId)} · ${DOUBT_STATUS[d.status].label}` : ""}>
         {d && (
           <div className="grid gap-3 text-sm">
             <p className="rounded-md bg-neutral-50 p-3 whitespace-pre-line">{d.text}</p>

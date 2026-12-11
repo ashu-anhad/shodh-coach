@@ -88,9 +88,9 @@ function BookingCard({ b, now }: { b: MentoringBooking; now: number | null }) {
         </details>
       )}
 
-      <Modal open={resched} onClose={() => setResched(false)} title="Choose a new time" description={`Free until ${CANCEL_FREE_HOURS} hours before. You can reschedule ${MAX_RESCHEDULES} times.`}>
+      <Modal size="lg" open={resched} onClose={() => setResched(false)} title="Choose a new time" description={`Free until ${CANCEL_FREE_HOURS} hours before. You can reschedule ${MAX_RESCHEDULES} times.`}>
         {slots.length === 0 ? <p>No other times are open in the next 14 days.</p> : (
-          <ul className="grid max-h-72 gap-2 overflow-y-auto">
+          <ul className="grid max-h-96 gap-2 overflow-y-auto sm:grid-cols-2">
             {slots.filter((s) => s.start !== b.startsAt).map((s) => <li key={s.start}><Button fullWidth variant="secondary" onClick={async () => { await act(() => rescheduleBooking(b.id, s.start), "Rescheduled"); setResched(false); }}>{formatDateTime(s.start, "datetime", zone)}</Button></li>)}
           </ul>
         )}

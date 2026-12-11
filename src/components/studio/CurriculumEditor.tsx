@@ -6,13 +6,14 @@ import { CSS } from "@dnd-kit/utilities";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
-import { Icon } from "~/components/layout/Icon";
+import { Icon, type IconName } from "~/components/layout/Icon";
 import { ActionMenu } from "~/components/ui/ActionMenu";
+import { ChoiceCards, DialogActions, FormSection } from "~/components/ui/FormParts";
 import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
 import { Modal } from "~/components/ui/Modal";
-import { Checkbox, Input, Select, Textarea } from "~/components/ui/fields";
+import { Checkbox, Input, Textarea } from "~/components/ui/fields";
 import { YouTubePlayer } from "~/components/learning/YouTubePlayer";
 import { LessonFileUpload } from "./LessonFileUpload";
 import { useCoursesBase } from "./courseBase";
@@ -30,6 +31,11 @@ const TYPES: { value: Lesson["type"]; label: string }[] = [
   { value: "quiz", label: "Quiz" }, { value: "assignment", label: "Assignment" }, { value: "live", label: "Live class" }, { value: "link", label: "External link" },
 ];
 const typeLabel = (t: Lesson["type"]) => TYPES.find((x) => x.value === t)?.label ?? t;
+const TYPE_ICON: Record<Lesson["type"], IconName> = { video: "video", text: "file", pdf: "file", file: "download", quiz: "help", assignment: "edit", live: "users", link: "external" };
+const CONTENT_HINT: Record<Lesson["type"], string> = {
+  video: "A YouTube video (Unlisted)", text: "What learners read", pdf: "A PDF learners open or download", file: "A file learners download",
+  quiz: "Multiple-choice questions", assignment: "A task learners submit", live: "A live class", link: "A page on another website",
+};
 
 /**
  * A video lesson's YouTube link: accepts any YouTube link and keeps only the video id. A valid link shows YouTube's player as
@@ -69,30 +75,40 @@ function LessonEditor({ lesson, storedType, onApply, onApplyAndOpen, onSaveNow, 
   // On the real backend a file belongs to a saved lesson of that type, so a new lesson is saved first, in one click.
   const needsSave = API_MODE && storedType !== l.type;
   const saveFirst = (what: string) => (
-    <div className="rounded-md border border-dashed border-neutral-300 p-3">
-      <p className="font-medium">{what}</p>
+    <div className="rounded-xl border border-dashed border-neutral-300 bg-surface p-4">
+      <p className="font-semibold">{what}</p>
       <p className="text-sm text-muted">This lesson is new, so it is saved first. The rest of the curriculum is saved with it.</p>
       <Button type="button" size="sm" className="mt-2" loading={busy} onClick={async () => { setBusy(true); try { await onSaveNow(l); } finally { setBusy(false); } }}>Save lesson, then upload</Button>
     </div>
   );
   return (
-    <form noValidate className="grid gap-3" onSubmit={(e) => { e.preventDefault(); onApply(l); }}>
-      <Input label="Lesson title" value={l.title} onChange={(e) => set({ title: e.target.value })} autoFocus />
-      <Select label="Type" value={l.type} onChange={(e) => set({ type: e.target.value as Lesson["type"] })} options={TYPES} />
-      <Input label="Length (minutes)" inputMode="numeric" value={String(l.durationMin)} onChange={(e) => set({ durationMin: Number(e.target.value) || 0 })} />
-      {l.type === "video" && <YouTubeField value={l.youtubeId} onChange={(youtubeId) => set({ youtubeId })}
-        onVideoInfo={({ durationSec, videoTitle }) => setL((x) => ({ ...x, ...(durationSec ? { durationMin: Math.max(1, Math.round(durationSec / 60)) } : {}), ...(x.title === "New lesson" && videoTitle ? { title: videoTitle.slice(0, 200) } : {}) }))} />}
-      {(l.type === "pdf" || l.type === "file") && (needsSave ? saveFirst(l.type === "pdf" ? "PDF" : "File") : <LessonFileUpload lessonId={l.id} type={l.type} fileName={l.fileName} onChange={(fileName) => set({ fileName })} />)}
-      {l.type === "text" && <Textarea label="Reading text" rows={6} value={l.body ?? ""} onChange={(e) => set({ body: e.target.value })} />}
-      {l.type === "link" && <Input label="Link" placeholder="https://" value={l.url ?? ""} onChange={(e) => set({ url: e.target.value })} />}
-      <Checkbox label="Free preview: anyone can open this lesson" checked={l.isPreview} onChange={(e) => set({ isPreview: e.target.checked })} />
-      <Input label="Opens after (days from joining)" hint="Leave empty to open at once." inputMode="numeric" value={l.dripDays ? String(l.dripDays) : ""} onChange={(e) => set({ dripDays: e.target.value ? Number(e.target.value) : undefined })} />
-      <div className="flex flex-wrap gap-2">
-        {assessment && <Button type="button" loading={busy} onClick={async () => { setBusy(true); try { await onApplyAndOpen(l); } finally { setBusy(false); } }}>{l.type === "quiz" ? "Save and edit questions" : "Save and edit the task"}</Button>}
-        <Button type="submit" variant={assessment ? "secondary" : "primary"}>Done</Button>
+    <form noValidate className="grid gap-4" onSubmit={(e) => { e.preventDefault(); onApply(l); }}>
+      <FormSection icon="edit" tone="teal" title="Lesson">
+        <Input label="Lesson title" value={l.title} onChange={(e) => set({ title: e.target.value })} autoFocus />
+        <ChoiceCards legend="Type" name="lesson-type" columns={4} compact value={l.type} onChange={(type) => set({ type })} options={TYPES.map((t) => ({ value: t.value, label: t.label, icon: TYPE_ICON[t.value] }))} />
+        <div className="max-w-48"><Input label="Length (minutes)" inputMode="numeric" value={String(l.durationMin)} onChange={(e) => set({ durationMin: Number(e.target.value) || 0 })} /></div>
+      </FormSection>
+
+      <FormSection icon={TYPE_ICON[l.type]} tone="marigold" title="Content" hint={CONTENT_HINT[l.type]}>
+        {l.type === "video" && <YouTubeField value={l.youtubeId} onChange={(youtubeId) => set({ youtubeId })}
+          onVideoInfo={({ durationSec, videoTitle }) => setL((x) => ({ ...x, ...(durationSec ? { durationMin: Math.max(1, Math.round(durationSec / 60)) } : {}), ...(x.title === "New lesson" && videoTitle ? { title: videoTitle.slice(0, 200) } : {}) }))} />}
+        {(l.type === "pdf" || l.type === "file") && (needsSave ? saveFirst(l.type === "pdf" ? "PDF" : "File") : <LessonFileUpload lessonId={l.id} type={l.type} fileName={l.fileName} onChange={(fileName) => set({ fileName })} />)}
+        {l.type === "text" && <Textarea label="Reading text" rows={6} value={l.body ?? ""} onChange={(e) => set({ body: e.target.value })} />}
+        {l.type === "link" && <Input label="Link" placeholder="https://" value={l.url ?? ""} onChange={(e) => set({ url: e.target.value })} />}
+        {assessment && <p className="text-sm">{l.type === "quiz" ? "Questions are written on the quiz page." : "The task and marking criteria are written on the assignment page."} {!saved && <span className="text-muted">&ldquo;Save and edit&rdquo; below also saves the rest of the curriculum.</span>}</p>}
+        {l.type === "live" && <p className="text-sm text-muted">Link this lesson to a live session in Studio, Live sessions.</p>}
+      </FormSection>
+
+      <FormSection icon="lock" tone="rose" title="Access">
+        <Checkbox label="Free preview: anyone can open this lesson" checked={l.isPreview} onChange={(e) => set({ isPreview: e.target.checked })} />
+        <div className="max-w-64"><Input label="Opens after (days from joining)" hint="Leave empty to open at once." inputMode="numeric" value={l.dripDays ? String(l.dripDays) : ""} onChange={(e) => set({ dripDays: e.target.value ? Number(e.target.value) : undefined })} /></div>
+      </FormSection>
+
+      <DialogActions>
         <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-      </div>
-      {assessment && !saved && <p className="text-sm text-muted">&ldquo;Save and edit&rdquo; also saves the rest of the curriculum.</p>}
+        <Button type="submit" variant={assessment ? "secondary" : "primary"}>Done</Button>
+        {assessment && <Button type="button" loading={busy} onClick={async () => { setBusy(true); try { await onApplyAndOpen(l); } finally { setBusy(false); } }}>{l.type === "quiz" ? "Save and edit questions" : "Save and edit the task"}</Button>}
+      </DialogActions>
     </form>
   );
 }
@@ -264,7 +280,7 @@ export function CurriculumEditor({ course }: { course: Course }) {
       <Button variant="secondary" className="self-start" onClick={() => setSections([...sections, newSection()])}>+ Add section</Button>
       <SaveBar type="button" dirty={dirty} busy={busy} label="Save curriculum" onSave={() => void save()} onDiscard={() => setSections(structuredClone(course.sections))} />
 
-      <Modal open={!!editingLesson} onClose={() => setEditing(null)} title={editingLesson && !savedIds.has(editingLesson.id) ? "New lesson" : "Edit lesson"}>
+      <Modal size="lg" open={!!editingLesson} onClose={() => setEditing(null)} title={editingLesson && !savedIds.has(editingLesson.id) ? "New lesson" : "Edit lesson"}>
         {editingLesson && <LessonEditor key={editingLesson.id} lesson={editingLesson} saved={!dirty} onClose={() => setEditing(null)} onApplyAndOpen={applyAndOpen}
           storedType={course.sections.flatMap((s) => s.lessons).find((x) => x.id === editingLesson.id)?.type}
           onSaveNow={async (l) => { const next = replace(l); setSections(next); await save(next); }}

@@ -23,6 +23,8 @@ import { submitSessionFeedback } from "~/lib/services/sessions";
 import { toast } from "~/lib/toast";
 import { useNow } from "~/lib/useNow";
 import type { LiveSession, SessionRegistration } from "~/lib/types";
+import { SectionHeading } from "~/components/ui/Section";
+import { DialogActions, FormSection } from "~/components/ui/FormParts";
 
 const JOIN_BEFORE_MIN = 15;
 type View = "list" | "week" | "month";
@@ -74,16 +76,16 @@ function SessionItem({ s, reg, now, zone, userId }: { s: LiveSession; reg?: Sess
         {ended && reg && reg.status !== "cancelled" && reg.status !== "waitlist" && <Button size="sm" variant="secondary" onClick={() => setOpen(true)}>{feedback ? "Edit feedback" : "Give feedback"}</Button>}
         {!reg && !ended && s.status !== "cancelled" && <Button size="sm" href={`/live/${s.slug}`}>Register</Button>}
       </div>
-      <Modal open={open} onClose={() => setOpen(false)} title={`Feedback: ${s.title}`}>
-        <form noValidate className="grid gap-3" onSubmit={async (e) => {
+      <Modal size="lg" open={open} onClose={() => setOpen(false)} title={`Feedback: ${s.title}`} description="Hosts read every comment.">
+        <form noValidate className="grid gap-4" onSubmit={async (e) => {
           e.preventDefault();
           setError("");
           try { await submitSessionFeedback({ sessionId: s.id, userId, rating, comment }); toast.success("Thanks for your feedback"); setOpen(false); } catch (err) { setError(errorMessage(err)); }
         }}>
-          {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-          <Stars value={rating} onChange={setRating} />
-          <Textarea label="Comments (optional)" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} />
-          <Button type="submit" className="self-start">Send feedback</Button>
+          {error && <p role="alert" className="rounded-xl bg-danger-50 p-3 text-sm text-danger-800">{error}</p>}
+          <FormSection icon="star" tone="marigold" title="Your rating"><Stars value={rating} onChange={setRating} /></FormSection>
+          <FormSection icon="chat" tone="teal" title="Comments" hint="Optional"><Textarea label="Comments (optional)" hideLabel rows={4} value={comment} onChange={(e) => setComment(e.target.value)} /></FormSection>
+          <DialogActions><Button type="submit">Send feedback</Button></DialogActions>
         </form>
       </Modal>
     </li>
@@ -137,8 +139,8 @@ export default function SessionsPage() {
       {view === "list" && (
         items.length === 0 ? <EmptyState title="You are not registered for any sessions" description="Register for a webinar or workshop to see it here." action={<Button href="/live">Browse live sessions</Button>} /> : (
           <div className="grid gap-8">
-            <section aria-labelledby="up"><h2 id="up" className="mb-3 text-xl font-semibold">Upcoming</h2>{render(upcoming, "Nothing upcoming.")}</section>
-            <section aria-labelledby="pa"><h2 id="pa" className="mb-3 text-xl font-semibold">Past</h2>{render(past, "No past sessions yet.")}</section>
+            <section aria-labelledby="up"><SectionHeading id="up" icon="calendar" tone="teal" title="Upcoming" className="mb-4" />{render(upcoming, "Nothing upcoming.")}</section>
+            <section aria-labelledby="pa"><SectionHeading id="pa" icon="info" tone="marigold" title="Past" className="mb-4" />{render(past, "No past sessions yet.")}</section>
           </div>
         )
       )}

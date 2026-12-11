@@ -11,6 +11,10 @@ import { PageTitle } from "~/components/layout/PageTitle";
 import { Button } from "~/components/ui/Button";
 import { useAppState } from "~/lib/hooks";
 import { instructorsOf, publishedCourses } from "~/lib/selectors";
+import { SectionHeading } from "~/components/ui/Section";
+
+/** The brand's three colours in turn: teal, marigold, rose. */
+const ICON_TONES = ["bg-accent-100 text-accent-800", "bg-highlight-50 text-highlight-fg", "bg-rose-50 text-rose-800"];
 
 const WHY = [
   { icon: "map", title: "Organised by PhD stage", text: "Follow the roadmap from topic to viva instead of hunting through a random catalogue." },
@@ -53,15 +57,15 @@ export default function HomePage() {
     <>
       <PageTitle>ShodhCoach</PageTitle>
 
-      <section className="bg-accent-50">
+      <section className="brand-band">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-5 md:py-16">
           <div className={freeCourse ? "md:col-span-3" : "md:col-span-5"}>
-            <p className="text-sm font-semibold tracking-wide text-accent-800 uppercase">For research scholars in India</p>
-            <h1 className="mt-2 text-4xl leading-tight font-semibold sm:text-5xl">{content.hero.title}</h1>
-            <p className="mt-4 max-w-xl text-lg text-muted">{content.hero.subtitle}</p>
+            <p className="inline-flex rounded-full bg-highlight px-3 py-1 text-xs font-bold tracking-wide text-highlight-fg uppercase">For research scholars in India</p>
+            <h1 className="mt-3 text-4xl leading-tight font-bold text-white sm:text-5xl">{content.hero.title}</h1>
+            <p className="mt-4 max-w-xl text-lg text-white/90">{content.hero.subtitle}</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <Button href="/roadmap" size="lg">Find your stage</Button>
-              <Button href="/courses" size="lg" variant="secondary">Browse courses</Button>
+              <Button href="/roadmap" size="lg" variant="marigold">Find your stage</Button>
+              <Button href="/courses" size="lg" variant="onDark">Browse courses</Button>
             </div>
             <form
               role="search"
@@ -72,13 +76,13 @@ export default function HomePage() {
               }}
             >
               <label htmlFor="hero-search" className="sr-only">Search courses</label>
-              <input id="hero-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Try SPSS, literature review, viva" className="flex-1 rounded-md border border-neutral-500 bg-white px-3 py-2" />
-              <Button type="submit">Search</Button>
+              <input id="hero-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Try SPSS, literature review, viva" className="flex-1 rounded-md border border-white bg-white px-3 py-2 text-text" />
+              <Button type="submit" variant="marigold">Search</Button>
             </form>
           </div>
           {freeCourse && (
           <div className="md:col-span-2">
-            <div className="rounded-xl border border-accent-100 bg-white p-5 shadow-sm">
+            <div className="rounded-2xl bg-white p-5 text-text shadow-xl">
               <h2 className="font-display text-lg font-semibold">Free to start</h2>
               <p className="mt-1 text-sm font-medium">{freeCourse.title}</p>
               <p className="mt-1 text-sm text-muted">{freeCourse.subtitle}</p>
@@ -94,7 +98,7 @@ export default function HomePage() {
       <section className="mx-auto w-full max-w-6xl px-4 py-12" aria-labelledby="roadmap-heading">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 id="roadmap-heading" className="text-2xl font-semibold sm:text-3xl">The PhD journey, stage by stage</h2>
+            <SectionHeading id="roadmap-heading" icon="map" tone="teal" title="The PhD journey, stage by stage" size="lg" />
             <p className="mt-1 text-muted">Pick the stage you are in and see exactly which courses, sessions and resources fit.</p>
           </div>
           <Link href="/roadmap" className="font-medium text-accent-800 underline">See the full roadmap</Link>
@@ -107,7 +111,7 @@ export default function HomePage() {
       <section className="bg-surface" aria-labelledby="featured-heading">
         <div className="mx-auto max-w-6xl px-4 py-12">
           <div className="flex items-end justify-between gap-3">
-            <h2 id="featured-heading" className="text-2xl font-semibold sm:text-3xl">Popular courses</h2>
+            <SectionHeading id="featured-heading" icon="book" tone="marigold" title="Popular courses" size="lg" />
             <Link href="/courses" className="font-medium text-accent-800 underline">All courses</Link>
           </div>
           <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -123,7 +127,7 @@ export default function HomePage() {
       <section className="mx-auto w-full max-w-6xl px-4 py-12" aria-labelledby="bundles-heading">
         <div className="flex items-end justify-between gap-3">
           <div>
-            <h2 id="bundles-heading" className="text-2xl font-semibold sm:text-3xl">Bundles and learning paths</h2>
+            <SectionHeading id="bundles-heading" icon="tag" tone="rose" title="Bundles and learning paths" size="lg" />
             <p className="mt-1 text-muted">Save money and follow a clear sequence.</p>
           </div>
           <Link href="/bundles" className="font-medium text-accent-800 underline">All bundles</Link>
@@ -139,7 +143,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-4 py-12">
           <div className="flex items-end justify-between gap-3">
             <div>
-              <h2 id="live-heading" className="text-2xl font-semibold sm:text-3xl">Upcoming live sessions</h2>
+              <SectionHeading id="live-heading" icon="video" tone="teal" title="Upcoming live sessions" size="lg" />
               <p className="mt-1 text-muted">Webinars, clinics and office hours. Times shown in IST.</p>
             </div>
             <Link href="/live" className="font-medium text-accent-800 underline">All sessions</Link>
@@ -155,11 +159,11 @@ export default function HomePage() {
 
       {on("why") && (
       <section className="mx-auto w-full max-w-6xl px-4 py-12" aria-labelledby="why-heading">
-        <h2 id="why-heading" className="text-2xl font-semibold sm:text-3xl">Why scholars choose ShodhCoach</h2>
+        <SectionHeading id="why-heading" icon="star" tone="marigold" title="Why scholars choose ShodhCoach" size="lg" />
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {WHY.map((w) => (
+          {WHY.map((w, i) => (
             <div key={w.title} className="rounded-lg border border-neutral-200 bg-white p-5">
-              <span className="inline-flex size-10 items-center justify-center rounded-full bg-accent-100 text-accent-800"><Icon name={w.icon} /></span>
+              <span className={`inline-flex size-10 items-center justify-center rounded-full ${ICON_TONES[i % ICON_TONES.length]}`}><Icon name={w.icon} /></span>
               <h3 className="mt-3 font-display text-lg font-semibold">{w.title}</h3>
               <p className="mt-1 text-sm text-muted">{w.text}</p>
             </div>
@@ -172,7 +176,7 @@ export default function HomePage() {
       <section className="bg-surface" aria-labelledby="teachers-heading">
         <div className="mx-auto max-w-6xl px-4 py-12">
           <div className="flex items-end justify-between gap-3">
-            <h2 id="teachers-heading" className="text-2xl font-semibold sm:text-3xl">Learn from experienced researchers</h2>
+            <SectionHeading id="teachers-heading" icon="users" tone="rose" title="Learn from experienced researchers" size="lg" />
             <Link href="/instructors" className="font-medium text-accent-800 underline">All instructors</Link>
           </div>
           <div className="mt-6 grid gap-5 md:grid-cols-3">
@@ -190,7 +194,7 @@ export default function HomePage() {
 
       {on("testimonials") && (
       <section className="mx-auto w-full max-w-6xl px-4 py-12" aria-labelledby="stories-heading">
-        <h2 id="stories-heading" className="text-2xl font-semibold sm:text-3xl">What scholars say</h2>
+        <SectionHeading id="stories-heading" icon="users" tone="teal" title="What scholars say" size="lg" />
         <div className="mt-6 grid gap-5 md:grid-cols-3">
           {testimonials.filter((t) => t.featured && t.consent).slice(0, 3).map((t) => (
             <figure key={t.id} className="rounded-lg border border-neutral-200 bg-white p-5">

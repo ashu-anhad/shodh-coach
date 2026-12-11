@@ -67,15 +67,15 @@ export function DataTable<T>({
       </div>
       <p role="status" className="mb-2 text-sm text-muted">{loading ? "Loading…" : `${total} ${total === 1 ? "result" : "results"}`}</p>
       {server && remote.error && <p role="alert" className="mb-2 text-sm text-danger">{remote.error}</p>}
-      {total === 0 && !loading ? <p className="rounded-lg border border-dashed border-neutral-300 p-6 text-center text-muted">{empty}</p> : (
-        <div className="relative overflow-x-auto rounded-lg border border-neutral-200 bg-white" aria-busy={loading || undefined}>
+      {total === 0 && !loading ? <p className="rounded-2xl border border-dashed border-neutral-300 bg-surface p-8 text-center text-muted">{empty}</p> : (
+        <div className="relative overflow-x-auto rounded-2xl border border-neutral-200 bg-white" aria-busy={loading || undefined}>
           <table className="w-full text-left text-sm">
             <caption className="sr-only">{caption}</caption>
-            <thead><tr className="border-b border-neutral-300 bg-neutral-50">{columns.map((c) => (
+            <thead><tr className="border-b border-accent-100 bg-accent-50 text-accent-800">{columns.map((c) => (
               <th key={c.key} scope="col" className={`px-3 py-2 ${c.align === "right" ? "text-right" : ""}`} aria-sort={sort?.key === c.key ? (sort.dir === 1 ? "ascending" : "descending") : undefined}>
                 {c.value ? <button type="button" className="min-h-tap font-semibold" onClick={() => { setSort(sort?.key === c.key ? { key: c.key, dir: sort.dir === 1 ? -1 : 1 } : { key: c.key, dir: 1 }); setPage(1); }}>{c.header}{sort?.key === c.key ? (sort.dir === 1 ? " ▲" : " ▼") : ""}</button> : c.header}
               </th>))}</tr></thead>
-            <tbody>{slice.map((r) => <tr key={rowKey(r)} className="border-b border-neutral-100 align-top">{columns.map((c) => <td key={c.key} className={`px-3 py-2 ${c.align === "right" ? "text-right" : ""}`}>{c.render(r)}</td>)}</tr>)}</tbody>
+            <tbody>{slice.map((r) => <tr key={rowKey(r)} className="border-b border-neutral-100 align-top last:border-0 hover:bg-neutral-50">{columns.map((c) => <td key={c.key} className={`px-3 py-2 ${c.align === "right" ? "text-right" : ""}`}>{c.render(r)}</td>)}</tr>)}</tbody>
           </table>
         </div>
       )}
