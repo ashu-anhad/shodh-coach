@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mutate, resetDemo, store } from "../store";
 import { login } from "./auth";
 import { DOUBT_QUOTA, generalDoubtsThisMonth, planTier, postDoubt, rateDoubt, replyToDoubt, staffReplyDoubt } from "./doubts";
-import { addSessionNotes, bookMentoring, cancelBooking, creditsLeft, rescheduleBooking, slotsFor, priceFor } from "./mentoring";
+import { addSessionNotes, bookMentoring, CANCEL_FREE_HOURS, cancelBooking, creditsLeft, rescheduleBooking, slotsFor, priceFor } from "./mentoring";
 import { payOrder } from "./orders";
 import { submitSessionFeedback } from "./sessions";
 import { closeTicket, createTicket, replyToTicket, staffReplyTicket } from "./tickets";
@@ -48,8 +48,9 @@ describe("doubts", () => {
     expect(state().doubts.find((x) => x.id === d.id)?.status).toBe("reopened");
   });
   it("reports the plan tier", () => {
-    expect(planTier(state(), "u-priya", new Date())).toBe("none");
-    expect(planTier(state(), "u-rajesh", new Date())).toBe("pro");
+    const inSeedPeriod = new Date("2026-11-28T10:00:00.000Z"); // Rajesh's sample Pro month runs 5 Nov to 5 Dec 2026
+    expect(planTier(state(), "u-priya", inSeedPeriod)).toBe("none");
+    expect(planTier(state(), "u-rajesh", inSeedPeriod)).toBe("pro");
   });
 });
 
@@ -73,6 +74,9 @@ describe("tickets", () => {
 describe("mentoring", () => {
   const mentor = () => state().mentors.find((m) => m.userId === "u-ananya")!;
   const first = (dur: 30 | 60 = 30) => slotsFor(state(), mentor(), new Date(), dur)[0];
+  // Slots open 12 hours ahead, but free cancellation and rescheduling need 24, so these tests use later slots.
+  const afterCancelWindow = (s: { start: string }) => new Date(s.start).getTime() - Date.now() > (CANCEL_FREE_HOURS + 1) * 3600e3;
+  const laterSlots = (exceptBooking?: string) => slotsFor(state(), mentor(), new Date(), 30, exceptBooking).filter(afterCancelWindow);
   const input = (start: string) => ({ mentorId: "u-ananya", start, durationMin: 30 as const, agenda: "Review my research question and the plan for next month.", acceptIntegrity: true, useCredit: false });
 
   it("books a slot through an order and confirms it on payment", async () => {
@@ -101,22 +105,22 @@ describe("mentoring", () => {
     await expect(bookMentoring({ ...input(first().start), useCredit: true })).rejects.toMatchObject({ code: "no_credit" });
   });
   it("refunds a cancellation made in time and not one made late", async () => {
-    const { booking, order } = await bookMentoring(input(first().start));
+    const { booking, order } = await bookMentoring(input(laterSlots()[0].start));
     await payOrder(order!.id, "success");
     expect(await cancelBooking(booking.id)).toEqual({ refunded: true });
     expect(state().orders.find((o) => o.id === order!.id)?.status).toBe("refunded");
     expect(state().refunds[0].creditNoteNo).toMatch(/^SC\/CN\//);
 
-    const late = await bookMentoring(input(first().start));
+    const late = await bookMentoring(input(laterSlots()[0].start));
     await payOrder(late.order!.id, "success");
     mutate((d) => { d.bookings.find((b) => b.id === late.booking.id)!.startsAt = new Date(Date.now() + 3 * 3600e3).toISOString(); });
     expect(await cancelBooking(late.booking.id)).toEqual({ refunded: false });
     expect(state().orders.find((o) => o.id === late.order!.id)?.status).toBe("paid");
   });
   it("reschedules to a free slot, with a limit", async () => {
-    const { booking, order } = await bookMentoring(input(first().start));
+    const { booking, order } = await bookMentoring(input(laterSlots()[0].start));
     await payOrder(order!.id, "success");
-    const other = slotsFor(state(), mentor(), new Date(), 30, booking.id).find((s) => s.start !== booking.startsAt)!;
+    const other = laterSlots(booking.id).find((s) => s.start !== booking.startsAt)!;
     await rescheduleBooking(booking.id, other.start);
     expect(state().bookings.find((b) => b.id === booking.id)).toMatchObject({ startsAt: other.start, rescheduledCount: 1 });
     await rescheduleBooking(booking.id, booking.startsAt);

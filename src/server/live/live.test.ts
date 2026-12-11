@@ -1,5 +1,5 @@
 import { and, eq, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createSeedState } from "~/data/seed";
 import { availableSlots } from "~/lib/slots";
@@ -369,19 +369,25 @@ describe("over HTTP, through the route files", () => {
   };
 
   it("a guest and a logged-in learner register; studio routes need the permission", async () => {
-    const [register, studio] = await Promise.all([import("~/app/api/live/[id]/register/route"), import("~/app/api/studio/live/route")]);
-    const guest = await register.POST(new Request("http://app.test/api/live/s05/register", { method: "POST", headers: { ...headersFor(), "content-type": "application/json" }, body: JSON.stringify({ name: "Web Guest", email: "webguest@example.in" }) }), { params: Promise.resolve({ id: "s05" }) });
-    expect(guest.status).toBe(200);
-    const session = await createSession(db, "l-e", {}, new Date());
-    const mine = await register.POST(new Request("http://app.test/api/live/s05/register", { method: "POST", headers: { ...headersFor(session), "content-type": "application/json" }, body: "{}" }), { params: Promise.resolve({ id: "s05" }) });
-    expect((await mine.json()).registration).toMatchObject({ userId: "l-e", email: "l-e@example.in" });
-    const noCsrf = await register.POST(new Request("http://app.test/api/live/s01/register", { method: "POST", headers: { ...headersFor(session), "x-csrf-token": "wrong", "content-type": "application/json" }, body: "{}" }), { params: Promise.resolve({ id: "s01" }) });
-    expect(noCsrf.status).toBe(403);
-    expect((await studio.GET(new Request("http://app.test/api/studio/live", { headers: headersFor(session) }))).status).toBe(403);
-    const host = await createSession(db, "u-vikram", {}, new Date());
-    const list = await (await studio.GET(new Request("http://app.test/api/studio/live", { headers: headersFor(host) }))).json();
-    expect(list.sessions.length).toBeGreaterThan(0);
-    expect(list.sessions.every((s: { hostIds: string[] }) => s.hostIds.includes("u-vikram"))).toBe(true);
+    // The routes read the real clock; pin it before the sample sessions start.
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+    try {
+      const [register, studio] = await Promise.all([import("~/app/api/live/[id]/register/route"), import("~/app/api/studio/live/route")]);
+      const guest = await register.POST(new Request("http://app.test/api/live/s05/register", { method: "POST", headers: { ...headersFor(), "content-type": "application/json" }, body: JSON.stringify({ name: "Web Guest", email: "webguest@example.in" }) }), { params: Promise.resolve({ id: "s05" }) });
+      expect(guest.status).toBe(200);
+      const session = await createSession(db, "l-e", {}, new Date());
+      const mine = await register.POST(new Request("http://app.test/api/live/s05/register", { method: "POST", headers: { ...headersFor(session), "content-type": "application/json" }, body: "{}" }), { params: Promise.resolve({ id: "s05" }) });
+      expect((await mine.json()).registration).toMatchObject({ userId: "l-e", email: "l-e@example.in" });
+      const noCsrf = await register.POST(new Request("http://app.test/api/live/s01/register", { method: "POST", headers: { ...headersFor(session), "x-csrf-token": "wrong", "content-type": "application/json" }, body: "{}" }), { params: Promise.resolve({ id: "s01" }) });
+      expect(noCsrf.status).toBe(403);
+      expect((await studio.GET(new Request("http://app.test/api/studio/live", { headers: headersFor(session) }))).status).toBe(403);
+      const host = await createSession(db, "u-vikram", {}, new Date());
+      const list = await (await studio.GET(new Request("http://app.test/api/studio/live", { headers: headersFor(host) }))).json();
+      expect(list.sessions.length).toBeGreaterThan(0);
+      expect(list.sessions.every((s: { hostIds: string[] }) => s.hostIds.includes("u-vikram"))).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("books mentoring with an attachment as a form, and the mentor downloads it", async () => {

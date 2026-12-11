@@ -1,5 +1,5 @@
 import { eq } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { createSeedState } from "~/data/seed";
 import { GET as searchRoute } from "~/app/api/search/route";
@@ -83,14 +83,20 @@ describe("resource downloads", () => {
     expect((await download(byAccess("registered").id, "u-priya")).status).toBe(200);
   });
   it("keeps member resources for members, and course resources for learners of that course", async () => {
-    const member = byAccess("member");
-    expect((await download(member.id, "u-priya")).status).toBe(403); // not a member
-    expect((await download(member.id, "u-rajesh")).status).toBe(200); // Pro
-    const course = state.resources.find((r) => r.access === "course")!;
-    expect((await download(course.id, "u-priya")).status).toBe(403);
-    expect((await download(course.id, "u-premium")).status).toBe(200); // every course through the membership
-    const owner = state.enrolments.find((e) => e.courseId === course.courseId && e.source === "purchase")!;
-    expect((await download(course.id, owner.userId)).status).toBe(200);
+    // The route reads the real clock; pin it inside Rajesh's sample Pro month (5 Nov to 5 Dec 2026).
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-11-28T10:00:00.000Z") });
+    try {
+      const member = byAccess("member");
+      expect((await download(member.id, "u-priya")).status).toBe(403); // not a member
+      expect((await download(member.id, "u-rajesh")).status).toBe(200); // Pro
+      const course = state.resources.find((r) => r.access === "course")!;
+      expect((await download(course.id, "u-priya")).status).toBe(403);
+      expect((await download(course.id, "u-premium")).status).toBe(200); // every course through the membership
+      const owner = state.enrolments.find((e) => e.courseId === course.courseId && e.source === "purchase")!;
+      expect((await download(course.id, owner.userId)).status).toBe(200);
+    } finally {
+      vi.useRealTimers();
+    }
   });
   it("answers 404 for an unknown resource and serves an uploaded file", async () => {
     expect((await download("nope")).status).toBe(404);
