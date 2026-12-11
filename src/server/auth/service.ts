@@ -7,12 +7,11 @@ import type { Db } from "../db/client";
 import { authTokens, users } from "../db/schema";
 import { enqueue } from "../jobs/runner";
 import type { Providers } from "../providers/types";
-import { randomCode, randomToken, sha256 } from "./crypto";
+import { randomToken, sha256 } from "./crypto";
 import { hashPassword, verifyPassword } from "./passwords";
 import { clear, hit, limit, peek } from "./rate";
 import { createSession, destroyUserSessions } from "./sessions";
 import { toUserDto, type UserRow } from "./users";
-import { renderTemplate } from "../templates";
 import type { TemplateKey } from "~/lib/templates";
 
 export interface Deps {
@@ -32,7 +31,7 @@ const normalise = (email: string) => email.trim().toLowerCase();
 const HOUR = 3600;
 const LOGIN_WINDOW = 15 * 60;
 const LOGIN_MAX_FAILS = 5;
-const TOKEN_TTL = { verify_email: 24 * 3600e3, reset_password: 3600e3, otp: 5 * 60e3 } as const;
+const TOKEN_TTL = { verify_email: 24 * 3600e3, reset_password: 3600e3 } as const;
 
 export const defaultNotifPrefs = (): NotifPrefs => {
   const on = { email: true, whatsapp: false, sms: false, in_app: true };
@@ -162,37 +161,6 @@ export async function changePassword(d: Deps, userId: string, keepSessionId: str
   await d.db.update(users).set({ passwordHash: await hashPassword(next) }).where(eq(users.id, userId));
   await destroyUserSessions(d.db, userId, keepSessionId);
   await email(d, user.email, "account.password_changed", { name: user.fullName });
-}
-
-// ---- Mobile OTP ----
-
-const digits = (mobile: string) => mobile.replace(/\D/g, "").slice(-10);
-
-export async function requestOtp(d: Deps, mobile: string) {
-  const num = digits(mobile);
-  if (num.length !== 10) throw new AppError("invalid_mobile", "Enter a 10-digit mobile number.", 422);
-  const now = d.providers.clock.now();
-  await limit(d.db, `otp:send:${num}`, 3, HOUR, now, "Too many codes requested. Try again in an hour.");
-  await limit(d.db, `otp:ip:${d.ip ?? "unknown"}`, 10, HOUR, now, "Too many codes requested from this network.");
-  const [user] = await d.db.select().from(users).where(eq(users.mobile, num)).limit(1);
-  if (!user) return; // same reply either way, so the form cannot be used to find out who has an account
-  const code = randomCode();
-  await clear(d.db, `otp:verify:${num}`);
-  await d.db.insert(authTokens).values({ token: sha256(`otp:${num}:${code}`), userId: user.id, kind: "otp", expiresAt: new Date(now.getTime() + TOKEN_TTL.otp) });
-  const sms = await renderTemplate(d.db, "account.otp", { name: user.fullName, code }, "sms");
-  if (sms) await d.providers.messages.sendSms(`+91${num}`, sms.text);
-}
-
-export async function verifyOtp(d: Deps, mobile: string, code: string): Promise<Authed> {
-  const num = digits(mobile);
-  const now = d.providers.clock.now();
-  if ((await hit(d.db, `otp:verify:${num}`, 600, now)) > 5) throw new AppError("rate_limited", "Too many wrong codes. Request a new one.", 429);
-  const [row] = await d.db.update(authTokens).set({ usedAt: now }).where(and(eq(authTokens.token, sha256(`otp:${num}:${code.trim()}`)), eq(authTokens.kind, "otp"), isNull(authTokens.usedAt))).returning();
-  if (!row || row.expiresAt <= now) throw new AppError("invalid_otp", "That code is incorrect or has expired.", 400);
-  const [user] = await d.db.select().from(users).where(eq(users.id, row.userId)).limit(1);
-  if (user.status === "blocked") throw new AppError("account_blocked", "Your account is blocked. Contact support.", 403);
-  await clear(d.db, `otp:verify:${num}`);
-  return start(d, user);
 }
 
 // ---- Google sign-in and consent ----

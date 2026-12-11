@@ -101,9 +101,4 @@ describe("logged-in learners", () => {
     const out = await statuses(11, (i) => auth.signup(req("POST", "/api/auth/signup", { ip: "37.0.0.1", body: { fullName: "Bulk", email: `bulk${i}@example.in`, password: "a-long-passphrase-42", acceptTerms: true, acceptPrivacy: true, acceptIntegrity: true } })));
     expect(out[10]).toBe(429);
   });
-
-  it("OTP requests give the same reply for unknown numbers and stop after 3 per number", async () => {
-    const out = await statuses(4, () => auth.otpRequest(req("POST", "/api/auth/otp/request", { ip: "38.0.0.1", body: { mobile: "9000000001" } })));
-    expect(out).toEqual([200, 200, 200, 429]);
-  });
 });

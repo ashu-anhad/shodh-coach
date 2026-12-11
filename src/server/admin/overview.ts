@@ -1,8 +1,11 @@
 import { and, desc, eq, gte, inArray, lt, or, sql } from "drizzle-orm";
 
+import type { SiteSettings } from "~/lib/types";
 import type { Db } from "../db/client";
 import { rowsOf } from "../db/rows";
 import * as t from "../db/schema";
+import { type Env, loadEnv } from "../env";
+import { googleConfigured } from "../providers";
 import { listBundles, listTestimonials, pendingNameChanges, siteContent } from "./content";
 import { listCoupons, listTemplates, rolePermissionTable } from "./platform";
 import { siteSettings } from "../commerce/state";
@@ -43,11 +46,17 @@ export async function overview(db: Db, perms: Set<string>, now = new Date()) {
   return { metrics: out, recent };
 }
 
+/** Google sign-in is switched on by the server environment, not by saved settings, so the settings screen shows that. */
+function withGoogleStatus(settings: SiteSettings, env: Env): SiteSettings {
+  const on = googleConfigured(env);
+  return { ...settings, integrations: { ...settings.integrations, google: { enabled: on, clientId: on ? env.GOOGLE_CLIENT_ID! : "" } } };
+}
+
 /**
  * What the smaller admin screens edit and the public catalogue leaves out: draft bundles, every testimonial, unpublished
  * pages, templates, coupons, the full settings and the role table. Each part only goes to people allowed to edit it.
  */
-export async function adminData(db: Db, perms: Set<string>) {
+export async function adminData(db: Db, perms: Set<string>, env: Env = loadEnv()) {
   const can = (p: string) => perms.has(p);
   const [bundles, content, testimonials, templates, coupons, settings, roles, names, mentors, roleCounts] = await Promise.all([
     can("bundle.manage") ? listBundles(db) : undefined,
@@ -64,7 +73,7 @@ export async function adminData(db: Db, perms: Set<string>) {
   return {
     ...(bundles ? { bundles } : {}), ...(content ? { siteContent: content } : {}), ...(testimonials ? { testimonials } : {}), ...(templates ? { templates } : {}), ...(coupons ? { coupons } : {}),
     // The certificate screen needs only the certificate section; the settings screen gets everything.
-    ...(settings ? { settings: can("settings.manage") ? settings : { certificate: settings.certificate } } : {}),
+    ...(settings ? { settings: can("settings.manage") ? withGoogleStatus(settings, env) : { certificate: settings.certificate } } : {}),
     ...(roles ? { rolePermissions: roles, roleCounts: Object.fromEntries(rowsOf<{ role: string; n: number }>(roleCounts).map((r) => [r.role, r.n])) } : {}), ...(names ? { nameCorrections: names } : {}), ...(mentors ?? {}),
   };
 }

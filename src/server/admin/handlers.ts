@@ -46,7 +46,7 @@ const settings = z.object({
   branding: z.object({ name: text(80), tagline: text(200), supportEmail: text(200), whatsapp: text(20) }),
   tax: z.object({ legalName: text(200), gstin: text(20), stateCode: text(2), sac: text(6), address: text(500), defaultRateBp: z.number().int() }),
   refund: z.object({ windowDays: z.number().int(), maxConsumedPct: z.number().int(), sessionHours: z.number().int(), membershipHours: z.number().int() }),
-  integrations: z.object({ razorpay: z.object({ enabled: z.boolean(), mode: z.enum(["test", "live"]), keyId: text(80) }), youtube: z.object({ channelUrl: text(200) }).optional(), email: z.object({ enabled: z.boolean(), provider: text(80) }), google: z.object({ enabled: z.boolean(), clientId: text(200) }) }),
+  integrations: z.object({ razorpay: z.object({ enabled: z.boolean(), mode: z.enum(["test", "live"]), keyId: text(80) }), youtube: z.object({ channelUrl: text(200) }).optional(), email: z.object({ enabled: z.boolean(), provider: text(80) }), google: z.object({ enabled: z.boolean(), clientId: text(200) }).optional() }),
   maintenance: z.object({ on: z.boolean(), message: text(500) }),
   certificate: z.object({ signatory: text(120), signatoryTitle: text(120), minCompletionPct: z.number().int() }),
 }).partial();

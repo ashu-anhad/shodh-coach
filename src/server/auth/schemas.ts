@@ -15,8 +15,6 @@ export const schemas = {
   token: z.object({ token: z.string().min(10).max(200) }),
   email: z.object({ email: z.string().max(254) }),
   reset: z.object({ token: z.string().min(10).max(200), password: z.string().max(200) }),
-  otpRequest: z.object({ mobile: z.string().max(20) }),
-  otpVerify: z.object({ mobile: z.string().max(20), code: z.string().max(10) }),
   policies: z.object({ terms: z.boolean(), privacy: z.boolean(), integrity: z.boolean(), marketing: z.boolean().default(false) }),
   onboarding: z.object({ mobile: z.string().max(20).optional(), profile: scholarProfile }),
   profile: z.object({ fullName: z.string().max(120), mobile: z.string().max(20).optional(), timeZone: z.string().max(60).optional(), profile: scholarProfile }),

@@ -7,6 +7,7 @@ import { Button } from "~/components/ui/Button";
 import { Checkbox, Input, Select, Textarea } from "~/components/ui/fields";
 import { Tabs } from "~/components/ui/Tabs";
 import { STATES } from "~/data/taxonomy";
+import { API_MODE } from "~/lib/api/mode";
 import { useAppState } from "~/lib/hooks";
 import { saveSettings } from "~/lib/services/admin";
 import type { SiteSettings } from "~/lib/types";
@@ -45,8 +46,21 @@ function Integrations({ s }: { s: SiteSettings }) {
     <fieldset className="grid gap-2 rounded-md border border-neutral-200 p-3"><legend className="px-1 font-medium">Razorpay (payments)</legend><Checkbox label="Enabled" checked={v.razorpay.enabled} onChange={(x) => setV({ ...v, razorpay: { ...v.razorpay, enabled: x.target.checked } })} /><Select label="Mode" value={v.razorpay.mode} onChange={(x) => setV({ ...v, razorpay: { ...v.razorpay, mode: x.target.value as "test" | "live" } })} options={[{ value: "test", label: "Test" }, { value: "live", label: "Live" }]} /><Input label="Key ID" value={v.razorpay.keyId} onChange={(x) => setV({ ...v, razorpay: { ...v.razorpay, keyId: x.target.value } })} /></fieldset>
     <fieldset className="grid gap-2 rounded-md border border-neutral-200 p-3"><legend className="px-1 font-medium">YouTube (video)</legend><p className="text-sm text-muted">Lessons and live sessions use Unlisted videos on this channel. Paste each video&apos;s link in the studio.</p><Input label="Channel link" placeholder="https://www.youtube.com/@yourchannel" value={v.youtube?.channelUrl ?? ""} onChange={(x) => setV({ ...v, youtube: { channelUrl: x.target.value } })} /></fieldset>
     <fieldset className="grid gap-2 rounded-md border border-neutral-200 p-3"><legend className="px-1 font-medium">Email</legend><Checkbox label="Enabled" checked={v.email.enabled} onChange={(x) => setV({ ...v, email: { ...v.email, enabled: x.target.checked } })} /><Input label="Provider" value={v.email.provider} onChange={(x) => setV({ ...v, email: { ...v.email, provider: x.target.value } })} /></fieldset>
-    <fieldset className="grid gap-2 rounded-md border border-neutral-200 p-3"><legend className="px-1 font-medium">Google sign-in</legend><Checkbox label="Enabled" checked={v.google.enabled} onChange={(x) => setV({ ...v, google: { ...v.google, enabled: x.target.checked } })} /><Input label="Client ID" value={v.google.clientId} onChange={(x) => setV({ ...v, google: { ...v.google, clientId: x.target.value } })} /></fieldset>
+    <GoogleStatus google={s.integrations.google} />
     <Button type="submit" className="self-start">Save integrations</Button></form>;
+}
+
+/** Read-only: Google sign-in is switched on by the server environment, not here. */
+function GoogleStatus({ google }: { google: SiteSettings["integrations"]["google"] }) {
+  return (
+    <section aria-labelledby="google-signin-status" className="grid gap-2 rounded-md border border-neutral-200 p-3">
+      <h2 id="google-signin-status" className="font-sans text-base font-medium">Google sign-in</h2>
+      {!API_MODE ? <p className="text-sm text-muted">Demo mode: &quot;Continue with Google&quot; opens a sample account chooser.</p>
+        : google?.enabled ? <p className="text-sm"><span className="rounded bg-success-50 px-1.5 py-0.5 font-medium text-success-800">On</span> Client ID <code className="break-all">{google.clientId}</code></p>
+        : <p className="text-sm"><span className="rounded bg-warning-50 px-1.5 py-0.5 font-medium text-warning-800">Off</span> Visitors who press &quot;Continue with Google&quot; are told it is not available yet. To switch it on, set <code>GOOGLE_CLIENT_ID</code> and <code>GOOGLE_CLIENT_SECRET</code> in the server environment (Vercel) and redeploy.</p>}
+      <p className="text-sm text-muted">Authorised redirect URI on the Google OAuth client: <code className="break-all">https://www.shodhcoach.com/api/auth/google/callback</code></p>
+    </section>
+  );
 }
 
 function Maintenance({ s }: { s: SiteSettings }) {

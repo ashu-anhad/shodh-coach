@@ -76,7 +76,7 @@ export default function OnboardingPage() {
             <Select label="Where are you in your PhD?" value={p.status} onChange={(e) => { const s = STATUSES.find((x) => x.value === e.target.value); setP({ ...p, status: e.target.value, stageId: s?.stageId ?? p.stageId }); }} placeholder="Choose" options={STATUSES.map((s) => ({ value: s.value, label: s.label }))} />
             <RadioGroup label="Mode" name="mode" value={p.mode} onChange={(v) => setP({ ...p, mode: v as ScholarProfile["mode"] })} options={[{ value: "full_time", label: "Full-time" }, { value: "part_time", label: "Part-time" }]} />
             <Input label="Institution" autoComplete="organization" value={p.institution} onChange={(e) => setP({ ...p, institution: e.target.value })} />
-            <Input label="Mobile number (optional)" inputMode="numeric" autoComplete="tel-national" hint="Used for OTP login and session reminders." value={mobile} onChange={(e) => setMobile(e.target.value)} />
+            <Input label="Mobile number (optional)" inputMode="numeric" autoComplete="tel-national" hint="Used for session reminders." value={mobile} onChange={(e) => setMobile(e.target.value)} />
           </>
         )}
 

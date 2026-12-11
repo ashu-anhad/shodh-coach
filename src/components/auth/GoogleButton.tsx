@@ -9,7 +9,7 @@ import { API_MODE } from "~/lib/api/mode";
 export const GOOGLE_ERRORS: Record<string, string> = {
   google_cancelled: "Google sign-in was cancelled.",
   google_failed: "Google sign-in did not complete. Please try again.",
-  google_unavailable: "Google sign-in is not available yet. Log in with your email or a mobile OTP.",
+  google_unavailable: "Google sign-in is not available yet. Log in with your email and password.",
   google_unverified: "Google has not verified this email address.",
   account_blocked: "Your account is blocked. Contact support.",
 };

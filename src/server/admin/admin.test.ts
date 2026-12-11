@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createSeedState } from "~/data/seed";
 import { REPORTS, type ReportKey } from "~/lib/reports";
+import type { SiteSettings } from "~/lib/types";
 import { createSession, resolveSessionToken } from "../auth/sessions";
 import { type Db, setDatabase } from "../db/client";
 import * as t from "../db/schema";
@@ -271,6 +272,20 @@ describe("coupons, plans, templates, leads, roles and settings (FR-ADM-15..29)",
     expect(s.maintenance.on).toBe(true);
     expect(s.tax).toMatchObject({ legalName: "ShodhCoach Learning LLP", gstin: "27ABCDE1234F1Z5" });
     await platform.saveSettings(db, ADMIN, { maintenance: { on: false, message: "" } });
+  });
+
+  it("Google sign-in status comes from the server environment, and saving cannot change it", async () => {
+    const { loadEnv } = await import("../env");
+    const off = loadEnv({ DATABASE_URL: "pglite://memory" });
+    const on = loadEnv({ DATABASE_URL: "pglite://memory", GOOGLE_CLIENT_ID: "123-abc.apps.googleusercontent.com", GOOGLE_CLIENT_SECRET: "secret" });
+    await platform.saveSettings(db, ADMIN, { integrations: { ...state.settings.integrations, google: { enabled: true, clientId: "typed-by-hand" } } });
+    const integrations = async (env: typeof on) => ((await adminData(db, ADMIN.permissions, env)).settings as SiteSettings).integrations;
+    expect((await integrations(off)).google).toEqual({ enabled: false, clientId: "" });
+    const shown = await integrations(on);
+    expect(shown?.google).toEqual({ enabled: true, clientId: "123-abc.apps.googleusercontent.com" });
+    expect(JSON.stringify(shown)).not.toContain("secret");
+    const { siteSettings } = await import("../commerce/state");
+    expect(JSON.stringify(await siteSettings(db))).not.toContain("typed-by-hand");
   });
 
   it("leads are updated and every change above is in the audit log", async () => {

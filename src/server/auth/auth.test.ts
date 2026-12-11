@@ -11,7 +11,7 @@ import { dbFileStore } from "../providers/files";
 import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments } from "../providers/mock";
 import type { Providers } from "../providers/types";
 import { cancelDeletion, completeOnboarding, exportData, requestDeletion, updateNotifPrefs, updateProfile } from "./account";
-import { type Deps, acceptPolicies, changePassword, forgotPassword, login, loginWithGoogle, requestOtp, resendVerification, resetPassword, signup, verifyEmail, verifyOtp } from "./service";
+import { type Deps, acceptPolicies, changePassword, forgotPassword, login, loginWithGoogle, resendVerification, resetPassword, signup, verifyEmail } from "./service";
 import { ABSOLUTE_DAYS, IDLE_DAYS, MAX_SESSIONS, createSession, destroySession, destroyUserSessions, resolveSessionToken } from "./sessions";
 
 let db: Db;
@@ -176,41 +176,6 @@ describe("email verification and password reset", () => {
     await changePassword(deps(), a.user.id, sessionId, STRONG, "another-passphrase-7");
     expect(await resolveSessionToken(db, a.session.token, clock.now())).not.toBeNull();
     expect(await resolveSessionToken(db, b.session.token, clock.now())).toBeNull();
-  });
-});
-
-describe("mobile OTP", () => {
-  const withMobile = async (mobile: string) => { const r = await signup(deps(), newUser()); await updateProfile(db, r.user.id, { fullName: "Test Scholar", mobile, profile: {} as never }); return r.user; };
-  const lastCode = () => /(\d{6})/.exec(messages.sent.at(-1)!.body)![1];
-
-  it("logs in with the code, once", async () => {
-    const u = await withMobile("9820000001");
-    await requestOtp(deps(), "98200 00001");
-    expect(messages.sent.at(-1)).toMatchObject({ channel: "sms", to: "+919820000001" });
-    const code = lastCode();
-    expect((await verifyOtp(deps(), "9820000001", code)).user.id).toBe(u.id);
-    await expect(verifyOtp(deps(), "9820000001", code)).rejects.toMatchObject({ code: "invalid_otp" });
-  });
-  it("rejects wrong codes, locks after five tries and expires", async () => {
-    await withMobile("9820000002");
-    await requestOtp(deps(), "9820000002");
-    const code = lastCode();
-    for (let i = 0; i < 5; i++) await expect(verifyOtp(deps(), "9820000002", "000000")).rejects.toMatchObject({ code: "invalid_otp" });
-    await expect(verifyOtp(deps(), "9820000002", code)).rejects.toMatchObject({ code: "rate_limited" });
-    await withMobile("9820000003");
-    await requestOtp(deps(), "9820000003");
-    const c2 = lastCode();
-    clock.advance(6 * 60_000);
-    await expect(verifyOtp(deps(), "9820000003", c2)).rejects.toMatchObject({ code: "invalid_otp" });
-  });
-  it("limits requests and handles unknown numbers", async () => {
-    await expect(requestOtp(deps(), "123")).rejects.toMatchObject({ code: "invalid_mobile" });
-    const smsBefore = messages.sent.length;
-    await expect(requestOtp(deps(), "9000000000")).resolves.toBeUndefined(); // no hint that the number is unknown
-    expect(messages.sent.length).toBe(smsBefore);
-    await withMobile("9820000004");
-    for (let i = 0; i < 3; i++) await requestOtp(deps(), "9820000004");
-    await expect(requestOtp(deps(), "9820000004")).rejects.toMatchObject({ code: "rate_limited" });
   });
 });
 

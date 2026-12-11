@@ -62,7 +62,6 @@ export default function LoginPage() {
       <div className="my-5 flex items-center gap-3 text-sm text-muted"><span className="h-px flex-1 bg-neutral-200" />or<span className="h-px flex-1 bg-neutral-200" /></div>
       <div className="flex flex-col gap-2">
         <GoogleButton />
-        <Button href="/login/otp" variant="secondary" fullWidth>Log in with a mobile OTP</Button>
       </div>
       <p className="mt-6 text-center text-sm">New here? <Link href="/signup" className="font-medium text-accent-800 underline">Create an account</Link></p>
 

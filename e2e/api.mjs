@@ -128,32 +128,14 @@ try {
   await settle(2000);
   ok("login: works with the new password and lands on My Learning", page.url().endsWith("/dashboard"), page.url());
 
-  // Mobile OTP
+  // Mobile OTP login was removed (12 Dec 2026): no link on the login page, and its addresses are gone
   page = await fresh();
-  await go(page, "/login/otp");
-  await page.type("input[inputmode=numeric]", "9876543210");
-  await page.click("button[type=submit]");
-  await settle(1500);
-  ok("otp: a code is requested", (await text(page)).includes("6-digit code"));
-  await go(page, "/dev/mailbox");
-  const sms = await text(page);
-  const code = /Your ShodhCoach OTP is (\d{6})/.exec(sms)?.[1];
-  ok("otp: the SMS reaches the provider", !!code);
-  await go(page, "/login/otp");
-  await page.type("input[inputmode=numeric]", "9876543210");
-  await page.click("button[type=submit]");
-  await settle(1500);
-  await go(page, "/dev/mailbox");
-  const code2 = [...(await text(page)).matchAll(/OTP is (\d{6})/g)][0][1];
-  await go(page, "/login/otp");
-  await page.type("input[inputmode=numeric]", "9876543210");
-  await page.click("button[type=submit]");
-  await settle(1500);
-  await page.type("input[autocomplete=one-time-code]", "000000");
-  await page.click("button[type=submit]");
-  await settle(1200);
-  ok("otp: a wrong code is rejected", (await text(page)).includes("incorrect or has expired"));
-  void code; void code2;
+  await go(page, "/login");
+  ok("otp: the login page offers no mobile OTP", !/OTP/.test(await text(page)));
+  const otpPage = await page.goto(`${BASE}/login/otp`, { waitUntil: "networkidle0" });
+  ok("otp: /login/otp no longer exists", otpPage?.status() === 404, String(otpPage?.status()));
+  const otpApi = await page.evaluate(async () => (await fetch("/api/auth/otp/request", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ mobile: "9876543210" }) })).status);
+  ok("otp: the OTP API no longer exists", otpApi === 404, String(otpApi));
 
   // Google (development chooser): a new person goes to consent first
   page = await fresh();

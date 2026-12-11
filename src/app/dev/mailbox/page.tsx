@@ -28,7 +28,7 @@ export default function MailboxPage() {
         actions={<Button href="/" variant="secondary">Back to the site</Button>}
       />
       {mail.length === 0 ? (
-        <EmptyState title="No messages yet" description="Sign up, request a password reset or an OTP, and the message appears here." />
+        <EmptyState title="No messages yet" description="Sign up or request a password reset, and the message appears here." />
       ) : (
         <ul className="flex flex-col gap-3">
           {mail.map((m) => (

@@ -75,8 +75,6 @@ export const handlers = {
   resendVerification: route({ body: schemas.email }, async (c) => { await auth.resendVerification(deps(c), c.body.email); await deliverQueued(c); return { ok: true }; }),
   forgotPassword: route({ body: schemas.email }, async (c) => { await auth.forgotPassword(deps(c), c.body.email); await deliverQueued(c); return { ok: true }; }),
   resetPassword: route({ body: schemas.reset }, async (c) => { await auth.resetPassword(deps(c), c.body.token, c.body.password); await deliverQueued(c); return { ok: true }; }),
-  otpRequest: route({ body: schemas.otpRequest }, async (c) => { await auth.requestOtp(deps(c), c.body.mobile); return { ok: true }; }),
-  otpVerify: route({ body: schemas.otpVerify }, async (c) => authed(c, await auth.verifyOtp(deps(c), c.body.mobile, c.body.code))),
   acceptPolicies: route({ auth: true, body: schemas.policies }, async (c) => ({ user: await auth.acceptPolicies(deps(c), me(c), c.body) })),
 
   /**

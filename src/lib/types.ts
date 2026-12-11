@@ -394,7 +394,7 @@ export interface MailMessage {
 export interface AuthToken {
   token: string;
   userId: string;
-  kind: "verify_email" | "reset_password" | "otp";
+  kind: "verify_email" | "reset_password";
   expiresAt: string;
   usedAt?: string;
 }
@@ -585,7 +585,8 @@ export interface SiteSettings {
     /** The YouTube channel the videos are on (for reference). Optional: settings saved before YouTube do not have it. */
     youtube?: { channelUrl: string };
     email: { enabled: boolean; provider: string };
-    google: { enabled: boolean; clientId: string };
+    /** Whether Google sign-in is live, reported by the server from its environment (GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET); never saved. */
+    google?: { enabled: boolean; clientId: string };
   };
   maintenance: { on: boolean; message: string };
   certificate: { signatory: string; signatoryTitle: string; minCompletionPct: number };

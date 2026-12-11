@@ -118,6 +118,8 @@ export async function saveSettings(db: Db, actor: Actor, patch: Partial<SiteSett
   if (!keys.length) throw new AppError("nothing", "Nothing to save.", 422);
   const clean: Partial<SiteSettings> = { ...patch };
   if (clean.tax) clean.tax = { ...clean.tax, gstin: clean.tax.gstin.trim().toUpperCase() };
+  // Google sign-in follows the server environment (see adminData); a saved copy would only mislead.
+  if (clean.integrations) { clean.integrations = { ...clean.integrations }; delete clean.integrations.google; }
   checkSettings(clean);
   await db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext('app_settings:settings'))`);

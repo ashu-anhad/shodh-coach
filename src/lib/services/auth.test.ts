@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resetDemo, store } from "../store";
-import { acceptPolicies, forgotPassword, login, loginWithGoogle, requestOtp, resetPassword, signup, verifyEmail, verifyOtp } from "./auth";
+import { acceptPolicies, forgotPassword, login, loginWithGoogle, resetPassword, signup, verifyEmail } from "./auth";
 
 // Skip the fake network delay so the suite stays fast.
 vi.mock("./base", async (importOriginal) => ({ ...(await importOriginal<typeof import("./base")>()), delay: async () => {} }));
@@ -89,19 +89,6 @@ describe("password reset", () => {
   it("says nothing about unknown emails", async () => {
     await expect(forgotPassword("nobody@example.in")).resolves.toBeUndefined();
     expect(state().mailbox).toHaveLength(0);
-  });
-});
-
-describe("mobile OTP", () => {
-  it("logs in with the code from the mock SMS", async () => {
-    await requestOtp("9820012345");
-    const code = state().mailbox[0].body.match(/\d{6}/)![0];
-    expect((await verifyOtp("9820012345", code)).id).toBe("u-priya");
-  });
-  it("rejects a wrong code and an unknown number", async () => {
-    await requestOtp("9820012345");
-    await expect(verifyOtp("9820012345", "000000")).rejects.toMatchObject({ code: "invalid_otp" });
-    await expect(requestOtp("9000000000")).resolves.toBeUndefined();
   });
 });
 

@@ -57,10 +57,13 @@ export function emailProvider(env: Env = loadEnv()): EmailProvider {
   return new ResendEmail({ apiKey: need(env, "EMAIL_API_KEY"), from: env.EMAIL_FROM, replyTo: site.supportEmail });
 }
 
+/** Google sign-in is live only when both credentials are in the server environment. */
+export const googleConfigured = (env: Env = loadEnv()) => !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+
 /** Live Google sign-in when both credentials are set; otherwise the development account chooser (never in production). */
 export function googleProvider(env: Env = loadEnv()): GoogleProvider {
-  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return mockProviders().google;
-  return new LiveGoogle({ clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET, redirectUri: `${env.APP_URL.replace(/\/$/, "")}/api/auth/google/callback` });
+  if (!googleConfigured(env)) return mockProviders().google;
+  return new LiveGoogle({ clientId: env.GOOGLE_CLIENT_ID!, clientSecret: env.GOOGLE_CLIENT_SECRET!, redirectUri: `${env.APP_URL.replace(/\/$/, "")}/api/auth/google/callback` });
 }
 
 export function getProviders(db: Db, env = loadEnv()): Providers {

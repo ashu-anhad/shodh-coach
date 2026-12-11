@@ -144,35 +144,6 @@ export async function resetPassword(token: string, newPassword: string): Promise
   });
 }
 
-/** Mobile OTP login (FR-AUTH-03). The "SMS" lands in the prototype mailbox. */
-export async function requestOtp(mobile: string): Promise<void> {
-  if (API_MODE) { await api("POST", "/api/auth/otp/request", { mobile }); return; }
-  await delay();
-  const digits = mobile.replace(/\D/g, "").slice(-10);
-  if (digits.length !== 10) throw new AppError("invalid_mobile", "Enter a 10-digit mobile number.", 422);
-  const user = store.getState().users.find((u) => u.mobile === digits);
-  if (!user) return; // same reply either way, so the form cannot reveal who has an account
-  const code = String(100000 + Math.floor(Math.random() * 900000));
-  mutate((d) => {
-    d.tokens.push({ token: `${digits}:${code}`, userId: user.id, kind: "otp", expiresAt: new Date(Date.now() + 5 * 60e3).toISOString() });
-    sendMail(d, `SMS to +91 ${digits}`, "Your ShodhCoach OTP", `Your OTP is ${code}. It is valid for 5 minutes. Do not share it.`);
-  });
-}
-
-export async function verifyOtp(mobile: string, code: string): Promise<User> {
-  if (API_MODE) return startedSession(await api<{ user: User; csrfToken: string }>("POST", "/api/auth/otp/verify", { mobile, code }));
-  await delay();
-  const digits = mobile.replace(/\D/g, "").slice(-10);
-  const record = store.getState().tokens.find((t) => t.kind === "otp" && t.token === `${digits}:${code.trim()}` && !t.usedAt);
-  if (!record || new Date(record.expiresAt) < new Date()) throw new AppError("invalid_otp", "That code is incorrect or has expired.", 400);
-  mutate((d) => {
-    const t = d.tokens.find((x) => x.token === record.token);
-    if (t) t.usedAt = nowIso();
-    startSession(d, record.userId);
-  });
-  return store.getState().users.find((u) => u.id === record.userId)!;
-}
-
 export interface GoogleProfile {
   sub: string;
   email: string;
