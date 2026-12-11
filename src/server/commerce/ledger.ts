@@ -1,12 +1,13 @@
 import { sql } from "drizzle-orm";
 
-import { financialYear } from "~/lib/pricing";
+import { financialYear, gstRegistered } from "~/lib/pricing";
 import type { TemplateKey } from "~/lib/templates";
 import type { Billing, OrderItem } from "~/lib/types";
 import type { Db } from "../db/client";
 import { rowsOf } from "../db/rows";
 import * as t from "../db/schema";
 import { enqueue } from "../jobs/runner";
+import { siteSettings } from "./state";
 
 export const PENDING_MINUTES = 30;
 /** The reason on an unpaid mentoring order whose booking the learner cancelled: a late payment for it must not book the slot again. */
@@ -31,13 +32,16 @@ export type NewItem = Pick<OrderItem, "type" | "id" | "title" | "billing" | "uni
 
 /** Writes a pending order and its lines. Callers fulfil it (free, offline) or wait for the gateway. */
 export async function insertOrder(tx: Db, o: { userId: string; kind: "checkout" | "renewal" | "offline" | "free"; items: NewItem[]; billing: Billing; couponCode?: string; expiresAt: Date | null; now: Date }) {
-  const subtotal = o.items.reduce((s, i) => s + i.unitPaise, 0);
-  const total = o.items.reduce((s, i) => s + i.totalPaise, 0);
+  // Whatever the caller priced, a seller without a GSTIN charges no GST (every order kind passes through here).
+  const registered = gstRegistered((await siteSettings(tx)).tax);
+  const items = registered ? o.items : o.items.map((i) => ({ ...i, gstRateBp: 0 }));
+  const subtotal = items.reduce((s, i) => s + i.unitPaise, 0);
+  const total = items.reduce((s, i) => s + i.totalPaise, 0);
   const [order] = await tx.insert(t.orders).values({
     orderNo: orderNo(await nextNumber(tx, "order"), o.now), userId: o.userId, kind: o.kind, subtotalPaise: subtotal, discountPaise: subtotal - total, totalPaise: total, couponCode: o.couponCode ?? null,
     status: "pending", billing: { ...o.billing, gstin: o.billing.gstin?.trim().toUpperCase() || undefined }, expiresAt: o.expiresAt, createdAt: o.now,
   }).returning();
-  await tx.insert(t.orderItems).values(o.items.map((i) => ({ orderId: order.id, type: i.type, refId: i.id, title: i.title, billing: i.billing ?? null, unitPaise: i.unitPaise, discountPaise: i.discountPaise, totalPaise: i.totalPaise, gstRateBp: i.gstRateBp })));
+  await tx.insert(t.orderItems).values(items.map((i) => ({ orderId: order.id, type: i.type, refId: i.id, title: i.title, billing: i.billing ?? null, unitPaise: i.unitPaise, discountPaise: i.discountPaise, totalPaise: i.totalPaise, gstRateBp: i.gstRateBp })));
   return order;
 }
 

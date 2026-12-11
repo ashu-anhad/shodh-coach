@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { createSeedState } from "~/data/seed";
-import { checkCoupon, financialYear, GSTIN_PATTERN, gstSplit, quote, refundEligibility } from "./pricing";
+import { checkCoupon, financialYear, GSTIN_PATTERN, gstRegistered, gstSplit, quote, refundEligibility } from "./pricing";
 
 const state = createSeedState();
 const NOW = new Date("2026-11-28T10:00:00.000Z");
@@ -52,6 +52,17 @@ describe("quote", () => {
     const q = quote(state, null, [{ type: "membership", id: "p-pro", billing: "annual" }], "WELCOME10", NOW);
     expect(q.totalPaise).toBe(999900);
     expect(q.couponError?.code).toBe("coupon_not_applicable");
+  });
+  it("charges no GST when the seller has no GSTIN; the price stays the same", () => {
+    const items = [{ type: "course" as const, id: "c05" }, { type: "membership" as const, id: "p-pro", billing: "monthly" as const }];
+    const registered = quote(state, null, items, undefined, NOW);
+    expect(registered.lines.every((l) => l.gstRateBp === 1800)).toBe(true);
+    const unregistered = quote({ ...state, settings: { ...state.settings, tax: { ...state.settings.tax, gstin: "  " } } }, null, items, undefined, NOW);
+    expect(unregistered.lines.every((l) => l.gstRateBp === 0)).toBe(true);
+    expect(unregistered.totalPaise).toBe(registered.totalPaise);
+    expect(gstSplit(unregistered.lines[0].totalPaise, 0, true)).toMatchObject({ taxablePaise: unregistered.lines[0].totalPaise, cgstPaise: 0, sgstPaise: 0 });
+    expect(gstRegistered({ gstin: "" })).toBe(false);
+    expect(gstRegistered({ gstin: "27ABCDE1234F1Z5" })).toBe(true);
   });
 });
 

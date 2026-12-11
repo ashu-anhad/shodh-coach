@@ -135,7 +135,8 @@ export function checkRolePermissions(role: Role, permissions: string[], all: str
 
 export function checkSettings(patch: Partial<SiteSettings>) {
   if (patch.tax) {
-    if (!GSTIN_PATTERN.test(patch.tax.gstin.trim().toUpperCase())) throw new AppError("gstin", "That GSTIN doesn't look right. It has 15 characters, for example 27AAAAA0000A1Z5.", 422);
+    // Empty means not registered for GST: no GST is charged and receipts are bills of supply.
+    if (patch.tax.gstin.trim() && !GSTIN_PATTERN.test(patch.tax.gstin.trim().toUpperCase())) throw new AppError("gstin", "That GSTIN doesn't look right. It has 15 characters, for example 27AAAAA0000A1Z5.", 422);
     if (!/^\d{2}$/.test(patch.tax.stateCode)) throw new AppError("state", "The state code is two digits, such as 27.", 422);
     if (!/^\d{6}$/.test(patch.tax.sac)) throw new AppError("sac", "The SAC code has six digits.", 422);
     if (!Number.isInteger(patch.tax.defaultRateBp) || patch.tax.defaultRateBp < 0 || patch.tax.defaultRateBp > 2800) throw new AppError("rate", "The GST rate must be between 0% and 28%.", 422);

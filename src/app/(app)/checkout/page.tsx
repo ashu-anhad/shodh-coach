@@ -18,7 +18,7 @@ import { Checkbox, Input, Select, Textarea } from "~/components/ui/fields";
 import { STATES } from "~/data/taxonomy";
 import { removeFromCart, useCart } from "~/lib/cart";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
-import { type CheckoutItem, GSTIN_PATTERN } from "~/lib/pricing";
+import { type CheckoutItem, GSTIN_PATTERN, gstRegistered } from "~/lib/pricing";
 import { errorMessage } from "~/lib/services/base";
 import { createOrder } from "~/lib/services/orders";
 import { useNow } from "~/lib/useNow";
@@ -98,9 +98,9 @@ function Checkout() {
           <h2 className="text-xl font-semibold">Billing details</h2>
           <FormField control={form.control} name="name" label="Name">{(f) => <Input autoComplete="name" {...f} />}</FormField>
           <FormField control={form.control} name="email" label="Email for the invoice">{(f) => <Input type="email" autoComplete="email" {...f} />}</FormField>
-          <FormField control={form.control} name="stateCode" label="State" hint="Decides CGST and SGST (same state) or IGST.">{(f) => <Select placeholder="Choose your state" options={STATES.map((s) => ({ value: s.code, label: s.name }))} {...f} />}</FormField>
+          <FormField control={form.control} name="stateCode" label="State" hint={gstRegistered(app.settings.tax) ? "Decides CGST and SGST (same state) or IGST." : "Printed on your bill as the place of supply."}>{(f) => <Select placeholder="Choose your state" options={STATES.map((s) => ({ value: s.code, label: s.name }))} {...f} />}</FormField>
           <FormField control={form.control} name="address" label="Address">{(f) => <Textarea rows={3} autoComplete="street-address" {...f} />}</FormField>
-          <FormField control={form.control} name="gstin" label="GSTIN (optional)" hint="Add it for a business invoice.">{(f) => <Input autoCapitalize="characters" {...f} />}</FormField>
+          {gstRegistered(app.settings.tax) && <FormField control={form.control} name="gstin" label="GSTIN (optional)" hint="Add it for a business invoice.">{(f) => <Input autoCapitalize="characters" {...f} />}</FormField>}
           <FormField control={form.control} name="acceptTerms" label="Terms">
             {(f) => <Checkbox checked={f.value} onChange={(e) => f.onChange(e.target.checked)} onBlur={f.onBlur} name={f.name} error={f.error} label={<>I accept the <Link className="underline" href="/legal/terms" target="_blank">Terms of use</Link> and the <Link className="underline" href="/legal/refund" target="_blank">Refund policy</Link></>} />}
           </FormField>

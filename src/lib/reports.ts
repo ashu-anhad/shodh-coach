@@ -1,5 +1,5 @@
 import { STATES } from "~/data/taxonomy";
-import { gstSplit } from "./pricing";
+import { gstRegistered, gstSplit } from "./pricing";
 import { allLessons } from "./selectors";
 import type { AppState } from "./types";
 
@@ -36,7 +36,8 @@ export function gstReport(s: AppState, r: Range): Report {
   const orders = s.orders.filter((o) => o.invoiceNo && o.paidAt && within(o.paidAt, r));
   const rows = orders.map((o) => {
     const same = o.billing.stateCode === seller;
-    const parts = o.items.map((i) => gstSplit(i.totalPaise, s.settings.tax.defaultRateBp, same));
+    const registered = gstRegistered(o.seller ?? s.settings.tax);
+    const parts = o.items.map((i) => gstSplit(i.totalPaise, registered ? (i.gstRateBp ?? s.settings.tax.defaultRateBp) : 0, same));
     const sum = parts.reduce((a, p) => ({ t: a.t + p.taxablePaise, c: a.c + p.cgstPaise, g: a.g + p.sgstPaise, i: a.i + p.igstPaise }), { t: 0, c: 0, g: 0, i: 0 });
     return [o.invoiceNo!, ist(o.paidAt!), o.billing.name, o.billing.gstin ?? "", STATES.find((x) => x.code === o.billing.stateCode)?.name ?? o.billing.stateCode, inr(sum.t), inr(sum.c), inr(sum.g), inr(sum.i), inr(o.totalPaise)] as (string | number)[];
   });

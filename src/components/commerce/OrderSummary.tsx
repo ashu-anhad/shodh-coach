@@ -20,6 +20,8 @@ export function OrderSummary({
   const same = buyerStateCode ? buyerStateCode === sellerStateCode : true;
   const gst = sumGst(lines.map((l) => gstSplit(l.totalPaise, l.gstRateBp, same)));
   const tax = gst.cgstPaise + gst.sgstPaise + gst.igstPaise;
+  // Lines at 0% mean the seller is not registered for GST: no tax breakdown, just say so.
+  const noGst = lines.length > 0 && lines.every((l) => !l.gstRateBp);
   return (
     <div>
       <ul className="divide-y divide-neutral-200">
@@ -42,7 +44,8 @@ export function OrderSummary({
         <dt>Subtotal</dt><dd className="text-right">{formatPaise(subtotalPaise)}</dd>
         {discountPaise > 0 && <><dt className="text-success">Coupon {couponCode}</dt><dd className="text-right text-success">−{formatPaise(discountPaise)}</dd></>}
         <dt className="font-semibold">Total</dt><dd className="text-right text-lg font-semibold">{formatPaise(totalPaise)}</dd>
-        {totalPaise > 0 && (
+        {totalPaise > 0 && noGst && <><dt className="text-muted">GST</dt><dd className="text-right text-muted">Not charged</dd></>}
+        {totalPaise > 0 && !noGst && (
           <>
             <dt className="text-muted">Taxable value</dt><dd className="text-right text-muted">{formatPaise(gst.taxablePaise)}</dd>
             {buyerStateCode && same ? (

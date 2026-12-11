@@ -8,7 +8,7 @@ import { busyFor, toMentor } from "../live/mentoring";
 
 /** What any visitor may see. It has no emails, no join or meeting links, no drafts, no quiz answers, no private settings, and mentors' booked times without names. */
 export type PublicSnapshot = Pick<AppState, "stages" | "categories" | "courses" | "bundles" | "sessions" | "resources" | "testimonials" | "helpArticles" | "plans" | "mentors" | "instructors" | "users" | "reviews" | "siteContent" | "mentorBusy"> & {
-  settings: Pick<AppState["settings"], "branding" | "maintenance">;
+  settings: Pick<AppState["settings"], "branding" | "maintenance"> & { tax: Pick<AppState["settings"]["tax"], "gstin" | "stateCode" | "defaultRateBp"> };
 };
 
 const iso = (d: Date | null | undefined) => d?.toISOString();
@@ -110,6 +110,7 @@ export async function buildPublicSnapshot(db: Db, now = new Date()): Promise<Pub
     users: people.map(publicUser),
     reviews: reviewRows.filter((r) => r.status === "visible").map((r) => ({ id: r.id, courseId: r.courseId, authorName: r.authorName, rating: r.rating, text: r.text, createdAt: r.createdAt.toISOString(), reply: (r.reply as never) ?? undefined, status: "visible" as const })),
     siteContent: { ...content, pages: content.pages.filter((p) => p.published) },
-    settings: { branding: site.branding, maintenance: site.maintenance },
+    // The seller's GSTIN and state are printed on every invoice; the checkout needs them to show GST (or none) before login.
+    settings: { branding: site.branding, maintenance: site.maintenance, tax: { gstin: site.tax.gstin, stateCode: site.tax.stateCode, defaultRateBp: site.tax.defaultRateBp } },
   };
 }

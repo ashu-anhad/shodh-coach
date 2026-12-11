@@ -16,7 +16,7 @@ import { refundCheckFor } from "~/lib/api/client";
 import { API_MODE } from "~/lib/api/mode";
 import { formatDateTime, formatPaise } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
-import { refundEligibility } from "~/lib/pricing";
+import { DEFAULT_GST_BP, gstRegistered, refundEligibility } from "~/lib/pricing";
 import { errorMessage } from "~/lib/services/base";
 import { decideRefund, requestRefund } from "~/lib/services/refunds";
 import { toast } from "~/lib/toast";
@@ -38,7 +38,7 @@ export default function OrderDetailPage() {
   const check = (API_MODE && refundCheckFor(order.id)) || refundEligibility(app, order, new Date(now ?? 0));
   const seller = order.seller ?? app.settings.tax;
   const status = ORDER_STATUS[order.status];
-  const lines = order.items.map((i) => ({ key: `${i.type}:${i.id}`, type: i.type, id: i.id, title: i.title, subtitle: i.type, unitPaise: i.unitPaise, discountPaise: i.discountPaise, totalPaise: i.totalPaise, gstRateBp: 1800, href: "/orders" }));
+  const lines = order.items.map((i) => ({ key: `${i.type}:${i.id}`, type: i.type, id: i.id, title: i.title, subtitle: i.type, unitPaise: i.unitPaise, discountPaise: i.discountPaise, totalPaise: i.totalPaise, gstRateBp: gstRegistered(seller) ? (i.gstRateBp ?? DEFAULT_GST_BP) : 0, href: "/orders" }));
   const stateName = STATES.find((s) => s.code === order.billing.stateCode)?.name ?? order.billing.stateCode;
   const canRequest = now !== null && check.refundablePaise > 0 && !refunds.some((r) => r.status === "requested");
   const pendingRefund = refunds.find((r) => r.status === "requested");

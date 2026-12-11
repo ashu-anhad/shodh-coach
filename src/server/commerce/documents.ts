@@ -3,7 +3,7 @@ import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf
 
 import { STATES } from "~/data/taxonomy";
 import { AppError } from "~/lib/errors";
-import { gstSplit, sumGst, type GstSplit } from "~/lib/pricing";
+import { gstRegistered, gstSplit, sumGst, type GstSplit } from "~/lib/pricing";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
 import { orderFor } from "./orders";
@@ -81,23 +81,29 @@ async function newDoc(title: string, size: [number, number] = A4) {
 
 export interface Line { title: string; gst: GstSplit; totalPaise: number; rateBp: number }
 
-/** The shared layout of a tax invoice and a credit note: seller, buyer, place of supply, SAC, and the GST split per line. */
+/**
+ * The shared layout of an invoice and a credit note: seller, buyer, place of supply, SAC, and the GST split per line.
+ * A seller with no GSTIN (stored with the order when it was paid) issues a bill of supply: no GSTIN and no GST columns.
+ */
 async function taxDocument(kind: "Tax invoice" | "Credit note", order: OrderDto, number: string, date: Date | string, lines: Line[], notes: string[]) {
   const seller = order.seller;
   if (!seller) throw new AppError("no_invoice", "This order has no invoice.", 404);
+  const registered = gstRegistered(seller);
+  const invoice = kind === "Tax invoice";
+  const title = invoice && !registered ? "Bill of supply" : kind;
   const same = order.billing.stateCode === seller.stateCode;
-  const { doc, w } = await newDoc(`${kind} ${number}`);
+  const { doc, w } = await newDoc(`${title} ${number}`);
   const right = A4[0] - 40;
   let y = A4[1] - 56;
-  w.text(kind.toUpperCase(), 40, y, { size: 16, bold: true });
-  w.text(kind === "Tax invoice" ? "Original for recipient" : "Issued against the invoice below", right, y + 2, { size: 8, color: MUTED, align: "right" });
+  w.text(title.toUpperCase(), 40, y, { size: 16, bold: true });
+  w.text(invoice ? "Original for recipient" : `Issued against the ${registered ? "invoice" : "bill"} below`, right, y + 2, { size: 8, color: MUTED, align: "right" });
   y -= 24;
   w.text(seller.legalName, 40, y, { bold: true });
-  const meta: [string, string][] = [[kind === "Tax invoice" ? "Invoice no" : "Credit note no", number], ["Date", ist(date)], ["Order", order.orderNo]];
-  if (kind === "Credit note") meta.push(["Against invoice", `${order.invoiceNo} (${ist(order.paidAt ?? order.createdAt)})`]);
+  const meta: [string, string][] = [[invoice ? (registered ? "Invoice no" : "Bill no") : "Credit note no", number], ["Date", ist(date)], ["Order", order.orderNo]];
+  if (!invoice) meta.push([registered ? "Against invoice" : "Against bill", `${order.invoiceNo} (${ist(order.paidAt ?? order.createdAt)})`]);
   meta.forEach(([k, v], i) => { w.text(k, right - 150, y - i * 14, { size: 9, color: MUTED }); w.text(v, right, y - i * 14, { size: 9, bold: true, align: "right" }); });
   y = w.para(seller.address, 40, y - 14, 260, { size: 9 });
-  w.text(`GSTIN ${seller.gstin}`, 40, y, { size: 9 });
+  w.text(registered ? `GSTIN ${seller.gstin}` : "Not registered under GST", 40, y, { size: 9 });
   y = Math.min(y, A4[1] - 80 - meta.length * 14) - 22;
   w.rule(y + 10);
 
@@ -108,10 +114,10 @@ async function taxDocument(kind: "Tax invoice" | "Credit note", order: OrderDto,
   w.text(`Place of supply: ${stateName(order.billing.stateCode)} (${order.billing.stateCode})`, 40, y, { size: 9 });
   y -= 26;
 
-  const cols = same
-    ? [{ h: "Taxable", k: "taxablePaise" }, { h: "CGST", k: "cgstPaise" }, { h: "SGST", k: "sgstPaise" }] as const
-    : [{ h: "Taxable", k: "taxablePaise" }, { h: "IGST", k: "igstPaise" }] as const;
-  const xs = same ? [330, 395, 455, right] : [360, 450, right];
+  const cols: readonly { h: string; k: keyof GstSplit }[] = !registered ? []
+    : same ? [{ h: "Taxable", k: "taxablePaise" }, { h: "CGST", k: "cgstPaise" }, { h: "SGST", k: "sgstPaise" }]
+    : [{ h: "Taxable", k: "taxablePaise" }, { h: "IGST", k: "igstPaise" }];
+  const xs = !registered ? [right] : same ? [330, 395, 455, right] : [360, 450, right];
   w.text("Description", 40, y, { size: 9, bold: true });
   w.text("SAC", 260, y, { size: 9, bold: true });
   cols.forEach((c, i) => w.text(c.h, xs[i], y, { size: 9, bold: true, align: "right" }));
@@ -124,17 +130,17 @@ async function taxDocument(kind: "Tax invoice" | "Credit note", order: OrderDto,
     cols.forEach((c, i) => w.text(money(l.gst[c.k]), xs[i], y, { size: 9, align: "right" }));
     w.text(money(l.totalPaise), right, y, { size: 9, align: "right" });
     const rate = l.rateBp / 100;
-    w.text(same ? `CGST ${rate / 2}% + SGST ${rate / 2}%` : `IGST ${rate}%`, 40, y - 11, { size: 7, color: MUTED });
+    if (registered) w.text(same ? `CGST ${rate / 2}% + SGST ${rate / 2}%` : `IGST ${rate}%`, 40, y - 11, { size: 7, color: MUTED });
     y -= 26;
   }
   w.rule(y + 12);
   const sum = sumGst(lines.map((l) => l.gst));
   const grand = lines.reduce((s, l) => s + l.totalPaise, 0);
-  w.text(kind === "Tax invoice" ? "Total (GST included)" : "Total credited (GST included)", 40, y - 2, { size: 10, bold: true });
+  w.text(`${invoice ? "Total" : "Total credited"}${registered ? " (GST included)" : ""}`, 40, y - 2, { size: 10, bold: true });
   cols.forEach((c, i) => w.text(money(sum[c.k]), xs[i], y - 2, { size: 9, bold: true, align: "right" }));
   w.text(money(grand), right, y - 2, { size: 10, bold: true, align: "right" });
   y -= 30;
-  for (const n of notes) y = w.para(n, 40, y, A4[0] - 80, { size: 9, color: MUTED }) - 4;
+  for (const n of registered ? notes : [...notes, "The supplier is not registered under GST, so no GST is charged."]) y = w.para(n, 40, y, A4[0] - 80, { size: 9, color: MUTED }) - 4;
   w.para("This is a computer-generated document and needs no signature.", 40, 60, A4[0] - 80, { size: 8, color: MUTED });
   return Buffer.from(await doc.save());
 }

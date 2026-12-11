@@ -42,7 +42,8 @@ describe("public snapshot", () => {
     expect(snap.sessions.every((s) => s.joinUrl === "")).toBe(true);
     expect(Object.keys(snap)).not.toEqual(expect.arrayContaining(["quizzes", "orders", "enrolments", "tickets"]));
     expect(snap.users.every((u) => u.email === "" && u.password === "")).toBe(true);
-    expect(snap.settings).not.toHaveProperty("tax");
+    // Only what every invoice prints (GSTIN, state, rate), so checkout can show GST or "not charged"; never the legal name or address.
+    expect(Object.keys(snap.settings.tax).sort()).toEqual(["defaultRateBp", "gstin", "stateCode"]);
     expect(snap.reviews.every((r) => !("userId" in r))).toBe(true);
   });
   it("includes the people who teach, with their profiles, and only consented featured testimonials", async () => {

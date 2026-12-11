@@ -1,4 +1,5 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
+import { PDFDocument } from "pdf-lib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createSeedState } from "~/data/seed";
@@ -651,5 +652,30 @@ describe("fixes from review", () => {
     await refunds.pushRefundToGateway(db, gw, refund.id);
     expect(gw.refunds.filter((r) => r.providerPaymentId === order.paymentRef)).toHaveLength(1);
     expect((await db.select().from(t.refunds).where(eq(t.refunds.id, refund.id)))[0]).toMatchObject({ gatewayStatus: "processed" });
+  });
+});
+
+describe("seller not registered for GST (no GSTIN in settings)", () => {
+  it("charges no GST and issues a bill of supply; invoices issued while registered stay tax invoices", async () => {
+    const { siteSettings } = await import("./state");
+    const before = await siteSettings(db);
+    const saveTax = (tax: typeof before.tax) => db.insert(t.appSettings).values({ key: "settings", value: { ...before, tax } }).onConflictDoUpdate({ target: t.appSettings.key, set: { value: { ...before, tax } } });
+    const [earlier] = await db.select({ id: t.orders.id }).from(t.orders).where(sql`${t.orders.invoiceNo} is not null and ${t.orders.seller}->>'gstin' <> ''`).limit(1);
+    await db.insert(t.users).values({ id: "t-k", email: "t-k@example.in", fullName: "Learner t-k", emailVerified: true, onboarded: true, policiesAccepted: true });
+    await saveTax({ ...before.tax, gstin: "" });
+    try {
+      const order = await buy("t-k", [{ type: "course", id: C6.id }, { type: "membership", id: "p-pro", billing: "monthly" }]);
+      expect(order.status).toBe("paid");
+      expect(order.totalPaise).toBe(C6.pricePaise + state.plans.find((p) => p.id === "p-pro")!.monthlyPaise); // the price does not change
+      expect(order.items.every((i) => i.gstRateBp === 0)).toBe(true);
+      expect(order.seller?.gstin).toBe("");
+      for (const line of invoiceLines(order.items, true)) expect(line.gst).toEqual({ taxablePaise: line.totalPaise, cgstPaise: 0, sgstPaise: 0, igstPaise: 0 });
+      const pdf = await invoicePdf(db, viewer("t-k"), order.id);
+      expect((await PDFDocument.load(pdf.data)).getTitle()).toBe(`Bill of supply ${order.invoiceNo}`);
+      const old = await invoicePdf(db, financeViewer, earlier.id);
+      expect((await PDFDocument.load(old.data)).getTitle()).toMatch(/^Tax invoice /);
+    } finally {
+      await saveTax(before.tax);
+    }
   });
 });

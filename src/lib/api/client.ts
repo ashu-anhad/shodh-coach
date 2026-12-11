@@ -192,13 +192,13 @@ export const usePublicState = (): PublicState => useSyncExternalStore((l) => (pu
 export async function loadPublic({ silent = false } = {}): Promise<void> {
   if (!silent) setPublic("loading");
   try {
-    const snap = await api<Record<string, unknown> & { users: User[]; settings: { branding: AppSettings["branding"]; maintenance: AppSettings["maintenance"] } }>("GET", "/api/public");
+    const snap = await api<Record<string, unknown> & { users: User[]; settings: { branding: AppSettings["branding"]; maintenance: AppSettings["maintenance"]; tax?: Partial<AppSettings["tax"]> } }>("GET", "/api/public");
     mutate((d) => {
       const me = d.users.find((u) => u.id === d.sessionUserId);
       const { users, settings, ...rest } = snap;
       Object.assign(d, rest);
       d.users = [...(me ? [me] : []), ...users.filter((u) => u.id !== me?.id)];
-      d.settings = { ...d.settings, ...settings };
+      d.settings = { ...d.settings, ...settings, tax: { ...d.settings.tax, ...settings.tax } };
       applyMine(d);
       overlays.forEach((apply) => apply(d));
     });

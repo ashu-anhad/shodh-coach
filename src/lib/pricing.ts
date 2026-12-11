@@ -5,6 +5,12 @@ import type { AppState, Billing, CartItem, Coupon, Order, OrderItem } from "./ty
 
 export const DEFAULT_GST_BP = 1800;
 
+/**
+ * A seller with no GSTIN is not registered for GST: nothing is charged as GST (prices stay the same, all of it is the
+ * price of the service) and the document is a bill of supply instead of a tax invoice.
+ */
+export const gstRegistered = (tax: { gstin?: string } | undefined) => !!tax?.gstin?.trim();
+
 export type CheckoutItem = CartItem | { type: "membership"; id: string; billing: "monthly" | "annual" } | { type: "mentoring"; id: string }; // mentoring id = booking id
 
 export interface GstSplit {
@@ -98,16 +104,17 @@ export function quote(state: AppState, userId: string | null, items: CheckoutIte
     kept.push(item);
   }
 
+  const gstBp = (bp: number) => (gstRegistered(state.settings?.tax) ? bp : 0);
   const lines: PricedLine[] = cartLines(state, kept).map((l) => ({
     key: l.key, type: l.type, id: l.id, title: l.title, subtitle: l.subtitle, unitPaise: l.unitPaise, discountPaise: 0, totalPaise: l.unitPaise,
-    gstRateBp: l.type === "course" ? (state.courses.find((c) => c.id === l.id)?.gstRateBp ?? DEFAULT_GST_BP) : DEFAULT_GST_BP, href: l.href, hue: l.hue,
+    gstRateBp: gstBp(l.type === "course" ? (state.courses.find((c) => c.id === l.id)?.gstRateBp ?? DEFAULT_GST_BP) : DEFAULT_GST_BP), href: l.href, hue: l.hue,
   }));
   for (const item of items) {
     if (item.type !== "membership") continue;
     const plan = state.plans.find((p) => p.id === item.id || p.code === item.id);
     if (!plan) continue;
     const paise = item.billing === "annual" ? plan.annualPaise : plan.monthlyPaise;
-    lines.push({ key: `membership:${plan.id}`, type: "membership", id: plan.id, title: `${plan.name} membership`, subtitle: item.billing === "annual" ? "Yearly" : "Monthly", unitPaise: paise, discountPaise: 0, totalPaise: paise, gstRateBp: DEFAULT_GST_BP, href: "/membership", billing: item.billing });
+    lines.push({ key: `membership:${plan.id}`, type: "membership", id: plan.id, title: `${plan.name} membership`, subtitle: item.billing === "annual" ? "Yearly" : "Monthly", unitPaise: paise, discountPaise: 0, totalPaise: paise, gstRateBp: gstBp(DEFAULT_GST_BP), href: "/membership", billing: item.billing });
   }
 
   for (const item of items) {
@@ -115,7 +122,7 @@ export function quote(state: AppState, userId: string | null, items: CheckoutIte
     const b = state.bookings.find((x) => x.id === item.id && x.userId === userId);
     if (!b || b.status !== "pending_payment") continue;
     const mentor = state.users.find((u) => u.id === b.mentorId)?.fullName ?? "a mentor";
-    lines.push({ key: `mentoring:${b.id}`, type: "mentoring", id: b.id, title: `Mentoring with ${mentor} (${b.durationMin} min)`, subtitle: "1:1 mentoring session", unitPaise: b.pricePaise, discountPaise: 0, totalPaise: b.pricePaise, gstRateBp: DEFAULT_GST_BP, href: "/mentoring" });
+    lines.push({ key: `mentoring:${b.id}`, type: "mentoring", id: b.id, title: `Mentoring with ${mentor} (${b.durationMin} min)`, subtitle: "1:1 mentoring session", unitPaise: b.pricePaise, discountPaise: 0, totalPaise: b.pricePaise, gstRateBp: gstBp(DEFAULT_GST_BP), href: "/mentoring" });
   }
 
   const subtotalPaise = lines.reduce((s, l) => s + l.unitPaise, 0);
