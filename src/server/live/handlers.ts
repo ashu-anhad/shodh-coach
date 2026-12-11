@@ -14,6 +14,7 @@ const sessionInput = z.object({
   title: z.string().max(200), description: z.string().max(5000), type: z.enum(["live_class", "workshop", "webinar", "office_hours", "clinic", "guest_talk", "writing"]),
   startsAt: z.string().max(40), durationMin: z.number().int(), capacity: z.number().int().optional(), access: z.enum(["public", "registered", "course", "paid"]),
   courseId: id.optional(), stageId: z.number().int().optional(), pricePaise: z.number().int().min(0).max(10_000_000).optional(), hostIds: z.array(id).max(10).optional(), joinUrl: z.string().max(500).optional(),
+  youtubeId: z.union([z.literal(""), z.string().regex(/^[A-Za-z0-9_-]{11}$/, "That is not a YouTube video link.")]).optional(),
 });
 const weekly = z.array(z.object({ weekday: z.number().int(), start: z.string().max(5), end: z.string().max(5) })).max(50);
 const newBooking = z.object({ mentorId: id, start: z.string().max(40), durationMin: z.union([z.literal(30), z.literal(60)]), agenda: z.string().max(5000), acceptIntegrity: z.boolean(), useCredit: z.boolean() });

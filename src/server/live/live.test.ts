@@ -12,7 +12,7 @@ import { createTestDb, queuedEmails } from "../db/testing";
 import { handlers as jobHandlers } from "../jobs/handlers";
 import { runJobs } from "../jobs/runner";
 import { dbFileStore } from "../providers/files";
-import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments, MockVideo } from "../providers/mock";
+import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments } from "../providers/mock";
 import type { Providers } from "../providers/types";
 import { seedDatabase } from "../seed";
 import * as mentoring from "./mentoring";
@@ -330,7 +330,7 @@ describe("reminders (FR-LIVE-09, FR-SUP-15) fire once", () => {
     const [b] = await db.insert(t.bookings).values({ mentorId: "u-kavita", userId: "l-c", startsAt, durationMin: 30, agenda, pricePaise: 0, paidWith: "credit", status: "booked", createdAt: new Date(t0.getTime() - 72 * HOUR) }).returning();
 
     const clock = fixedClock(t0);
-    const providers = { clock, email: new MockEmail(), messages: new MockMessages(), payments: gw, video: new MockVideo(), files: dbFileStore(db), google: new MockGoogle() } as Providers;
+    const providers = { clock, email: new MockEmail(), messages: new MockMessages(), payments: gw, files: dbFileStore(db), google: new MockGoogle() } as Providers;
     await db.update(t.schedules).set({ enabled: false }); // only the reminder schedule runs here
     await db.update(t.schedules).set({ nextRunAt: t0, enabled: true }).where(eq(t.schedules.name, "session-reminders"));
     const reminders = () => queuedEmails(db, (e) => e.subject.startsWith("Reminder:") && e.runAt >= t0);

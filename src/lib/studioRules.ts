@@ -1,4 +1,5 @@
 import { AppError } from "./errors";
+import { isYouTubeId } from "./youtube";
 import type { Assignment, Course, Quiz, Section } from "./types";
 
 /*
@@ -47,6 +48,7 @@ export function checkCurriculum(sections: Section[]) {
       if (!Number.isFinite(l.durationMin) || l.durationMin < 0 || l.durationMin > 600) throw new AppError("duration", `“${l.title}”: the length must be between 0 and 600 minutes.`, 422);
       if (l.dripDays !== undefined && (l.dripDays < 0 || !Number.isInteger(l.dripDays))) throw new AppError("drip", `“${l.title}”: release days must be a whole number of 0 or more.`, 422);
       if (l.type === "link" && l.url && !/^https?:\/\//.test(l.url)) throw new AppError("url", `“${l.title}”: the link must start with http:// or https://.`, 422);
+      if (l.youtubeId !== undefined && !isYouTubeId(l.youtubeId)) throw new AppError("youtube", `“${l.title}”: that is not a YouTube video link.`, 422);
     }
   }
 }

@@ -4,21 +4,20 @@ import { site } from "~/config/site";
 import { loadEnv, need, type Env } from "../env";
 import { dbFileStore } from "./files";
 import { LiveGoogle } from "./google";
-import { MockEmail, MockGoogle, MockMessages, MockPayments, MockVideo, systemClock } from "./mock";
-import { MuxVideo } from "./mux";
+import { MockEmail, MockGoogle, MockMessages, MockPayments, systemClock } from "./mock";
 import { RazorpayPayments } from "./razorpay";
 import { ResendEmail } from "./resend";
-import type { EmailProvider, GoogleProvider, PaymentProvider, Providers, VideoProvider } from "./types";
+import type { EmailProvider, GoogleProvider, PaymentProvider, Providers } from "./types";
 
 /**
  * The providers for this run. In "mock" mode (the default, and always in tests) nothing leaves the machine. The live
- * implementations (Razorpay, Mux, the email service) are added in the phases that need them and chosen here by PROVIDER_MODE.
+ * implementations (Razorpay, the email service, Google) are added in the phases that need them and chosen here by PROVIDER_MODE.
  */
 // One set of mocks per server process (kept across hot reloads), so the development outbox shows what was "sent".
-const g = globalThis as unknown as { __mocks?: { email: MockEmail; messages: MockMessages; payments: MockPayments; video: MockVideo; google: MockGoogle } };
+const g = globalThis as unknown as { __mocks?: { email: MockEmail; messages: MockMessages; payments: MockPayments; google: MockGoogle } };
 
 export function mockProviders() {
-  return (g.__mocks ??= { email: new MockEmail(), messages: new MockMessages(), payments: new MockPayments(), video: new MockVideo(), google: new MockGoogle() });
+  return (g.__mocks ??= { email: new MockEmail(), messages: new MockMessages(), payments: new MockPayments(), google: new MockGoogle() });
 }
 
 /**
@@ -44,24 +43,6 @@ export function paymentProvider(env: Env = loadEnv()): PaymentProvider {
   return new RazorpayPayments({ keyId: need(env, "RAZORPAY_KEY_ID"), keySecret: need(env, "RAZORPAY_KEY_SECRET"), webhookSecret: need(env, "RAZORPAY_WEBHOOK_SECRET") });
 }
 
-/** Like payments: without Mux in production, video uploads are off, because the mock's webhook secret is public. */
-const videoOff: VideoProvider = {
-  name: "mock",
-  createUpload: async () => { throw new AppError("video_unavailable", "Video uploads are not set up yet. Please contact the administrator.", 503); },
-  getUpload: async () => null,
-  getAsset: async () => null,
-  deleteAsset: async () => {},
-  playbackToken: async () => { throw new AppError("video_unavailable", "Video is not available yet.", 503); },
-  verifyWebhook: () => false,
-  parseWebhook: () => { throw new AppError("video_unavailable", "Video is not configured.", 503); },
-};
-
-/** Mux when VIDEO_PROVIDER=mux, otherwise the mock (never in production). */
-export function videoProvider(env: Env = loadEnv()): VideoProvider {
-  if (env.VIDEO_PROVIDER !== "mux") return env.NODE_ENV === "production" ? videoOff : mockProviders().video;
-  return new MuxVideo({ tokenId: need(env, "MUX_TOKEN_ID"), tokenSecret: need(env, "MUX_TOKEN_SECRET"), signingKeyId: need(env, "MUX_SIGNING_KEY_ID"), signingKeyPrivate: need(env, "MUX_SIGNING_KEY_PRIVATE"), webhookSecret: need(env, "MUX_WEBHOOK_SECRET") });
-}
-
 /**
  * Without Resend in production, sending fails (the job is retried, then marked failed, and the delivery log says why)
  * instead of vanishing into the mock outbox.
@@ -84,7 +65,7 @@ export function googleProvider(env: Env = loadEnv()): GoogleProvider {
 
 export function getProviders(db: Db, env = loadEnv()): Providers {
   if (env.PROVIDER_MODE === "live") throw new Error("Live providers are not built yet. Use PROVIDER_MODE=mock.");
-  return { clock: systemClock, ...mockProviders(), email: emailProvider(env), payments: paymentProvider(env), video: videoProvider(env), google: googleProvider(env), files: dbFileStore(db) };
+  return { clock: systemClock, ...mockProviders(), email: emailProvider(env), payments: paymentProvider(env), google: googleProvider(env), files: dbFileStore(db) };
 }
 
 export type * from "./types";

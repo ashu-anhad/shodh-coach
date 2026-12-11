@@ -44,12 +44,13 @@ const PRIMARY: CourseAction[] = ["approve", "publish", "submit", "withdraw", "re
  * The main button and the "More" menu for a course, wherever it is shown (list row or editor header).
  * Only actions the lifecycle allows for this person and status are offered; each change asks first.
  */
-export function CourseActions({ course, size = "md", onGoToStep, showPreview = true, extraPrimary, onlyWhenReady = false }: {
+export function CourseActions({ course, size = "md", onGoToStep, previewButton = false, extraPrimary, onlyWhenReady = false }: {
   course: Course;
   size?: ButtonSize;
   /** In the editor: jump to the step where a readiness problem is fixed. */
   onGoToStep?: (step: EditorStep) => void;
-  showPreview?: boolean;
+  /** Show "Preview as learner" as its own button (the editor header) instead of inside the More menu. */
+  previewButton?: boolean;
   /** Shown before the main button, e.g. "Edit" in the list. */
   extraPrimary?: React.ReactNode;
   /** In the list: leave out Publish, Submit and Approve until the course is ready (the editor explains what is missing). */
@@ -81,7 +82,7 @@ export function CourseActions({ course, size = "md", onGoToStep, showPreview = t
 
   const preview = () => window.open(`/courses/${course.slug}?preview=1`, "_blank", "noopener");
   const menu: MenuAction[] = [
-    ...(showPreview ? [{ label: "Preview as a learner", hint: "Opens in a new tab", onSelect: preview }] : []),
+    ...(previewButton ? [] : [{ label: "Preview as learner", hint: "Opens in a new tab", onSelect: preview }]),
     ...(course.status === "published" || course.status === "unlisted" ? [{ label: "View the course page", hint: "Opens in a new tab", onSelect: () => window.open(`/courses/${course.slug}`, "_blank", "noopener") }] : []),
     { label: "Duplicate", hint: "A new draft with the same content", onSelect: async () => {
       try { const c = await duplicateCourse(course.id); toast.success("Copy created. Videos and files need uploading again."); router.push(`${base}/${c.id}`); } catch (e) { toast.error(errorMessage(e)); }
@@ -98,6 +99,7 @@ export function CourseActions({ course, size = "md", onGoToStep, showPreview = t
     <>
       <div className="flex flex-wrap items-center gap-2">
         {extraPrimary}
+        {previewButton && <Button size={size} variant="secondary" onClick={preview}>Preview as learner<span className="sr-only"> (opens in a new tab)</span></Button>}
         {primary && <Button size={size} onClick={() => open(primary)}>{copy(primary, course).button}<span className="sr-only">: {course.title}</span></Button>}
         {allowed.includes("reject") && <Button size={size} variant="secondary" onClick={() => open("reject")}>Send back<span className="sr-only">: {course.title}</span></Button>}
         <ActionMenu size={size} actions={menu} srLabel={`actions for ${course.title}`} />

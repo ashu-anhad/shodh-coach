@@ -22,7 +22,8 @@ async function migrated() {
   return db;
 }
 
-describe("database migrations", () => {
+// Each test runs every migration on a fresh database; under a full parallel test run that can take longer than the default 5 s.
+describe("database migrations", { timeout: 30_000 }, () => {
   it("apply cleanly and create every table in the schema", async () => {
     const db = await migrated();
     const { rows } = await db.query<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public'");

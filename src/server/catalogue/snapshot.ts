@@ -20,7 +20,11 @@ function publicUser(u: typeof t.users.$inferSelect): User {
 }
 
 /** Turns course rows into full courses: instructors, sections and lessons in order. Used by the public data and by the studio. */
-export async function assembleCourses(db: Db, courseRows: (typeof t.courses.$inferSelect)[]): Promise<Course[]> {
+/**
+ * Courses with their sections and lessons. `withVideo` adds each lesson's YouTube id: only for the studio (course editors).
+ * The public catalogue and a learner's data never carry it; viewers get it from /playback after the access check.
+ */
+export async function assembleCourses(db: Db, courseRows: (typeof t.courses.$inferSelect)[], { withVideo = false } = {}): Promise<Course[]> {
   const ids = courseRows.map((c) => c.id);
   const [instrRows, sectionRows, lessonRows] = ids.length
     ? await Promise.all([
@@ -39,7 +43,8 @@ export async function assembleCourses(db: Db, courseRows: (typeof t.courses.$inf
       id: s.id, title: s.title,
       lessons: lessonRows.filter((l) => l.sectionId === s.id).map((l) => ({
         id: l.id, title: l.title, type: l.type, durationMin: l.durationMin, isPreview: l.isPreview, dripDays: l.dripDays ?? undefined, body: l.body ?? undefined, url: l.url ?? undefined,
-        quizId: l.quizId ?? undefined, assignmentId: l.assignmentId ?? undefined, liveSessionId: l.liveSessionId ?? undefined, resourceIds: l.resourceIds.length ? l.resourceIds : undefined, videoName: l.videoName ?? undefined, fileName: l.fileName ?? undefined,
+        quizId: l.quizId ?? undefined, assignmentId: l.assignmentId ?? undefined, liveSessionId: l.liveSessionId ?? undefined, resourceIds: l.resourceIds.length ? l.resourceIds : undefined, fileName: l.fileName ?? undefined,
+        ...(withVideo && l.youtubeId ? { youtubeId: l.youtubeId } : {}),
       })),
     })),
   }));
@@ -69,6 +74,7 @@ export async function buildPublicSnapshot(db: Db, now = new Date()): Promise<Pub
     capacity: s.capacity ?? undefined, registered: s.registered, access: s.access, courseId: s.courseId ?? undefined, stageId: s.stageId ?? undefined, pricePaise: s.pricePaise ?? undefined,
     joinUrl: "", // the join link is only for people who may attend; it is never in the public data
     status: s.status as LiveSession["status"], recordingAvailable: s.recordingAvailable || undefined, materials: s.materials as LiveSession["materials"],
+    hasStream: s.youtubeId ? true : undefined, // whether there is a YouTube stream; the id itself is never public
   }));
 
   const mentorRows = await db.select().from(t.mentors);

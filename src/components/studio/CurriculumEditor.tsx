@@ -13,12 +13,13 @@ import { Button } from "~/components/ui/Button";
 import { ConfirmDialog } from "~/components/ui/ConfirmDialog";
 import { Modal } from "~/components/ui/Modal";
 import { Checkbox, Input, Select, Textarea } from "~/components/ui/fields";
+import { YouTubePlayer } from "~/components/learning/YouTubePlayer";
 import { LessonFileUpload } from "./LessonFileUpload";
-import { VideoUpload } from "./VideoUpload";
 import { useCoursesBase } from "./courseBase";
 import { SaveBar, useReportDirty } from "./EditorParts";
 import { API_MODE } from "~/lib/api/mode";
 import { useAppState } from "~/lib/hooks";
+import { parseYouTubeId, youTubeWatchUrl } from "~/lib/youtube";
 import { errorMessage } from "~/lib/services/base";
 import { newLesson, newSection, saveCurriculum } from "~/lib/services/studio";
 import { toast } from "~/lib/toast";
@@ -29,6 +30,33 @@ const TYPES: { value: Lesson["type"]; label: string }[] = [
   { value: "quiz", label: "Quiz" }, { value: "assignment", label: "Assignment" }, { value: "live", label: "Live class" }, { value: "link", label: "External link" },
 ];
 const typeLabel = (t: Lesson["type"]) => TYPES.find((x) => x.value === t)?.label ?? t;
+
+/**
+ * A video lesson's YouTube link: accepts any YouTube link and keeps only the video id. A valid link shows YouTube's player as
+ * a preview, and the length (and the title, for a new lesson) is taken from the video once it loads.
+ */
+function YouTubeField({ value, onChange, onVideoInfo }: { value?: string; onChange: (id: string | undefined) => void; onVideoInfo: (info: { durationSec: number; videoTitle: string }) => void }) {
+  const [text, setText] = useState(value ? youTubeWatchUrl(value) : "");
+  const [note, setNote] = useState("");
+  const [problem, setProblem] = useState("");
+  const id = parseYouTubeId(text);
+  return (
+    <div className="grid gap-2">
+      <Input label="YouTube link" placeholder="https://youtu.be/…" hint="Upload the video to your channel as Unlisted, then paste its link here."
+        error={text.trim() && !id ? "That is not a YouTube video link." : undefined} value={text}
+        onChange={(e) => { setText(e.target.value); setNote(""); setProblem(""); onChange(parseYouTubeId(e.target.value) ?? undefined); }} />
+      {id && (
+        <>
+          <YouTubePlayer key={id} videoId={id} title="Preview of the lesson video" onError={setProblem}
+            onReady={(info) => { onVideoInfo(info); if (info.durationSec) setNote(`Length set from the video: ${Math.max(1, Math.round(info.durationSec / 60))} min.`); }} />
+          {problem && <p role="alert" className="text-sm text-danger-800">{problem}</p>}
+          {note && <p role="status" className="text-sm text-success-800">{note}</p>}
+          <p className="text-xs text-muted">If this video&apos;s link is ever shared outside ShodhCoach: upload it again as a new Unlisted video, paste the new link here, and set the old one to Private.</p>
+        </>
+      )}
+    </div>
+  );
+}
 
 /** One lesson's settings. "Apply" keeps the change in the curriculum; quizzes and assignments can save at once and open their editor. */
 function LessonEditor({ lesson, storedType, onApply, onApplyAndOpen, onSaveNow, onClose, saved }: {
@@ -52,7 +80,8 @@ function LessonEditor({ lesson, storedType, onApply, onApplyAndOpen, onSaveNow, 
       <Input label="Lesson title" value={l.title} onChange={(e) => set({ title: e.target.value })} autoFocus />
       <Select label="Type" value={l.type} onChange={(e) => set({ type: e.target.value as Lesson["type"] })} options={TYPES} />
       <Input label="Length (minutes)" inputMode="numeric" value={String(l.durationMin)} onChange={(e) => set({ durationMin: Number(e.target.value) || 0 })} />
-      {l.type === "video" && (needsSave ? saveFirst("Video file") : <VideoUpload owner={{ type: "lesson", id: l.id }} name={l.videoName} onDone={(n) => set({ videoName: n })} />)}
+      {l.type === "video" && <YouTubeField value={l.youtubeId} onChange={(youtubeId) => set({ youtubeId })}
+        onVideoInfo={({ durationSec, videoTitle }) => setL((x) => ({ ...x, ...(durationSec ? { durationMin: Math.max(1, Math.round(durationSec / 60)) } : {}), ...(x.title === "New lesson" && videoTitle ? { title: videoTitle.slice(0, 200) } : {}) }))} />}
       {(l.type === "pdf" || l.type === "file") && (needsSave ? saveFirst(l.type === "pdf" ? "PDF" : "File") : <LessonFileUpload lessonId={l.id} type={l.type} fileName={l.fileName} onChange={(fileName) => set({ fileName })} />)}
       {l.type === "text" && <Textarea label="Reading text" rows={6} value={l.body ?? ""} onChange={(e) => set({ body: e.target.value })} />}
       {l.type === "link" && <Input label="Link" placeholder="https://" value={l.url ?? ""} onChange={(e) => set({ url: e.target.value })} />}
@@ -78,7 +107,7 @@ function SortableLesson({ lesson, sections, sectionId, onEdit, onMove, onRemove,
       <button type="button" className="inline-flex min-h-tap min-w-tap cursor-grab items-center justify-center text-neutral-500" aria-label={`Drag to reorder ${lesson.title}. Press space, then use arrow keys.`} {...attributes} {...listeners}><Icon name="menu" className="size-5" /></button>
       <button type="button" onClick={onEdit} className="min-h-tap min-w-0 flex-1 rounded-md px-1 text-left hover:bg-neutral-50">
         <span className="font-medium">{lesson.title}</span>
-        <span className="ml-2 inline-flex flex-wrap gap-1 align-middle"><Badge>{typeLabel(lesson.type)}</Badge>{lesson.isPreview && <Badge tone="success">Free preview</Badge>}{lesson.type === "video" && !lesson.videoName && <Badge tone="warning">No video yet</Badge>}</span>
+        <span className="ml-2 inline-flex flex-wrap gap-1 align-middle"><Badge>{typeLabel(lesson.type)}</Badge>{lesson.isPreview && <Badge tone="success">Free preview</Badge>}{lesson.type === "video" && !lesson.youtubeId && <Badge tone="warning">No video yet</Badge>}</span>
         <span className="ml-2 text-sm text-muted">{lesson.durationMin} min</span>
         <span className="sr-only">. Edit lesson</span>
       </button>

@@ -48,7 +48,7 @@ export async function seedDatabase(db: Db, state: AppState = createSeedState()) 
   await insertAll(state.courses.flatMap((c) => c.sections.map((s, position) => ({ id: s.id, courseId: c.id, title: s.title, position }))), (c) => db.insert(t.sections).values(c));
   await insertAll(state.courses.flatMap((c) => c.sections.flatMap((s) => s.lessons.map((l, position) => ({
     id: l.id, sectionId: s.id, courseId: c.id, title: l.title, type: l.type, durationMin: l.durationMin, isPreview: l.isPreview, dripDays: l.dripDays ?? null, body: l.body ?? null, url: l.url ?? null,
-    quizId: l.quizId ?? null, assignmentId: l.assignmentId ?? null, liveSessionId: l.liveSessionId ?? null, resourceIds: l.resourceIds ?? [], videoName: l.videoName ?? null, position,
+    quizId: l.quizId ?? null, assignmentId: l.assignmentId ?? null, liveSessionId: l.liveSessionId ?? null, resourceIds: l.resourceIds ?? [], youtubeId: l.youtubeId ?? null, position,
   })))), (c) => db.insert(t.lessons).values(c));
   await insertAll(state.quizzes, (c) => db.insert(t.quizzes).values(c));
   await insertAll(state.assignments, (c) => db.insert(t.assignments).values(c));

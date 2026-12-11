@@ -45,7 +45,7 @@ export async function seedMasterCourses(db: Db, instructor: Instructor, courseId
     await tx.insert(t.sections).values(fresh.flatMap((c) => c.sections.map((s, position) => ({ id: s.id, courseId: c.id, title: s.title, position }))));
     await tx.insert(t.lessons).values(fresh.flatMap((c) => c.sections.flatMap((s) => s.lessons.map((l, position) => ({
       id: l.id, sectionId: s.id, courseId: c.id, title: l.title, type: l.type, durationMin: l.durationMin, isPreview: l.isPreview, dripDays: l.dripDays ?? null, body: l.body ?? null, url: l.url ?? null,
-      quizId: l.quizId ?? null, assignmentId: l.assignmentId ?? null, liveSessionId: null, resourceIds: [], videoName: l.videoName ?? null, position,
+      quizId: l.quizId ?? null, assignmentId: l.assignmentId ?? null, liveSessionId: null, resourceIds: [], youtubeId: l.youtubeId ?? null, position,
     })))));
     const ids = fresh.map((c) => c.id);
     const quizzes = state.quizzes.filter((q) => ids.includes(q.courseId));

@@ -18,21 +18,25 @@ Last updated: 28 Nov 2026 (B7a).
 | 1.8 | **CA sign-off** (D8): invoice and credit note numbering (continuous or restart each April), invoice layout, SAC 999293 at 18%, GST split rules. Send a sample invoice and credit note PDF from staging. | Founder, CA | open |
 | 1.9 | **Razorpay live** (D7): KYC done, live keys in Vercel (`PAYMENT_PROVIDER=razorpay` and three keys), webhook `https://www.shodhcoach.com/api/webhooks/razorpay` with the events in `qa/payment-matrix.md`, auto-capture on. First run the manual payment matrix in test mode on staging; then one real low-value purchase and refund in live mode. | Founder | open |
 | 1.10 | **Backups** meet NFR-07/08: Supabase paid plan, point-in-time recovery add-on, our own daily dump to a separate location kept 30 days. Then the **restore drill** in `runbooks/restore.md`, recorded there. | Founder (plan and add-on), then drill | open |
+| 1.12 | **YouTube switch deploy** (decision 12 Dec 2026): when `feature/course-flow-redesign` is merged into `develop`, apply migrations `0006_youtube_video` and `0007_remove_mux` to production (`npm run db:migrate`). 0007 drops the Mux table and columns. | Code | open |
+| 1.13 | **YouTube channel**: in YouTube Studio verify the channel by phone and turn on live streaming (the first activation can take up to 24 hours). Upload course videos as **Unlisted** with "Allow embedding" on; paste each link in the studio. Re-paste the SPSS lesson "Interface, variables and data entry" (its Mux video is dropped). Keep your own copy of every video. | Founder | open |
+| 1.15 | **Privacy policy: add the "Videos" paragraph.** Production keeps its own copy of the legal pages (saved from Admin), so the new default text does not appear by itself. In Admin → Site content → Pages → Privacy policy, add a section "Videos": "Course videos and live sessions play in YouTube's player in privacy-enhanced mode. When you press Play, YouTube (Google) receives the information its player needs, such as your IP address and device details, under Google's privacy policy. We do not share your name or email with YouTube." Then the lawyer review (2.6). | Founder | open |
+| 1.14 | **Close Mux** after 1.12: delete the videos, the webhook and the tokens in Mux, close the account; remove `VIDEO_PROVIDER` and `MUX_*` from Vercel and `.env.local`. | Founder | open |
 | 1.11 | **Domain**: `shodhcoach.com` and `www` on Vercel (one redirects to the other), HTTPS certificate issued. `APP_URL` matches. | Founder | open |
 
 ## 2. Before launch day
 
 | # | Item | Owner | Status |
 |---|---|---|---|
-| 2.1 | Replace the Mux token that was pasted in chat (see `runbooks/secret-rotation.md`). | Founder | open |
+| 2.1 | ~~Replace the Mux token that was pasted in chat.~~ Mux is removed (12 Dec): close the account instead (1.14). | Founder | superseded |
 | 2.2 | **Google sign-in**: OAuth client (Web), consent screen published, redirect URI `https://www.shodhcoach.com/api/auth/google/callback`; set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Try it with a new and an existing account. | Founder | open; code built and tested |
 | 2.3 | **Uptime monitor with alerts** (NFR-18) on `https://www.shodhcoach.com/api/health` every 1 to 5 minutes, alert by email or SMS (UptimeRobot, Better Stack or similar). Error alerts: none yet (the founder chose Vercel logs only); check Vercel Logs for `level:error` daily in the first weeks. | Founder | open |
 | 2.4 | **Vercel Web Analytics** switched on in the Vercel project (Analytics tab). Code is in place and only loads on Vercel. | Founder | open |
-| 2.5 | **Staging**: a separate Supabase project and Vercel preview settings (test Razorpay keys, a staging Mux environment). Load the sample data there only. Run `npm run load-test` at 500 users against it (`runbooks/load-test.md`). | Founder (projects), then code | open |
-| 2.6 | Real content: courses, mentors, prices, plans, help articles, legal pages reviewed by a lawyer (privacy policy names the processors: Supabase, Vercel, Razorpay, Mux, the email provider, Google). | Founder | open |
+| 2.5 | **Staging**: a separate Supabase project and Vercel preview settings (test Razorpay keys). Load the sample data there only. Run `npm run load-test` at 500 users against it (`runbooks/load-test.md`). | Founder (projects), then code | open |
+| 2.6 | Real content: courses, mentors, prices, plans, help articles, legal pages reviewed by a lawyer (privacy policy names the processors: Supabase, Vercel, Razorpay, YouTube (Google) for video, the email provider, Google sign-in). | Founder | open |
 | 2.7 | The cookie banner asks for analytics consent, but Vercel Web Analytics sets no cookies and no other trackers exist. Keep it (for future GA or pixels) or remove it; adjust the cookie policy text either way. | Founder (decision) | open |
-| 2.8 | Two-factor sign-in on the Vercel, Supabase, Razorpay, Mux, Google Cloud and GitHub accounts. | Founder | open |
-| 2.9 | Mentors add their meeting link; hosts paste links on live sessions (D6). | Founder, mentors | open |
+| 2.8 | Two-factor sign-in on the Vercel, Supabase, Razorpay, Google (YouTube channel and Cloud) and GitHub accounts. | Founder | open |
+| 2.9 | Mentors add their meeting link; hosts paste the YouTube Live link on each live session before it starts (it cannot be added once the session has ended). | Founder, mentors | open |
 | 2.10 | Support inbox `support@shodhcoach.com` and `grievance@shodhcoach.com` exist and are read (they appear on the site and in emails). | Founder | open |
 
 ## 3. Built and checked in B7a (code)

@@ -91,7 +91,11 @@ export interface Lesson {
   assignmentId?: string;
   liveSessionId?: string;
   resourceIds?: string[];
-  videoName?: string; // the 'uploaded' video file (the prototype stores only its name)
+  /**
+   * A video lesson's YouTube video id (11 characters). Only course editors receive it with the course; learners get it from
+   * /api/learn/lessons/[id]/playback after the access check.
+   */
+  youtubeId?: string;
   /** API mode: the uploaded PDF or file of a pdf/file lesson, downloaded from /api/learn/lessons/[id]/file. */
   fileName?: string;
 }
@@ -176,6 +180,10 @@ export interface LiveSession {
   status: "scheduled" | "live" | "ended" | "cancelled";
   recordingAvailable?: boolean;
   materials: { label: string; when: "before" | "after" }[];
+  /** The session is streamed on YouTube Live (public). Viewers get the stream from /api/live/[id]/stream after the access check. */
+  hasStream?: boolean;
+  /** The YouTube Live video id: only for hosts and session managers (the studio), so they can see and edit it. */
+  youtubeId?: string;
 }
 
 export interface Mentor {
@@ -574,7 +582,8 @@ export interface SiteSettings {
   refund: { windowDays: number; maxConsumedPct: number; sessionHours: number; membershipHours: number };
   integrations: {
     razorpay: { enabled: boolean; mode: "test" | "live"; keyId: string };
-    mux: { enabled: boolean; tokenId: string };
+    /** The YouTube channel the videos are on (for reference). Optional: settings saved before YouTube do not have it. */
+    youtube?: { channelUrl: string };
     email: { enabled: boolean; provider: string };
     google: { enabled: boolean; clientId: string };
   };

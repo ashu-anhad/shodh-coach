@@ -11,10 +11,6 @@ import { SessionForm } from "~/components/studio/SessionForm";
 import { Badge } from "~/components/ui/Card";
 import { Button } from "~/components/ui/Button";
 import { Modal } from "~/components/ui/Modal";
-import { Checkbox } from "~/components/ui/fields";
-import { VideoUpload } from "~/components/studio/VideoUpload";
-import { loadStudioLive } from "~/lib/api/client";
-import { API_MODE } from "~/lib/api/mode";
 import { downloadText } from "~/lib/calendar";
 import { formatDateTime } from "~/lib/format";
 import { useAppState, useCurrentUser } from "~/lib/hooks";
@@ -31,7 +27,6 @@ export default function StudioSessionPage() {
   const regs = useAppState((s) => s.registrations);
   const [edit, setEdit] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const [recording, setRecording] = useState(true);
   const [error, setError] = useState("");
   const list = useMemo(() => regs.filter((r) => r.sessionId === id && r.status !== "cancelled").sort((a, b) => a.createdAt.localeCompare(b.createdAt)), [regs, id]);
   if (!session) return <NotFoundPage />;
@@ -66,15 +61,12 @@ export default function StudioSessionPage() {
       {session.status !== "cancelled" && (
         <section aria-labelledby="end" className="mt-8 max-w-xl rounded-lg border border-neutral-200 bg-white p-4">
           <h2 id="end" className="font-semibold">{session.status === "ended" ? "Recording" : "After the session"}</h2>
-          {API_MODE ? (
-            <div className="mt-2 grid gap-3">
-              <VideoUpload owner={{ type: "session", id: session.id }} label="Recording" onDone={() => void loadStudioLive().catch(() => {})} />
-              <p className="text-sm text-muted">Registered people, and the course&apos;s learners for a course session, can watch it once it is ready.</p>
-              {session.status !== "ended" && <Button className="self-start" onClick={() => run(() => endSession(session.id, false), "Session marked as ended")}>Mark session as ended</Button>}
-            </div>
-          ) : session.status === "ended" ? <p className="mt-1 text-sm">{session.recordingAvailable ? "A recording is attached. Eligible learners can watch it." : "No recording is attached."} <Button size="sm" variant="ghost" onClick={() => run(() => endSession(session.id, !session.recordingAvailable), "Recording updated")}>{session.recordingAvailable ? "Remove recording" : "Attach recording"}</Button></p> : (
-            <div className="mt-2 grid gap-2"><Checkbox label="A recording is available (upload arrives with Mux)" checked={recording} onChange={(e) => setRecording(e.target.checked)} /><Button className="self-start" onClick={() => run(() => endSession(session.id, recording), "Session marked as ended")}>Mark session as ended</Button></div>
-          )}
+          <p className="mt-1 text-sm">
+            {session.status === "ended"
+              ? (session.recordingAvailable ? "The YouTube Live video is the recording. Registered people (and the course's learners for a course session) can watch it." : "This session was not streamed on YouTube, so it has no recording.")
+              : (session.youtubeId || session.hasStream ? "Streamed on YouTube Live: when you end the session, the same video becomes the recording." : "Add a YouTube Live link (Edit) to stream it; the stream then becomes the recording.")}
+          </p>
+          {session.status !== "ended" && <Button className="mt-3" onClick={() => run(() => endSession(session.id, !!(session.youtubeId || session.hasStream)), "Session marked as ended")}>Mark session as ended</Button>}
         </section>
       )}
 

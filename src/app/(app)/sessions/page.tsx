@@ -8,6 +8,7 @@ import { PageHeader } from "~/components/layout/PageHeader";
 import { PageTitle } from "~/components/layout/PageTitle";
 import { addDays, addMonths, dayKey, labelOfDay, labelOfMonth, monthCells, monthOf, startOfWeek } from "~/components/sessions/dates";
 import { Badge } from "~/components/ui/Card";
+import { STREAM_WINDOW_MIN } from "~/lib/support";
 import { Button } from "~/components/ui/Button";
 import { EmptyState } from "~/components/ui/EmptyState";
 import { Modal } from "~/components/ui/Modal";
@@ -47,6 +48,8 @@ function SessionItem({ s, reg, now, zone, userId }: { s: LiveSession; reg?: Sess
   const end = start + s.durationMin * 60e3;
   const canJoin = !!reg && reg.status === "registered" && now !== null && now >= start - JOIN_BEFORE_MIN * 60e3 && now <= end && s.status !== "cancelled";
   const ended = s.status === "ended";
+  const streamed = !!(s.hasStream || s.youtubeId);
+  const canWatch = streamed && !!reg && reg.status === "registered" && now !== null && now >= start - STREAM_WINDOW_MIN * 60e3 && !ended && s.status !== "cancelled";
   const label = reg ? { registered: "Registered", waitlist: "Waitlist", attended: "Attended", absent: "Missed", cancelled: "Cancelled" }[reg.status] : "Not registered";
 
   return (
@@ -58,8 +61,9 @@ function SessionItem({ s, reg, now, zone, userId }: { s: LiveSession; reg?: Sess
       </div>
       <p className="mt-1 inline-flex items-center gap-2 text-sm"><Icon name="calendar" className="size-4" />{formatDateTime(s.startsAt, "datetime", zone)} · {s.durationMin} min</p>
       <div className="mt-3 flex flex-wrap gap-2">
-        {canJoin && (s.joinUrl ? <Button size="sm" href={s.joinUrl}>Join now</Button> : <span className="text-sm">Meeting link not added yet</span>)}
-        {reg && !ended && reg.status === "registered" && !canJoin && <span className="self-center text-sm text-muted">Join link opens {JOIN_BEFORE_MIN} min before.</span>}
+        {canWatch && <Button size="sm" href={`/live/${s.slug}#stream`}>Watch live</Button>}
+        {canJoin && (s.joinUrl ? <Button size="sm" href={s.joinUrl}>Join now</Button> : !streamed && <span className="text-sm">Meeting link not added yet</span>)}
+        {reg && !ended && reg.status === "registered" && !canJoin && !canWatch && <span className="self-center text-sm text-muted">{streamed ? `The live stream opens ${STREAM_WINDOW_MIN} min before.` : `Join link opens ${JOIN_BEFORE_MIN} min before.`}</span>}
         {!ended && s.status !== "cancelled" && (
           <>
             <Button size="sm" variant="secondary" onClick={() => downloadText(`${s.slug}.ics`, buildIcs(s, `${window.location.origin}/live/${s.slug}`), "text/calendar")}>Add to calendar (.ics)</Button>

@@ -9,6 +9,7 @@ import { SESSION_TYPE_LABEL } from "~/lib/selectors";
 import { errorMessage } from "~/lib/services/base";
 import { saveSession } from "~/lib/services/studio";
 import { toast } from "~/lib/toast";
+import { parseYouTubeId, youTubeWatchUrl } from "~/lib/youtube";
 import type { LiveSession, SessionType } from "~/lib/types";
 
 const toLocal = (iso: string) => new Date(new Date(iso).getTime() + 5.5 * 3600e3).toISOString().slice(0, 16);
@@ -21,7 +22,10 @@ export function SessionForm({ session, onDone }: { session?: LiveSession; onDone
     title: session?.title ?? "", description: session?.description ?? "", type: (session?.type ?? "webinar") as SessionType, start: session ? toLocal(session.startsAt) : "",
     duration: String(session?.durationMin ?? 60), capacity: session?.capacity ? String(session.capacity) : "", access: session?.access ?? "public", courseId: session?.courseId ?? "",
     price: session?.pricePaise ? String(session.pricePaise / 100) : "", stageId: session?.stageId !== undefined ? String(session.stageId) : "", joinUrl: session?.joinUrl ?? "",
+    youtube: session?.youtubeId ? youTubeWatchUrl(session.youtubeId) : "",
   });
+  const youtubeId = parseYouTubeId(v.youtube);
+  const youtubeBad = v.youtube.trim() !== "" && !youtubeId;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((x) => ({ ...x, [k]: val }));
@@ -29,6 +33,7 @@ export function SessionForm({ session, onDone }: { session?: LiveSession; onDone
   return (
     <form noValidate className="grid gap-3" onSubmit={async (e) => {
       e.preventDefault();
+      if (youtubeBad) { setError("The YouTube Live link is not a YouTube video link."); return; }
       setBusy(true);
       setError("");
       try {
@@ -36,6 +41,7 @@ export function SessionForm({ session, onDone }: { session?: LiveSession; onDone
           id: session?.id, title: v.title, description: v.description, type: v.type, startsAt: fromLocal(v.start), durationMin: Number(v.duration), capacity: v.capacity ? Number(v.capacity) : undefined,
           access: v.access, courseId: v.courseId || undefined, stageId: v.stageId === "" ? undefined : Number(v.stageId), pricePaise: v.price ? Math.round(Number(v.price) * 100) : undefined,
           ...(v.joinUrl || session?.joinUrl ? { joinUrl: v.joinUrl } : {}),
+          ...(youtubeId || session?.youtubeId ? { youtubeId: youtubeId ?? "" } : {}),
         });
         toast.success(session ? "Session updated" : "Session created");
         onDone(id);
@@ -54,6 +60,9 @@ export function SessionForm({ session, onDone }: { session?: LiveSession; onDone
       </div>
       {v.access === "course" && <Select label="Course" value={v.courseId} onChange={(e) => set("courseId", e.target.value)} placeholder="Choose" options={app.courses.filter((c) => c.status === "published").map((c) => ({ value: c.id, label: c.title }))} />}
       {v.access === "paid" && <Input label="Ticket price (₹, including GST)" inputMode="decimal" value={v.price} onChange={(e) => set("price", e.target.value)} />}
+      <Input label="YouTube Live link" placeholder="https://youtube.com/live/…"
+        hint={<>In YouTube Studio, choose <strong>Create → Go live</strong>, schedule the stream as <strong>Unlisted</strong>, and paste its link. Registered people watch it on the session page from 30 minutes before the start; afterwards the same video is the recording.</>}
+        error={youtubeBad ? "That is not a YouTube video link." : undefined} value={v.youtube} onChange={(e) => set("youtube", e.target.value)} />
       <Input label="Meeting link (optional)" hint="Paste the Zoom or Google Meet link (https). Registered people see it 15 minutes before the start." type="url" inputMode="url" value={v.joinUrl} onChange={(e) => set("joinUrl", e.target.value)} />
       <Button type="submit" loading={busy} className="self-start">{session ? "Save changes" : "Create session"}</Button>
     </form>

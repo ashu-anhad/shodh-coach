@@ -10,7 +10,7 @@ const text = (max: number) => z.string().max(max);
 const lesson = z.object({
   id, title: text(200), type: z.enum(["video", "text", "pdf", "file", "quiz", "assignment", "live", "link"]), durationMin: z.number().min(0).max(600), isPreview: z.boolean(),
   dripDays: z.number().int().min(0).max(3650).optional(), body: text(20000).optional(), url: text(500).optional(), quizId: id.optional(), assignmentId: id.optional(),
-  liveSessionId: z.string().max(64).optional(), resourceIds: z.array(z.string().max(64)).max(20).optional(), videoName: text(200).optional(),
+  liveSessionId: z.string().max(64).optional(), resourceIds: z.array(z.string().max(64)).max(20).optional(), youtubeId: z.string().regex(/^[A-Za-z0-9_-]{11}$/, "That is not a YouTube video link.").optional(),
 });
 const sections = z.object({ sections: z.array(z.object({ id, title: text(200), lessons: z.array(lesson).max(200) })).max(50) });
 const patch = z.object({

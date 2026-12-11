@@ -11,7 +11,7 @@ import { runJobs } from "../jobs/runner";
 import { loadEnv } from "../env";
 import { mockProviders, paymentProvider } from "../providers";
 import { dbFileStore } from "../providers/files";
-import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments, MockVideo } from "../providers/mock";
+import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments } from "../providers/mock";
 import type { Providers } from "../providers/types";
 import { seedDatabase } from "../seed";
 import * as learning from "../learning/service";
@@ -454,7 +454,7 @@ describe("memberships", () => {
 
   it("the renewal and expiry sweeps run as scheduled jobs", async () => {
     const clock = fixedClock("2030-01-01T00:00:00.000Z");
-    const providers = { clock, email: new MockEmail(), messages: new MockMessages(), payments: gw, video: new MockVideo(), files: dbFileStore(db), google: new MockGoogle() } as Providers;
+    const providers = { clock, email: new MockEmail(), messages: new MockMessages(), payments: gw, files: dbFileStore(db), google: new MockGoogle() } as Providers;
     await db.update(t.schedules).set({ nextRunAt: new Date("2029-12-31") });
     const summary = await runJobs(db, jobHandlers, providers, 1000);
     expect(summary.failed).toBe(0);

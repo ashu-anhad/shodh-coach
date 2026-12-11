@@ -19,7 +19,8 @@ const actor = (id: string): Actor => ({ id, permissions: new Set(state.users.fin
 const ananya = () => actor("u-ananya");
 const vikram = () => actor("u-vikram");
 const content = () => actor("u-content");
-const lesson = (id: string, extra: Record<string, unknown> = {}) => ({ id, title: `Lesson ${id}`, type: "video" as const, durationMin: 8, isPreview: false, videoName: `${id}.mp4`, ...extra });
+const YT = "aBc_123-xYz";
+const lesson = (id: string, extra: Record<string, unknown> = {}) => ({ id, title: `Lesson ${id}`, type: "video" as const, durationMin: 8, isPreview: false, youtubeId: YT, ...extra });
 
 beforeAll(async () => {
   ({ db, close } = await createTestDb());
@@ -81,7 +82,7 @@ describe("authoring", () => {
   });
   it("creates content for quiz and assignment lessons, saves them, and removes them with the lesson", async () => {
     const id = await createCourse(db, ananya(), { title: "Quiz Holder Course" });
-    await saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`q-${id}`, { type: "quiz", videoName: undefined }), lesson(`a-${id}`, { type: "assignment", videoName: undefined })] }]);
+    await saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`q-${id}`, { type: "quiz", youtubeId: undefined }), lesson(`a-${id}`, { type: "assignment", youtubeId: undefined })] }]);
     const { quizzes, assignments } = await listStudioCourses(db, ananya());
     const quiz = quizzes.find((q) => q.courseId === id)!;
     expect(quiz).toMatchObject({ lessonId: `q-${id}`, questions: [] });
@@ -102,8 +103,8 @@ describe("authoring", () => {
     const id = await createCourse(db, ananya(), { title: "Quiz Grab Course" });
     const [otherQuiz] = await db.select().from(t.quizzes).where(sql`${t.quizzes.courseId} <> ${id}`).limit(1);
     const [otherAssignment] = await db.select().from(t.assignments).where(sql`${t.assignments.courseId} <> ${id}`).limit(1);
-    await expect(saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`q-${id}`, { type: "quiz", videoName: undefined, quizId: otherQuiz.id })] }])).rejects.toMatchObject({ code: "id_taken" });
-    await expect(saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`a-${id}`, { type: "assignment", videoName: undefined, assignmentId: otherAssignment.id })] }])).rejects.toMatchObject({ code: "id_taken" });
+    await expect(saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`q-${id}`, { type: "quiz", youtubeId: undefined, quizId: otherQuiz.id })] }])).rejects.toMatchObject({ code: "id_taken" });
+    await expect(saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`a-${id}`, { type: "assignment", youtubeId: undefined, assignmentId: otherAssignment.id })] }])).rejects.toMatchObject({ code: "id_taken" });
     expect((await db.select().from(t.quizzes).where(eq(t.quizzes.id, otherQuiz.id)))[0].lessonId).toBe(otherQuiz.lessonId);
     expect((await db.select().from(t.assignments).where(eq(t.assignments.id, otherAssignment.id)))[0].lessonId).toBe(otherAssignment.lessonId);
   });
@@ -159,6 +160,11 @@ describe("lifecycle", () => {
     expect(await statusOf(id)).toBe("draft");
     await expect(setCourseStatus(db, ananya(), id, "withdraw")).rejects.toMatchObject({ code: "bad_state" });
   });
+  it("needs a YouTube link on every video lesson before it can go live", async () => {
+    const id = await readyCourse(content(), "Missing Video Link");
+    await saveCurriculum(db, content(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`v1-${id}`, { isPreview: true }), lesson(`v2-${id}`), lesson(`v3-${id}`, { youtubeId: undefined })] }]);
+    await expect(setCourseStatus(db, content(), id, "publish")).rejects.toMatchObject({ code: "not_ready", message: expect.stringContaining("YouTube link") });
+  });
   it("refuses to approve a course that stopped being ready while in review", async () => {
     const id = await readyCourse(ananya(), "Broken While In Review");
     await setCourseStatus(db, ananya(), id, "submit");
@@ -192,7 +198,7 @@ describe("lifecycle", () => {
 describe("delete and duplicate", () => {
   it("deletes an unused draft with its lessons and quizzes", async () => {
     const id = await createCourse(db, ananya(), { title: "Throwaway Draft" });
-    await saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`q-${id}`, { type: "quiz", videoName: undefined })] }]);
+    await saveCurriculum(db, ananya(), id, [{ id: `sec-${id}`, title: "Start", lessons: [lesson(`q-${id}`, { type: "quiz", youtubeId: undefined })] }]);
     await expect(deleteCourse(db, vikram(), id)).rejects.toMatchObject({ code: "forbidden" });
     await deleteCourse(db, ananya(), id);
     expect(await db.select().from(t.courses).where(eq(t.courses.id, id))).toHaveLength(0);
@@ -213,10 +219,10 @@ describe("delete and duplicate", () => {
     await deleteCourse(db, content(), id);
     expect(await statusOf(id)).toBeUndefined();
   });
-  it("duplicates a course as a draft with new ids, copied quizzes and no videos", async () => {
+  it("duplicates a course as a draft with new ids, copied quizzes and the same YouTube links", async () => {
     const id = await readyCourse(ananya(), "Original For Copying");
     const c = (await listStudioCourses(db, ananya())).courses.find((x) => x.id === id)!;
-    await saveCurriculum(db, ananya(), id, [{ ...c.sections[0], lessons: [...c.sections[0].lessons, lesson(`q-${id}`, { type: "quiz", videoName: undefined })] }]);
+    await saveCurriculum(db, ananya(), id, [{ ...c.sections[0], lessons: [...c.sections[0].lessons, lesson(`q-${id}`, { type: "quiz", youtubeId: undefined })] }]);
     const quiz = (await listStudioCourses(db, ananya())).quizzes.find((q) => q.courseId === id)!;
     await saveQuiz(db, ananya(), { ...quiz, questions: [{ id: "q1", type: "single", text: "Pick one", options: [{ id: "a", text: "A" }, { id: "b", text: "B" }], correct: ["a"], explanation: "" }] });
     await setCourseStatus(db, ananya(), id, "submit");
@@ -227,7 +233,8 @@ describe("delete and duplicate", () => {
     expect(copy.slug).not.toBe(c.slug);
     const lessons = copy.sections.flatMap((s) => s.lessons);
     expect(lessons).toHaveLength(4);
-    expect(lessons.every((l) => !l.videoName && !l.id.includes(id))).toBe(true);
+    expect(lessons.every((l) => !l.id.includes(id))).toBe(true);
+    expect(lessons.filter((l) => l.type === "video").every((l) => l.youtubeId === YT)).toBe(true);
     expect(all.quizzes.find((q) => q.courseId === copyId)?.questions).toHaveLength(1);
     await expect(duplicateCourse(db, vikram(), id)).rejects.toMatchObject({ code: "forbidden" });
   });

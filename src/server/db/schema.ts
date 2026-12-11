@@ -63,7 +63,8 @@ export const sections = pgTable("sections", { id: id(), courseId: text("course_i
 export const lessons = pgTable("lessons", {
   id: id(), sectionId: text("section_id").notNull().references(() => sections.id, { onDelete: "cascade" }), courseId: text("course_id").notNull().references(() => courses.id, { onDelete: "cascade" }), title: text("title").notNull(),
   type: lessonType("type").notNull(), durationMin: integer("duration_min").notNull().default(0), isPreview: boolean("is_preview").notNull().default(false), dripDays: integer("drip_days"), body: text("body"), url: text("url"),
-  quizId: text("quiz_id"), assignmentId: text("assignment_id"), liveSessionId: text("live_session_id"), resourceIds: text("resource_ids").array().notNull().default(sql`'{}'`), videoName: text("video_name"), muxAssetId: text("mux_asset_id"), position: integer("position").notNull(),
+  quizId: text("quiz_id"), assignmentId: text("assignment_id"), liveSessionId: text("live_session_id"), resourceIds: text("resource_ids").array().notNull().default(sql`'{}'`), position: integer("position").notNull(),
+  youtubeId: text("youtube_id"), // a video lesson's YouTube video (11 characters); only course editors and, through /playback, allowed viewers get it
   fileId: text("file_id").references(() => files.id, { onDelete: "set null" }), fileName: text("file_name"), // the PDF or file of a pdf/file lesson (4 MB, in PostgreSQL)
 }, (t) => [index("lessons_section_idx").on(t.sectionId), index("lessons_course_idx").on(t.courseId)]);
 
@@ -138,6 +139,7 @@ export const liveSessions = pgTable("live_sessions", {
   id: id(), slug: text("slug").notNull().unique(), title: text("title").notNull(), description: text("description").notNull().default(""), type: text("type").notNull(), startsAt: at("starts_at").notNull(), durationMin: integer("duration_min").notNull(), hostIds: text("host_ids").array().notNull().default(sql`'{}'`),
   capacity: integer("capacity"), registered: integer("registered").notNull().default(0), access: sessionAccess("access").notNull().default("public"), courseId: text("course_id"), stageId: integer("stage_id"), pricePaise: integer("price_paise"), joinUrl: text("join_url").notNull().default(""),
   status: text("status").notNull().default("scheduled"), recordingAvailable: boolean("recording_available").notNull().default(false), materials: jsonb("materials").notNull().default(sql`'[]'::jsonb`),
+  youtubeId: text("youtube_id"), // the YouTube Live stream; after the session the same video is the recording. Never in public data.
 }, (t) => [index("live_sessions_starts_idx").on(t.startsAt)]);
 export const sessionRegistrations = pgTable("session_registrations", { id: id(), sessionId: text("session_id").notNull().references(() => liveSessions.id, { onDelete: "cascade" }), userId: text("user_id").references(() => users.id, { onDelete: "set null" }), name: text("name").notNull(), email: text("email").notNull(), status: text("status").notNull(), createdAt: createdAt() }, (t) => [index("registrations_session_idx").on(t.sessionId), uniqueIndex("registrations_one_active_idx").on(t.sessionId, sql`lower(${t.email})`).where(sql`${t.status} <> 'cancelled'`)]);
 export const sessionFeedback = pgTable("session_feedback", { id: id(), sessionId: text("session_id").notNull().references(() => liveSessions.id, { onDelete: "cascade" }), userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }), rating: integer("rating").notNull(), comment: text("comment").notNull().default(""), createdAt: createdAt() }, (t) => [uniqueIndex("feedback_one_per_learner_idx").on(t.sessionId, t.userId)]);
@@ -160,12 +162,4 @@ export const jobs = pgTable("jobs", { id: id(), kind: text("kind").notNull(), pa
 /** One row per reminder sent (session or booking, which reminder, for which start time). Inserting first is what makes a reminder go out once, however often the job runs. */
 export const remindersSent = pgTable("reminders_sent", { key: text("key").primaryKey(), createdAt: createdAt() });
 export const schedules = pgTable("schedules", { name: text("name").primaryKey(), kind: text("kind").notNull(), everySeconds: integer("every_seconds").notNull(), nextRunAt: at("next_run_at").notNull().defaultNow(), enabled: boolean("enabled").notNull().default(true) });
-/**
- * Videos on Mux: one current video per lesson or live-session recording (`owner_type` lesson or session). The browser uploads
- * straight to Mux; the webhook (or a status check) fills in the asset and the signed playback id. Playback ids are never public.
- */
-export const videos = pgTable("videos", {
-  id: id(), ownerType: text("owner_type").notNull(), ownerId: text("owner_id").notNull(), uploadId: text("upload_id"), assetId: text("asset_id"), playbackId: text("playback_id"),
-  status: text("status").notNull().default("waiting"), durationSec: integer("duration_sec"), fileName: text("file_name"), error: text("error"), createdBy: text("created_by"), createdAt: createdAt(), updatedAt: at("updated_at").notNull().defaultNow(),
-}, (t) => [uniqueIndex("videos_owner_idx").on(t.ownerType, t.ownerId), index("videos_upload_idx").on(t.uploadId), index("videos_asset_idx").on(t.assetId)]);
 export const appSettings = pgTable("app_settings", { key: text("key").primaryKey(), value: jsonb("value").notNull(), updatedAt: at("updated_at").notNull().defaultNow() }); // keys: settings, site_content

@@ -54,7 +54,7 @@ describe("course authoring", () => {
     await as("ananya");
     const c = await createCourse({ title: "Mixed Methods in Practice" });
     await expect(setCourseStatus(c.id, "submit")).rejects.toMatchObject({ code: "not_ready" });
-    const lessons = [1, 2, 3].map((n) => ({ ...newLesson("video"), title: `Lesson ${n}`, videoName: `l${n}.mp4`, isPreview: n === 1 }));
+    const lessons = [1, 2, 3].map((n) => ({ ...newLesson("video"), title: `Lesson ${n}`, youtubeId: "aBc_123-xYz", isPreview: n === 1 }));
     await saveCurriculum(c.id, [{ id: "s1", title: "Start", lessons }]);
     await updateCourse(c.id, { description: "A practical course on combining survey and interview data in one doctoral study.", outcomes: ["Design a mixed methods study"] });
     await setCourseStatus(c.id, "submit");

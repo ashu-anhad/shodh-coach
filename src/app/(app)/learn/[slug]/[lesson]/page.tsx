@@ -92,6 +92,12 @@ export default function LessonPage() {
     lastSaved.current = pos;
     void saveProgress(lesson.id, pos).then((done) => { if (done) toast.success("Lesson complete"); });
   };
+  // Watching to the end always completes the lesson, even if the stored length is a little longer than the video.
+  const onVideoEnded = () => {
+    if (isDone) return;
+    lastSaved.current = lesson.durationMin * 60;
+    void saveProgress(lesson.id, lesson.durationMin * 60).then((done) => { if (done) toast.success("Lesson complete"); });
+  };
 
   const body = (() => {
     if (lock.locked) {
@@ -108,7 +114,7 @@ export default function LessonPage() {
     }
     switch (lesson.type) {
       case "video":
-        return <VideoPlayer key={lesson.id} source={{ kind: "lesson", id: lesson.id }} title={lesson.title} durationSec={lesson.durationMin * 60} hue={course.hue} startSec={isDone ? 0 : (saved?.positionSec ?? 0)} onProgress={onVideoProgress} />;
+        return <VideoPlayer key={lesson.id} demoId={lesson.youtubeId} source={{ kind: "lesson", id: lesson.id }} title={lesson.title} durationSec={lesson.durationMin * 60} hue={course.hue} startSec={isDone ? 0 : (saved?.positionSec ?? 0)} onProgress={onVideoProgress} onEnded={onVideoEnded} />;
       case "quiz":
         return quiz ? <QuizPlayer key={quiz.id} quiz={quiz} attempts={attempts.filter((a) => a.quizId === quiz.id && a.userId === user?.id)} /> : <p>This quiz is not available.</p>;
       case "assignment":

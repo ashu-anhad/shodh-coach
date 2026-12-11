@@ -8,7 +8,7 @@ import { createTestDb } from "../db/testing";
 import { handlers } from "../jobs/handlers";
 import { runJobs } from "../jobs/runner";
 import { dbFileStore } from "../providers/files";
-import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments, MockVideo } from "../providers/mock";
+import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments } from "../providers/mock";
 import type { Providers } from "../providers/types";
 import { cancelDeletion, completeOnboarding, exportData, requestDeletion, updateNotifPrefs, updateProfile } from "./account";
 import { type Deps, acceptPolicies, changePassword, forgotPassword, login, loginWithGoogle, requestOtp, resendVerification, resetPassword, signup, verifyEmail, verifyOtp } from "./service";
@@ -32,7 +32,7 @@ const tokenFrom = (text: string) => /token=([\w-]+)/.exec(text)![1];
 
 beforeAll(async () => {
   ({ db, close } = await createTestDb());
-  providers = { clock, email, messages, payments: new MockPayments(), video: new MockVideo(), files: dbFileStore(db), google: new MockGoogle() } as Providers;
+  providers = { clock, email, messages, payments: new MockPayments(), files: dbFileStore(db), google: new MockGoogle() } as Providers;
   await db.insert(t.rolePermissions).values(Object.entries(ROLE_PERMISSIONS).flatMap(([role, perms]) => perms.map((permission) => ({ role: role as never, permission }))));
 }, 60000);
 afterAll(async () => { await close(); });

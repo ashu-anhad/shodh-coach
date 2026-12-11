@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { AppError } from "~/lib/errors";
 import { type CourseAction, checkCourseAction, checkCourseDelete, needsReadiness, nextStatus } from "~/lib/courseLifecycle";
 import { slugify, courseReadiness } from "~/lib/studio";
+import { isYouTubeId } from "~/lib/youtube";
 import { checkAssignment, checkCourseDetails, checkCurriculum, checkNewCourse, checkQuiz } from "~/lib/studioRules";
 import type { Assignment, Course, Quiz, Section } from "~/lib/types";
 import { recordAudit } from "../audit";
@@ -11,7 +12,6 @@ import { assembleCourses } from "../catalogue/snapshot";
 import { invalidatePublic } from "../catalogue/cache";
 import type { Db } from "../db/client";
 import * as t from "../db/schema";
-import { enqueue } from "../jobs/runner";
 
 export interface Actor { id: string; permissions: Set<string> }
 const MANAGE = "course.manage";
@@ -36,7 +36,7 @@ export async function listStudioCourses(db: Db, actor: Actor): Promise<{ courses
   const rows = actor.permissions.has(MANAGE)
     ? await db.select().from(t.courses)
     : await db.select({ c: t.courses }).from(t.courses).innerJoin(t.courseInstructors, eq(t.courseInstructors.courseId, t.courses.id)).where(eq(t.courseInstructors.userId, actor.id)).then((r) => r.map((x) => x.c));
-  const courses = await assembleCourses(db, rows);
+  const courses = await assembleCourses(db, rows, { withVideo: true });
   const ids = courses.map((c) => c.id);
   const [quizzes, assignments] = ids.length ? await Promise.all([db.select().from(t.quizzes).where(inArray(t.quizzes.courseId, ids)), db.select().from(t.assignments).where(inArray(t.assignments.courseId, ids))]) : [[], []];
   return {
@@ -118,8 +118,6 @@ export async function saveCurriculum(db: Db, actor: Actor, courseId: string, sec
 
   await db.transaction(async (tx) => {
     const currentRows = await tx.select({ id: t.lessons.id, fileId: t.lessons.fileId, type: t.lessons.type }).from(t.lessons).where(eq(t.lessons.courseId, courseId));
-    const current = currentRows.map((r) => r.id);
-    const videos = current.length ? await tx.select().from(t.videos).where(and(eq(t.videos.ownerType, "lesson"), inArray(t.videos.ownerId, current))) : [];
     await tx.delete(t.sections).where(and(eq(t.sections.courseId, courseId), notInArray(t.sections.id, sections.map((s) => s.id)))); // cascades to their lessons
     for (const [si, s] of sections.entries()) {
       await tx.insert(t.sections).values({ id: s.id, courseId, title: s.title.trim(), position: si }).onConflictDoUpdate({ target: t.sections.id, set: { title: s.title.trim(), position: si } });
@@ -130,7 +128,7 @@ export async function saveCurriculum(db: Db, actor: Actor, courseId: string, sec
       for (const [li, l] of s.lessons.entries()) {
         const quizId = l.type === "quiz" ? (l.quizId ?? `qz-${l.id}`) : null;
         const assignmentId = l.type === "assignment" ? (l.assignmentId ?? `as-${l.id}`) : null;
-        const values = { sectionId: s.id, courseId, title: l.title.trim(), type: l.type, durationMin: Math.round(l.durationMin), isPreview: l.isPreview, dripDays: l.dripDays ?? null, body: l.body ?? null, url: l.url ?? null, quizId, assignmentId, liveSessionId: l.liveSessionId ?? null, resourceIds: l.resourceIds ?? [], videoName: l.videoName ?? null, position: li };
+        const values = { sectionId: s.id, courseId, title: l.title.trim(), type: l.type, durationMin: Math.round(l.durationMin), isPreview: l.isPreview, dripDays: l.dripDays ?? null, body: l.body ?? null, url: l.url ?? null, quizId, assignmentId, liveSessionId: l.liveSessionId ?? null, resourceIds: l.resourceIds ?? [], position: li, youtubeId: l.type === "video" && isYouTubeId(l.youtubeId) ? l.youtubeId : null };
         await tx.insert(t.lessons).values({ id: l.id, ...values }).onConflictDoUpdate({ target: t.lessons.id, set: values });
         if (quizId) await tx.insert(t.quizzes).values({ id: quizId, courseId, lessonId: l.id, title: l.title.trim(), passPct: 60, questions: [] }).onConflictDoUpdate({ target: t.quizzes.id, set: { title: l.title.trim(), lessonId: l.id } });
         if (assignmentId) await tx.insert(t.assignments).values({ id: assignmentId, courseId, lessonId: l.id, title: l.title.trim(), brief: "Describe the task for your learners.", rubric: ["Clear and complete", "Reasons given"], maxMb: 10 }).onConflictDoUpdate({ target: t.assignments.id, set: { title: l.title.trim(), lessonId: l.id } });
@@ -146,17 +144,6 @@ export async function saveCurriculum(db: Db, actor: Actor, courseId: string, sec
     if (dropFiles.length) {
       await tx.update(t.lessons).set({ fileId: null, fileName: null }).where(inArray(t.lessons.fileId, dropFiles));
       await tx.delete(t.files).where(inArray(t.files.id, dropFiles));
-    }
-    // Videos belong to the server: a removed lesson (or one that is no longer a video) loses its video on Mux, and a ready
-    // video keeps its own file name and length whatever the browser sent.
-    const videoLessons = new Set(sections.flatMap((s) => s.lessons.filter((l) => l.type === "video").map((l) => l.id)));
-    for (const v of videos) {
-      if (!videoLessons.has(v.ownerId)) {
-        await tx.delete(t.videos).where(eq(t.videos.id, v.id));
-        if (v.assetId) await enqueue(tx, "video.delete", { assetId: v.assetId }, new Date());
-      } else if (v.status === "ready") {
-        await tx.update(t.lessons).set({ muxAssetId: v.assetId, videoName: v.fileName, ...(v.durationSec ? { durationMin: Math.max(1, Math.round(v.durationSec / 60)) } : {}) }).where(eq(t.lessons.id, v.ownerId));
-      }
     }
     await tx.update(t.courses).set({ updatedAt: new Date() }).where(eq(t.courses.id, courseId));
   });
@@ -176,7 +163,7 @@ const NOTIFY: Partial<Record<CourseAction, string>> = { approve: "Your course wa
  */
 export async function setCourseStatus(db: Db, actor: Actor, courseId: string, action: CourseAction, note?: string) {
   const row = await editable(db, actor, courseId); // a manager passes; an instructor only for their own course
-  const [course] = await assembleCourses(db, [row]);
+  const [course] = await assembleCourses(db, [row], { withVideo: true }); // readiness needs each video lesson's YouTube id
   const who = { manage: actor.permissions.has(MANAGE), team: course.instructorIds.includes(actor.id) };
   const problems = needsReadiness(action) ? courseReadiness({ quizzes: await quizzesOf(db, courseId) }, course).problems : [];
   checkCourseAction(row.status, action, who, { note, problems });
@@ -199,7 +186,7 @@ export async function setCourseStatus(db: Db, actor: Actor, courseId: string, ac
   invalidatePublic();
 }
 
-/** Deletes a draft (or, for a manager, an archived course) that nobody has joined, bought or bundled. Its videos and files go too. */
+/** Deletes a draft (or, for a manager, an archived course) that nobody has joined, bought or bundled. Its lesson files go too (videos stay on YouTube). */
 export async function deleteCourse(db: Db, actor: Actor, courseId: string) {
   const row = await editable(db, actor, courseId);
   const team = (await instructorIdsOf(db, courseId)).includes(actor.id);
@@ -214,12 +201,6 @@ export async function deleteCourse(db: Db, actor: Actor, courseId: string) {
   checkCourseDelete(row.status, { manage: actor.permissions.has(MANAGE), team }, uses);
   await db.transaction(async (tx) => {
     const lessonRows = await tx.select({ id: t.lessons.id, fileId: t.lessons.fileId }).from(t.lessons).where(eq(t.lessons.courseId, courseId));
-    const lessonIds = lessonRows.map((l) => l.id);
-    const videos = lessonIds.length ? await tx.select().from(t.videos).where(and(eq(t.videos.ownerType, "lesson"), inArray(t.videos.ownerId, lessonIds))) : [];
-    for (const v of videos) {
-      await tx.delete(t.videos).where(eq(t.videos.id, v.id));
-      if (v.assetId) await enqueue(tx, "video.delete", { assetId: v.assetId }, new Date());
-    }
     await tx.update(t.resources).set({ courseId: null }).where(eq(t.resources.courseId, courseId));
     await tx.delete(t.courses).where(eq(t.courses.id, courseId)); // cascades to instructors, sections, lessons, quizzes, assignments, reviews, announcements
     const files = lessonRows.flatMap((l) => (l.fileId ? [l.fileId] : []));
@@ -230,12 +211,12 @@ export async function deleteCourse(db: Db, actor: Actor, courseId: string) {
 }
 
 /**
- * Copies a course as a new draft: details, pricing, sections, lessons, quizzes and assignments.
- * Videos and lesson files are not copied (they belong to one lesson); the copy lists them as missing.
+ * Copies a course as a new draft: details, pricing, sections, lessons (with their YouTube links), quizzes and assignments.
+ * Lesson files are not copied (they belong to one lesson); the copy lists them as missing.
  */
 export async function duplicateCourse(db: Db, actor: Actor, courseId: string): Promise<string> {
   const row = await editable(db, actor, courseId);
-  const [course] = await assembleCourses(db, [row]);
+  const [course] = await assembleCourses(db, [row], { withVideo: true });
   const quizzes = await quizzesOf(db, courseId);
   const assignments = await db.select().from(t.assignments).where(eq(t.assignments.courseId, courseId));
   const title = `Copy of ${row.title}`.slice(0, 200);
@@ -260,7 +241,7 @@ export async function duplicateCourse(db: Db, actor: Actor, courseId: string): P
         const assignment = l.type === "assignment" ? assignments.find((a) => a.id === l.assignmentId) : undefined;
         const quizId = l.type === "quiz" ? `qz-${lessonId}` : null;
         const assignmentId = l.type === "assignment" ? `as-${lessonId}` : null;
-        await tx.insert(t.lessons).values({ id: lessonId, sectionId, courseId: id, title: l.title, type: l.type, durationMin: Math.round(l.durationMin), isPreview: l.isPreview, dripDays: l.dripDays ?? null, body: l.body ?? null, url: l.url ?? null, quizId, assignmentId, resourceIds: l.resourceIds ?? [], position: li });
+        await tx.insert(t.lessons).values({ id: lessonId, sectionId, courseId: id, title: l.title, type: l.type, durationMin: Math.round(l.durationMin), isPreview: l.isPreview, dripDays: l.dripDays ?? null, body: l.body ?? null, url: l.url ?? null, quizId, assignmentId, resourceIds: l.resourceIds ?? [], position: li, youtubeId: l.type === "video" && isYouTubeId(l.youtubeId) ? l.youtubeId : null });
         if (quizId) await tx.insert(t.quizzes).values({ id: quizId, courseId: id, lessonId, title: l.title, passPct: quiz?.passPct ?? 60, questions: quiz?.questions ?? [] });
         if (assignmentId) await tx.insert(t.assignments).values({ id: assignmentId, courseId: id, lessonId, title: l.title, brief: assignment?.brief ?? "Describe the task for your learners.", rubric: assignment?.rubric ?? ["Clear and complete"], maxMb: assignment?.maxMb ?? 10 });
       }

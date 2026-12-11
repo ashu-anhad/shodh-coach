@@ -9,7 +9,7 @@ import { createTestDb, queuedEmails } from "../db/testing";
 import { handlers as jobHandlers } from "../jobs/handlers";
 import { runJobs } from "../jobs/runner";
 import { dbFileStore } from "../providers/files";
-import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments, MockVideo } from "../providers/mock";
+import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments } from "../providers/mock";
 import type { Providers } from "../providers/types";
 import { seedDatabase } from "../seed";
 import * as doubts from "./doubts";
@@ -117,7 +117,7 @@ describe("answer deadlines (FR-SUP-04): the escalation job runs once", () => {
     await doubts.staffReply(db, MEENA, answered.id, "Answered in time.", NOW);
     const t0 = new Date(NOW.getTime() + 72 * HOUR);
     const clock = fixedClock(t0);
-    const providers = { clock, email: new MockEmail(), messages: new MockMessages(), payments: new MockPayments(), video: new MockVideo(), files: dbFileStore(db), google: new MockGoogle() } as Providers;
+    const providers = { clock, email: new MockEmail(), messages: new MockMessages(), payments: new MockPayments(), files: dbFileStore(db), google: new MockGoogle() } as Providers;
     await db.update(t.schedules).set({ enabled: false });
     await db.update(t.schedules).set({ nextRunAt: t0, enabled: true }).where(eq(t.schedules.name, "doubt-sla"));
     const runs = await Promise.all([runJobs(db, jobHandlers, providers, 1000), runJobs(db, jobHandlers, providers, 1000), doubts.escalateOverdue(db, t0)]);

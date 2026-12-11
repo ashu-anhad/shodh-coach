@@ -11,7 +11,7 @@
 | Supabase point-in-time recovery (add-on) | Supabase | restore to any second in the retention window; this is what meets RPO well under 24 h |
 | Our own daily dump (to set up) | a separate location, for example an encrypted cloud bucket in another region | `pg_dump` of the direct connection, kept 30 days; covers "backups stored in a separate location" and 30-day retention |
 
-Uploaded files (assignments, attachments, resources, lesson PDFs) are stored **in PostgreSQL**, so a database restore includes them. Videos live in Mux and are not affected; their rows in `videos` point at Mux assets by id.
+Uploaded files (assignments, attachments, resources, lesson PDFs) are stored **in PostgreSQL**, so a database restore includes them. Videos are Unlisted YouTube videos (only their ids are in the database), so a restore does not touch them.
 
 **Founder decision needed:** the plan (Pro or Team), the PITR add-on, and where our own dump goes. Until these exist the targets above are not met (see `../go-live.md`).
 
@@ -34,7 +34,7 @@ For a region or account problem, or to inspect old data without touching product
 1. Create a new Supabase project (Mumbai), or use a scratch PostgreSQL.
 2. `psql "<new direct url>" -f shodhcoach-YYYY-MM-DD.sql` (or `pg_restore` for a custom-format dump).
 3. `npm run db:check` and `npm run db:verify` against it (point `.env.local` at it temporarily).
-4. To make it production: set `DATABASE_URL` in Vercel to the new project's pooler, redeploy, run `npm run db:schedule -- --apply` against the new database, update the Razorpay and Mux webhooks if the domain changed.
+4. To make it production: set `DATABASE_URL` in Vercel to the new project's pooler, redeploy, run `npm run db:schedule -- --apply` against the new database, update the Razorpay webhook if the domain changed.
 
 ## Restore drill (every 3 months, and once before go-live)
 

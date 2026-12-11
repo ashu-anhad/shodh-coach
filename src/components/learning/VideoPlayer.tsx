@@ -1,61 +1,82 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { type ReactNode, useEffect, useState } from "react";
 
+import { Icon } from "~/components/layout/Icon";
 import { API_MODE } from "~/lib/api/mode";
-import { isMockPlayback, lessonPlayback, recordingPlayback, type Playback } from "~/lib/api/video";
+import { lessonVideoId, recordingVideoId, streamVideoId } from "~/lib/api/video";
 import { MockVideo } from "./MockVideo";
+import { YouTubePlayer } from "./YouTubePlayer";
 
-// Mux Player is loaded only in the browser and only when a real video plays, so other pages do not carry it.
-const MuxPlayer = dynamic(() => import("@mux/mux-player-react"), { ssr: false, loading: () => <div className="aspect-video animate-pulse rounded-lg bg-neutral-900" aria-hidden="true" /> });
-
-type Source = { kind: "lesson" | "session"; id: string };
+type Source = { kind: "lesson" | "session" | "stream"; id: string };
 
 /**
- * The real video for a lesson or a session recording (API mode): the server checks access and hands out a short-lived
- * signed token, and Mux Player plays it with its own accessible controls, captions and speeds. Without Mux (development),
- * and in the demo, the stand-in player is shown instead.
+ * A lesson video, a live stream or a session recording on YouTube. A cover with a Play button is shown first; only when the
+ * viewer presses Play does the browser ask the server for the video (after its access check), so a lesson that is never
+ * played never sends its video id. Then YouTube's own player plays it.
+ *
+ * Demo mode: a lesson the studio gave a YouTube link (`demoId`) plays it; otherwise the stand-in player is shown.
  */
-export function VideoPlayer({ source, title, durationSec, hue, startSec = 0, onProgress, onEnded, className, fallback }: {
+export function VideoPlayer({ source, title, durationSec, hue, startSec = 0, onProgress, onEnded, onDuration, className, fallback, autoLoad = false, demoId }: {
   source: Source; title: string; durationSec: number; hue?: number; startSec?: number;
-  onProgress?: (positionSec: number) => void; onEnded?: () => void; className?: string;
-  /** Shown instead of an error when no video has been uploaded yet (for example the course cover on a course page). */
+  onProgress?: (positionSec: number) => void; onEnded?: () => void;
+  /** The real length, once YouTube knows it. */
+  onDuration?: (sec: number) => void;
+  className?: string;
+  /** Shown instead of an error when there is no video yet (for example the course cover on a course page). */
   fallback?: ReactNode;
+  /** Load at once instead of waiting for Play (for a preview the visitor has just asked for). */
+  autoLoad?: boolean;
+  demoId?: string;
 }) {
-  const [state, setState] = useState<{ key: string; playback?: Playback; error?: string; code?: string } | null>(null);
   const key = `${source.kind}:${source.id}`;
-  useEffect(() => {
-    if (!API_MODE) return;
-    let live = true;
-    (source.kind === "lesson" ? lessonPlayback(source.id) : recordingPlayback(source.id)).then(
-      (playback) => live && setState({ key, playback }),
-      (e: Error & { code?: string }) => live && setState({ key, error: e.message, code: e.code }),
-    );
-    return () => void (live = false);
-  }, [key, source.kind, source.id]);
+  const [state, setState] = useState<{ key: string; status: "idle" | "loading" | "ready" | "error"; id?: string; error?: string; code?: string; play?: boolean }>({ key, status: "idle" });
+  const current = state.key === key ? state : { key, status: "idle" as const };
 
-  if (!API_MODE) return <MockVideo title={title} durationSec={durationSec} hue={hue} startSec={startSec} onProgress={onProgress} onEnded={onEnded} className={className} />;
-  const current = state?.key === key ? state : null;
-  if (!current) return <div role="status" className="flex aspect-video items-center justify-center rounded-lg bg-neutral-900 text-sm text-white/80">Loading the video…</div>;
-  if (current.code === "no_video" && fallback) return <>{fallback}</>;
-  if (current.error || !current.playback) return <div role="alert" className="flex aspect-video items-center justify-center rounded-lg bg-neutral-100 p-4 text-center text-sm text-muted">{current.error ?? "The video is not available."}</div>;
-  const p = current.playback;
-  if (isMockPlayback(p)) return <MockVideo title={title} durationSec={p.durationSec ?? durationSec} hue={hue} startSec={startSec} onProgress={onProgress} onEnded={onEnded} className={className} />;
+  const load = (play: boolean) => {
+    setState({ key, status: "loading", play });
+    const get = source.kind === "lesson" ? lessonVideoId : source.kind === "session" ? recordingVideoId : streamVideoId;
+    get(source.id).then(
+      (id) => setState({ key, status: "ready", id, play }),
+      (e: Error & { code?: string }) => setState({ key, status: "error", error: e.message, code: e.code }),
+    );
+  };
+  // A preview the visitor has just asked for loads at once (after this render, not during it).
+  const idle = current.status === "idle";
+  useEffect(() => {
+    if (!autoLoad || !API_MODE || !idle) return;
+    const t = setTimeout(() => load(false), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `load` is recreated each render; the key identifies the video
+  }, [key, autoLoad, idle]);
+
+  if (!API_MODE) {
+    if (demoId) return <YouTubePlayer className={className} videoId={demoId} title={title} startSec={startSec} onProgress={onProgress} onEnded={onEnded} onReady={(i) => i.durationSec && onDuration?.(i.durationSec)} />;
+    return <MockVideo title={title} durationSec={durationSec} hue={hue} startSec={startSec} onProgress={onProgress} onEnded={onEnded} className={className} />;
+  }
+  if (current.status === "ready" && current.id) {
+    return (
+      <YouTubePlayer className={className} videoId={current.id} title={title} startSec={startSec} autoplay={current.play}
+        onProgress={onProgress} onEnded={onEnded} onReady={(i) => i.durationSec && onDuration?.(i.durationSec)}
+        onError={(message) => setState({ key, status: "error", error: message })} />
+    );
+  }
+  if (current.status === "error") {
+    if (current.code === "no_video" && fallback) return <>{fallback}</>;
+    return <div role="alert" className={`flex aspect-video items-center justify-center rounded-lg bg-neutral-100 p-4 text-center text-sm text-muted ${className ?? ""}`}>{current.error ?? "The video is not available."}</div>;
+  }
+  const h = hue ?? 200;
   return (
     <div className={className}>
-      <MuxPlayer
-        playbackId={p.playbackId}
-        tokens={{ playback: p.token }}
-        startTime={startSec}
-        title={title}
-        metadata={{ video_title: title }}
-        accentColor="#0b4f5c"
-        streamType="on-demand"
-        style={{ aspectRatio: "16 / 9", width: "100%", borderRadius: "0.5rem", overflow: "hidden" }}
-        onTimeUpdate={(e) => onProgress?.((e.target as HTMLMediaElement).currentTime)}
-        onEnded={() => onEnded?.()}
-      />
+      <button type="button" onClick={() => load(true)} disabled={current.status === "loading"}
+        className="group relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-lg text-white"
+        style={{ background: `radial-gradient(120% 90% at 100% 0%, hsl(${h} 60% 46% / 0.85), transparent 60%), linear-gradient(145deg, hsl(${h} 55% 18%), hsl(${(h + 28) % 360} 48% 32%))` }}>
+        <span className="flex size-16 items-center justify-center rounded-full bg-white/90 text-neutral-900 shadow-lg transition-transform group-hover:scale-105 group-disabled:opacity-70">
+          {current.status === "loading" ? <span className="size-6 animate-spin rounded-full border-2 border-neutral-400 border-t-transparent motion-reduce:animate-none" /> : <Icon name="play" className="size-7 translate-x-0.5" />}
+        </span>
+        <span className="absolute bottom-3 left-4 right-4 truncate text-left font-medium drop-shadow">{title}</span>
+        <span className="sr-only">{current.status === "loading" ? "Loading the video" : `Play ${title}`}</span>
+      </button>
     </div>
   );
 }

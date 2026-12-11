@@ -6,6 +6,7 @@ import { type CourseAction, checkCourseAction, checkCourseDelete, needsReadiness
 import { courseReadiness, canEditCourse, rubricGrade, slugify } from "../studio";
 import { checkAssignment, checkCourseDetails, checkCurriculum, checkNewCourse, checkQuiz } from "../studioRules";
 import { checkMeetingUrl } from "../support";
+import { isYouTubeId } from "../youtube";
 import { mutate, store } from "../store";
 import type { AppState, Assignment, Course, Lesson, Mentor, Quiz, Section, SessionType, User } from "../types";
 import { AppError, delay, nowIso, uid } from "./base";
@@ -183,7 +184,7 @@ export async function duplicateCourse(courseId: string): Promise<Course> {
     lessons: sec.lessons.map((l) => {
       const lessonId = uid("ls");
       const { quizId, assignmentId } = l;
-      const copy: Lesson = { ...structuredClone(l), id: lessonId, videoName: undefined, fileName: undefined, liveSessionId: undefined, quizId: undefined, assignmentId: undefined };
+      const copy: Lesson = { ...structuredClone(l), id: lessonId, fileName: undefined, liveSessionId: undefined, quizId: undefined, assignmentId: undefined };
       if (l.type === "quiz") {
         const q = s.quizzes.find((x) => x.id === quizId);
         copy.quizId = `qz-${lessonId}`;
@@ -247,6 +248,8 @@ export async function saveAssignment(a: Assignment): Promise<void> {
 export async function saveSession(input: {
   id?: string; title: string; description: string; type: SessionType; startsAt: string; durationMin: number; capacity?: number;
   access: "public" | "registered" | "course" | "paid"; courseId?: string; stageId?: number; pricePaise?: number; hostIds?: string[]; joinUrl?: string;
+  /** The YouTube Live video id; "" removes it; left out, an edit keeps the one it has. */
+  youtubeId?: string;
 }): Promise<string> {
   if (API_MODE) {
     const { id: saved } = await api<{ id: string }>(input.id ? "PUT" : "POST", input.id ? `/api/studio/live/${input.id}` : "/api/studio/live", { ...input, id: undefined });
@@ -267,12 +270,14 @@ export async function saveSession(input: {
   if (input.access === "paid" && !(input.pricePaise && input.pricePaise > 0)) throw new AppError("price_required", "Set a ticket price above zero.", 422);
   const urlProblem = checkMeetingUrl(input.joinUrl ?? "");
   if (urlProblem) throw new AppError("join_url", urlProblem, 422);
+  if (input.youtubeId && !isYouTubeId(input.youtubeId)) throw new AppError("youtube", "That is not a YouTube video link.", 422);
   const id = existing?.id ?? uid("s");
   let slug = existing?.slug ?? slugify(input.title);
   if (!existing) while (state.sessions.some((s) => s.slug === slug)) slug = `${slugify(input.title)}-${Math.random().toString(36).slice(2, 5)}`;
   mutate((d) => {
     const base = existing ?? { id, slug, registered: 0, joinUrl: `https://meet.example.com/shodhcoach-${id}`, status: "scheduled" as const, materials: [] };
-    const s = { ...base, ...(input.joinUrl !== undefined && { joinUrl: input.joinUrl.trim() || base.joinUrl }), title: input.title.trim(), description: input.description.trim(), type: input.type, startsAt: input.startsAt, durationMin: input.durationMin, capacity: input.capacity, access: input.access, courseId: input.access === "course" ? input.courseId : undefined, stageId: input.stageId, pricePaise: input.access === "paid" ? input.pricePaise : undefined, hostIds: input.hostIds?.length ? input.hostIds : (existing?.hostIds ?? [user.id]) };
+    const s = { ...base, ...(input.joinUrl !== undefined && { joinUrl: input.joinUrl.trim() || base.joinUrl }), title: input.title.trim(), description: input.description.trim(), type: input.type, startsAt: input.startsAt, durationMin: input.durationMin, capacity: input.capacity, access: input.access, courseId: input.access === "course" ? input.courseId : undefined, stageId: input.stageId, pricePaise: input.access === "paid" ? input.pricePaise : undefined, hostIds: input.hostIds?.length ? input.hostIds : (existing?.hostIds ?? [user.id]),
+      ...(input.youtubeId !== undefined && { youtubeId: input.youtubeId || undefined, hasStream: input.youtubeId ? true : undefined }) };
     const i = d.sessions.findIndex((x) => x.id === id);
     if (i >= 0) d.sessions[i] = s;
     else d.sessions.push(s);

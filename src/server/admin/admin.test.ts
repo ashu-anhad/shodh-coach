@@ -10,7 +10,7 @@ import { createTestDb, queuedEmails } from "../db/testing";
 import { handlers as jobHandlers } from "../jobs/handlers";
 import { runJobs } from "../jobs/runner";
 import { dbFileStore } from "../providers/files";
-import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments, MockVideo } from "../providers/mock";
+import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments } from "../providers/mock";
 import type { Providers } from "../providers/types";
 import { seedDatabase } from "../seed";
 import * as content from "./content";
@@ -29,7 +29,7 @@ const permsOf = (role: string) => new Set(state.rolePermissions[role as keyof ty
 const ADMIN = { id: "u-admin", permissions: permsOf("super_admin") };
 const auditActions = async () => (await db.select({ a: t.auditLog.action }).from(t.auditLog)).map((r) => r.a);
 const email = new MockEmail();
-const providers = () => ({ clock: fixedClock(new Date()), email, messages: new MockMessages(), payments: new MockPayments(), video: new MockVideo(), files: dbFileStore(db), google: new MockGoogle() }) as Providers;
+const providers = () => ({ clock: fixedClock(new Date()), email, messages: new MockMessages(), payments: new MockPayments(), files: dbFileStore(db), google: new MockGoogle() }) as Providers;
 const q = (path: string) => parseListQuery(new URL(`https://x.test${path}`));
 
 beforeAll(async () => {

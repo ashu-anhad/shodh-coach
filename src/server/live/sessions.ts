@@ -3,6 +3,7 @@ import { and, asc, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { AppError } from "~/lib/errors";
 import { slugify } from "~/lib/studio";
 import { checkMeetingUrl } from "~/lib/support";
+import { isYouTubeId } from "~/lib/youtube";
 import type { LiveSession, SessionFeedback, SessionRegistration, SessionType } from "~/lib/types";
 import { recordAudit } from "../audit";
 import { invalidatePublic } from "../catalogue/cache";
@@ -18,11 +19,15 @@ export interface Viewer { id: string; permissions: Set<string> }
 
 // ---- Rows to browser shapes ----
 
-/** `withJoin` only for people who may attend or run it: the join link is never public. */
-export const toSession = (s: SessionRow, withJoin = false): LiveSession => ({
+/**
+ * `withJoin` only for people who may attend or run it: the join link is never public. `staff` (hosts and session managers)
+ * also get the YouTube id; everyone else only learns that there is a stream.
+ */
+export const toSession = (s: SessionRow, withJoin = false, staff = false): LiveSession => ({
   id: s.id, slug: s.slug, title: s.title, description: s.description, type: s.type as SessionType, startsAt: s.startsAt.toISOString(), durationMin: s.durationMin, hostIds: s.hostIds,
   capacity: s.capacity ?? undefined, registered: s.registered, access: s.access, courseId: s.courseId ?? undefined, stageId: s.stageId ?? undefined, pricePaise: s.pricePaise ?? undefined,
   joinUrl: withJoin ? s.joinUrl : "", status: s.status as LiveSession["status"], recordingAvailable: s.recordingAvailable || undefined, materials: s.materials as LiveSession["materials"],
+  hasStream: s.youtubeId ? true : undefined, ...(staff && s.youtubeId ? { youtubeId: s.youtubeId } : {}),
 });
 export const toRegistration = (r: RegRow): SessionRegistration => ({ id: r.id, sessionId: r.sessionId, userId: r.userId ?? undefined, name: r.name, email: r.email, status: r.status as SessionRegistration["status"], createdAt: r.createdAt.toISOString() });
 const toFeedback = (f: typeof t.sessionFeedback.$inferSelect): SessionFeedback => ({ id: f.id, sessionId: f.sessionId, userId: f.userId, rating: f.rating, comment: f.comment, createdAt: f.createdAt.toISOString() });
@@ -152,6 +157,8 @@ export async function manageable(db: Db, viewer: Viewer, sessionId: string, lock
 export interface SessionInput {
   title: string; description: string; type: SessionType; startsAt: string; durationMin: number; capacity?: number;
   access: LiveSession["access"]; courseId?: string; stageId?: number; pricePaise?: number; hostIds?: string[]; joinUrl?: string;
+  /** The YouTube Live video id; "" removes it; left out, an edit keeps the one it has. */
+  youtubeId?: string;
 }
 
 /** Creates or edits a session. A new time is emailed to everyone registered; added seats go to the waitlist. */
@@ -165,6 +172,7 @@ export async function saveSession(db: Db, viewer: Viewer, id: string | null, inp
   if (input.access === "paid" && !(input.pricePaise && input.pricePaise > 0)) throw new AppError("price_required", "Set a ticket price above zero.", 422);
   const urlProblem = checkMeetingUrl(input.joinUrl ?? "");
   if (urlProblem) throw new AppError("join_url", urlProblem, 422);
+  if (input.youtubeId && !isYouTubeId(input.youtubeId)) throw new AppError("youtube", "That is not a YouTube video link.", 422);
   if (input.access === "course" && !(await db.select({ id: t.courses.id }).from(t.courses).where(eq(t.courses.id, input.courseId!)).limit(1)).length) throw new AppError("course_required", "Choose the course whose learners may join.", 422);
   if (input.hostIds?.length && !managesAll(viewer)) throw new AppError("forbidden", "Only session managers can choose the hosts.", 403);
   if (input.hostIds?.length && (await db.select({ id: t.users.id }).from(t.users).where(inArray(t.users.id, input.hostIds))).length !== new Set(input.hostIds).size) throw new AppError("hosts", "Choose hosts from the list.", 422);
@@ -173,6 +181,7 @@ export async function saveSession(db: Db, viewer: Viewer, id: string | null, inp
     title: input.title.trim(), description: input.description.trim(), type: input.type, startsAt: start, durationMin: input.durationMin, capacity: input.capacity ?? null, access: input.access,
     courseId: input.access === "course" ? input.courseId! : null, stageId: input.stageId ?? null, pricePaise: input.access === "paid" ? input.pricePaise! : null,
     ...(input.joinUrl !== undefined ? { joinUrl: input.joinUrl.trim() } : {}), // left out, an edit keeps the link it has
+    ...(input.youtubeId !== undefined ? { youtubeId: input.youtubeId || null } : {}),
   };
   const savedId = await db.transaction(async (tx) => {
     if (!id) {
@@ -229,13 +238,14 @@ export async function cancelSession(db: Db, viewer: Viewer, id: string, now = ne
   invalidatePublic();
 }
 
-/** Marks the session finished and whether a recording is attached (FR-LIVE-13). */
-/** Ends the session (feedback opens). The recording is available once its video is ready on Mux (`src/server/video.ts`). */
+/**
+ * Ends the session (feedback opens). A session streamed on YouTube Live keeps the same video as its recording (FR-LIVE-13),
+ * so the recording is available at once.
+ */
 export async function endSession(db: Db, viewer: Viewer, id: string): Promise<void> {
   const s = await manageable(db, viewer, id);
   if (s.status === "cancelled") throw new AppError("bad_state", "This session was cancelled.", 409);
-  const [video] = await db.select({ status: t.videos.status }).from(t.videos).where(and(eq(t.videos.ownerType, "session"), eq(t.videos.ownerId, id))).limit(1);
-  await db.update(t.liveSessions).set({ status: "ended", recordingAvailable: video?.status === "ready" }).where(eq(t.liveSessions.id, id));
+  await db.update(t.liveSessions).set({ status: "ended", recordingAvailable: !!s.youtubeId }).where(eq(t.liveSessions.id, id));
   invalidatePublic();
 }
 
@@ -257,5 +267,5 @@ export async function studioSessions(db: Db, viewer: Viewer) {
         db.select().from(t.sessionFeedback).where(inArray(t.sessionFeedback.sessionId, ids)),
       ])
     : [[], []];
-  return { sessions: sessions.map((s) => toSession(s, true)), registrations: regs.map(toRegistration), sessionFeedback: feedback.map(toFeedback) };
+  return { sessions: sessions.map((s) => toSession(s, true, true)), registrations: regs.map(toRegistration), sessionFeedback: feedback.map(toFeedback) };
 }

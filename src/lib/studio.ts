@@ -37,7 +37,7 @@ export function courseReadiness(state: Pick<AppState, "quizzes">, c: Course): Re
   if (c.instructorIds.length < 1) add("basics", "Choose at least one instructor.");
   if (c.sections.length < 1 || lessons.length < 3) add("curriculum", "Add at least 3 lessons in a section.");
   if (!lessons.some((l) => l.isPreview)) add("curriculum", "Mark at least one lesson as a free preview.");
-  if (lessons.some((l) => l.type === "video" && !l.videoName)) add("curriculum", "Upload a video for every video lesson.");
+  if (lessons.some((l) => l.type === "video" && !l.youtubeId)) add("curriculum", "Add a YouTube link to every video lesson.");
   for (const l of lessons) {
     if (l.type === "quiz" && !(state.quizzes.find((q) => q.id === l.quizId)?.questions.length)) add("curriculum", `Add questions to the quiz “${l.title}”.`);
   }

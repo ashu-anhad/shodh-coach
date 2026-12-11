@@ -82,7 +82,7 @@ function Editor({ course }: { course: Course }) {
           <div className="flex flex-wrap items-center gap-2"><h1 className="font-display text-2xl font-semibold">{course.title}</h1><Badge tone={status.tone}>{status.label}</Badge></div>
           <p className="mt-1 text-sm text-muted">{next}</p>
         </div>
-        <CourseActions course={course} onGoToStep={go} />
+        <CourseActions course={course} onGoToStep={go} previewButton />
       </header>
 
       {isNew && <p role="status" className="mb-4 rounded-md bg-accent-50 p-3 text-sm text-accent-800"><strong>Your draft is ready.</strong> Work through the steps on the left in any order. The checklist shows what is still needed before it can go live.</p>}

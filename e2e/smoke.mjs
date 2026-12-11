@@ -511,7 +511,6 @@ const switchTo = async (page, label) => {
   await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("shodhcoach.demo")); if (s) { s.sessionUserId = null; localStorage.setItem("shodhcoach.demo", JSON.stringify(s)); } });
   await demoLogin(page, label);
 };
-const videoPath = tmpdir() + "/lesson1.mp4"; writeFileSync(videoPath, "not a real video");
 const csvPath = tmpdir() + "/quiz.csv"; writeFileSync(csvPath, 'question,options,correct,explanation\n"What does N stand for?",Sample size|Mean|Median,1,N is the count\nTrue or false: a pilot study is optional?,True|False,2,It is recommended\n');
 
 page = await fresh();
@@ -549,9 +548,9 @@ await settle(page, 500);
 await clickHas("button", "Add lesson");
 await settle(page, 400);
 ok("curriculum: Add lesson opens the new lesson", (await text(page)).includes("New lesson"));
-const videoInput = await page.$("[role=dialog] #video-file");
-if (videoInput) { await videoInput.uploadFile(videoPath); await settle(page, 3200); }
-ok("curriculum: the mock video upload completes", (await text(page)).includes("Uploaded: lesson1.mp4"));
+await setField("YouTube link", "https://youtu.be/M7lc1UVf-VE", "[role=dialog]"); // YouTube's public player-API sample video
+await page.waitForSelector("[role=dialog] iframe[src*='youtube-nocookie.com']", { timeout: 15000 }).catch(() => {});
+ok("curriculum: the YouTube link is accepted and previewed", !(await text(page)).includes("That is not a YouTube video link") && !!(await page.$("[role=dialog] iframe[src*='youtube-nocookie.com']")));
 await clickHas("[role=dialog] label", "Free preview");
 await clickHas("[role=dialog] button", "Done");
 await settle(page, 300);

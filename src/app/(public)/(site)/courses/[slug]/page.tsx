@@ -16,6 +16,9 @@ import { Button } from "~/components/ui/Button";
 import { Countdown } from "~/components/ui/Countdown";
 import { Modal } from "~/components/ui/Modal";
 import { Price } from "~/components/ui/Price";
+import { API_MODE } from "~/lib/api/mode";
+import { loadStudio, useStudioLoaded } from "~/lib/api/client";
+import { can } from "~/lib/permissions";
 import { addToCart } from "~/lib/cart";
 import { errorMessage } from "~/lib/services/base";
 import { enrolFree } from "~/lib/services/orders";
@@ -48,6 +51,10 @@ export default function CourseDetailPage() {
   const [preview, setPreview] = useState<Lesson | null>(null);
   const [staffPreview, setStaffPreview] = useState(false);
   useEffect(() => { const t = setTimeout(() => setStaffPreview(new URLSearchParams(window.location.search).has("preview")), 0); return () => clearTimeout(t); }, []);
+  // API mode: drafts and courses in review are not in the public catalogue; staff previewing them need the studio copy.
+  const mayStudio = !!user && (can(user, "course.manage") || can(user, "course.manage_own"));
+  const studioLoaded = useStudioLoaded();
+  useEffect(() => { if (API_MODE && staffPreview && mayStudio && !studioLoaded) loadStudio().catch(() => {}); }, [staffPreview, mayStudio, studioLoaded]);
 
   const mine = useMemo(() => (course ? reviews.filter((r) => r.courseId === course.id && r.status === "visible") : []), [reviews, course]);
   const related = useMemo(
@@ -57,6 +64,7 @@ export default function CourseDetailPage() {
 
   const hidden = !course || course.status === "draft" || course.status === "in_review" || course.status === "archived" || course.status === "unlisted";
   const previewing = !!course && hidden && staffPreview && canEditCourse(user, course);
+  if (API_MODE && staffPreview && mayStudio && !studioLoaded) return <p role="status" className="py-16 text-center text-muted">Loading the preview…</p>;
   if (!course || (hidden && !previewing && course.status !== "unlisted")) return <NotFoundPage />;
 
   const owned = activeEnrolment(enrolments, user?.id, course.id);
@@ -235,7 +243,7 @@ export default function CourseDetailPage() {
       </div>
 
       <Modal open={!!preview} onClose={() => setPreview(null)} title={preview?.title ?? ""} description="Free preview">
-        {preview && (preview.type === "video" ? <VideoPlayer source={{ kind: "lesson", id: preview.id }} title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} fallback={<CourseCover course={course} stageLabel={stage?.title} className="rounded-lg" />} /> : <MockVideo title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} />)}
+        {preview && (preview.type === "video" ? <VideoPlayer autoLoad demoId={preview.youtubeId} source={{ kind: "lesson", id: preview.id }} title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} fallback={<CourseCover course={course} stageLabel={stage?.title} className="rounded-lg" />} /> : <MockVideo title={preview.title} durationSec={Math.max(60, preview.durationMin * 60)} hue={course.hue} />)}
       </Modal>
     </>
   );

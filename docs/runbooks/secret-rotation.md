@@ -21,13 +21,10 @@
 | Database password (Supabase) | Supabase, Database settings, reset password; update `DATABASE_URL` in Vercel and `DB_PASSWORD` locally | `/api/health` |
 | `RAZORPAY_KEY_SECRET` | Razorpay, API keys, regenerate; update Vercel | a test payment (test mode) or Admin, Orders, Reconcile now on a pending order |
 | `RAZORPAY_WEBHOOK_SECRET` | Razorpay, Webhooks, edit the secret; update Vercel at the same time (events in between fail and are retried by Razorpay) | Razorpay shows deliveries answered 200 |
-| `MUX_TOKEN_ID` / `MUX_TOKEN_SECRET` | Mux, Access tokens, create a new one (Mux Video and System, read and write), revoke the old | upload a short video in the studio |
-| `MUX_SIGNING_KEY_ID` / `MUX_SIGNING_KEY_PRIVATE` | Mux, Signing keys, create a new one; old playback tokens stop working when the old key is deleted | play a lesson video |
-| `MUX_WEBHOOK_SECRET` | Mux, Webhooks | a video upload turns "ready" without pressing "check status" |
 | `EMAIL_API_KEY` (Resend) | Resend, API Keys, create a new key with "Sending access" for shodhcoach.com; update Vercel; delete the old one | Admin, Settings, templates: send a test email |
 | `GOOGLE_CLIENT_SECRET` | Google Cloud, Credentials, the OAuth client, add a secret, then delete the old | Continue with Google |
 
 ## Pending
 
-- The first Mux token was pasted in chat on 28 Nov 2026 and must be replaced (see `docs/progress.md`, open items).
+- Mux was removed on 12 Dec 2026 (videos are YouTube links). The Mux token pasted in chat on 28 Nov 2026 is revoked when the account is closed (`docs/go-live.md` 1.14).
 - The Resend API key was pasted in chat on 28 Nov 2026: replace it once email works (it is sending-only, which limits the damage).

@@ -53,7 +53,7 @@ describe("readiness", () => {
     expect(r.ok).toBe(false);
     expect(r.problems.length).toBeGreaterThanOrEqual(4);
     const full = state.courses.find((c) => c.id === "c05")!;
-    expect(courseReadiness({ ...state, quizzes: state.quizzes }, { ...full, sections: full.sections.map((s) => ({ ...s, lessons: s.lessons.map((l) => ({ ...l, videoName: "v.mp4" })) })) }).ok).toBe(true);
+    expect(courseReadiness({ ...state, quizzes: state.quizzes }, { ...full, sections: full.sections.map((s) => ({ ...s, lessons: s.lessons.map((l) => ({ ...l, youtubeId: "aBc_123-xYz" })) })) }).ok).toBe(true);
   });
 });
 

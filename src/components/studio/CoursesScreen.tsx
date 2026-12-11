@@ -127,7 +127,7 @@ function CourseRow({ course: c, href }: { course: Course; href: string }) {
           : (c.status === "draft" || c.status === "in_review") && <p className={`mt-1 text-sm ${ready.ok ? "text-success-800" : "text-warning-800"}`}>{ready.ok ? "✓ Ready to publish" : `${ready.items.length} ${ready.items.length === 1 ? "thing" : "things"} to finish before publishing`}</p>}
       </div>
       <div className="shrink-0">
-        <CourseActions course={c} size="sm" showPreview={false} onlyWhenReady extraPrimary={<Button size="sm" variant={(c.status === "draft" || c.status === "in_review") && !ready.ok ? "primary" : "secondary"} href={href}>{c.status === "draft" ? "Continue editing" : c.status === "in_review" ? "Open" : "Edit"}<span className="sr-only">: {c.title}</span></Button>} />
+        <CourseActions course={c} size="sm" onlyWhenReady extraPrimary={<Button size="sm" variant={(c.status === "draft" || c.status === "in_review") && !ready.ok ? "primary" : "secondary"} href={href}>{c.status === "draft" ? "Continue editing" : c.status === "in_review" ? "Open" : "Edit"}<span className="sr-only">: {c.title}</span></Button>} />
       </div>
     </li>
   );

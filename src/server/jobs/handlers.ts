@@ -15,8 +15,6 @@ export const handlers: Handlers = {
   "sessions.remind": async (_job, { db, providers }) => void (await sendReminders(db, providers.clock.now())),
   "doubts.sla": async (_job, { db, providers }) => void (await escalateOverdue(db, providers.clock.now())),
   "payments.refund": async (job, { db, providers }) => pushRefundToGateway(db, providers.payments, String(job.payload.refundId)),
-  /** A replaced or removed video is deleted from Mux (retried if Mux is down; deleting twice is harmless). */
-  "video.delete": async (job, { providers }) => providers.video.deleteAsset(String(job.payload.assetId)),
   "email.send": async (job, { db, providers }) => {
     const p = job.payload as { to: string; template?: string; vars?: Record<string, string>; subject?: string; text?: string };
     let { subject, text } = p;

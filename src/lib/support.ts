@@ -61,6 +61,8 @@ export function priceFor(mentor: Pick<Mentor, "price30Paise" | "price60Paise">, 
 
 /** The join link shows from 15 minutes before the start (FR-LIVE-08). */
 export const JOIN_WINDOW_MIN = 15;
+/** A YouTube Live stream opens on the session page this many minutes before the start (browser and server). */
+export const STREAM_WINDOW_MIN = 30;
 
 /** Meeting links are pasted by hosts and mentors (decision D6); only https links are accepted. */
 export function checkMeetingUrl(url: string): string | null {

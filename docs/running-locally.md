@@ -29,7 +29,7 @@ To run against the real backend without Supabase:
 NEXT_PUBLIC_MODE=api DATABASE_URL=pglite://memory PGLITE_SEED=sample npm run dev
 ```
 
-`PGLITE_SEED=sample` loads the demo accounts and courses (password `Demo@12345`), so the admin and studio screens have data; leave it out for an empty database. Data is lost when the server stops. Video uses the mock provider: an uploaded video is "ready" at once and plays in the stand-in player. Set `VIDEO_PROVIDER=mux` and the Mux settings in `.env.example` to use Mux.
+`PGLITE_SEED=sample` loads the demo accounts and courses (password `Demo@12345`), so the admin and studio screens have data; leave it out for an empty database. Data is lost when the server stops. Videos are YouTube links (paste one in the lesson editor; YouTube's public sample `https://youtu.be/M7lc1UVf-VE` works for testing). Sample lessons without a link show "No video yet".
 
 ## Local copy of production
 
@@ -37,7 +37,7 @@ NEXT_PUBLIC_MODE=api DATABASE_URL=pglite://memory PGLITE_SEED=sample npm run dev
 
 - Use production again: delete `.env.development.local`.
 - The `npm run db:*` scripts still read only `.env.local`, so **they act on production**, not on the copy.
-- Videos and lesson files stored on Mux do not play locally (the mock provider has no access to them).
+- Videos are YouTube links, so they play locally as on the live site (internet access needed).
 - Production runs PostgreSQL 17; the app uses nothing that differs in 18.
 
 Refresh the copy from production (reads production, replaces the local data). Use plain SQL (`-Fp`): the `pg_dump` 18 in this install writes column options (`pg_attver`) that the server refuses in a custom-format restore. `PGPASSWORD` is the local `postgres` password.

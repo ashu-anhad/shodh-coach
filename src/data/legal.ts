@@ -21,11 +21,12 @@ export const LEGAL: LegalPage[] = [
   {
     slug: "privacy",
     title: "Privacy policy",
-    updated: "2026-11-28",
+    updated: "2026-12-12",
     sections: [
       { heading: "What we collect", body: "Your name, email, phone number, academic profile, learning activity, orders and support messages." },
       { heading: "How we use it", body: "To run your account, deliver courses and sessions, process payments, send service messages and, if you agree, marketing. We do not sell personal data." },
-      { heading: "Who we share it with", body: "Service providers who help us operate: payments, video, email and analytics. They may only use data to provide their service to us." },
+      { heading: "Who we share it with", body: "Service providers who help us operate: payments, email and analytics. They may only use data to provide their service to us." },
+      { heading: "Videos", body: "Course videos and live sessions play in YouTube's player in privacy-enhanced mode. When you press Play, YouTube (Google) receives the information its player needs, such as your IP address and device details, under Google's privacy policy. We do not share your name or email with YouTube." },
       { heading: "Your rights", body: "You can download, correct or delete your data from your account, or write to our grievance officer using the details in the site footer." },
     ],
   },

@@ -6,6 +6,8 @@
 
 ## Resume here
 
+**12 Dec 2026: read [`docs/handover.md`](handover.md) first.** It has the current state of the YouTube switch (steps 1–7 done and checked, uncommitted; step 8, our own live chat, remains), the uncommitted "Preview as learner" fix, how to run things locally, and what must happen before going live (migrations 0006 and 0007 on production, the founder's YouTube and Mux tasks).
+
 **11 Dec 2026: admin UX redesign, part 1 (courses).** The founder found the admin panel clumsy and asked for an easy flow for adding, editing, publishing and archiving courses. Choices (in `docs/decisions.md`): managers publish directly, courses first (other admin areas later, one at a time), one Courses screen in both Admin and Studio.
 
 Delivered on `feature/course-flow-redesign` (see the commit for the state; first thing next session: `git log -1` and `git status`):

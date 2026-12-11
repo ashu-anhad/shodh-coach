@@ -15,7 +15,7 @@ import { recordAudit } from "./audit";
 import { handlers } from "./jobs/handlers";
 import { backoffMs, claimDue, enqueue, MAX_ATTEMPTS, runJobs } from "./jobs/runner";
 import { dbFileStore, MAX_FILE_BYTES } from "./providers/files";
-import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments, MockVideo } from "./providers/mock";
+import { fixedClock, MockEmail, MockGoogle, MockMessages, MockPayments } from "./providers/mock";
 import type { Providers } from "./providers/types";
 import { seedDatabase, wipe } from "./seed";
 
@@ -87,14 +87,10 @@ describe("providers", () => {
     expect(p.verifyWebhook(body, "bad")).toBe(false);
     expect(p.parseWebhook(body).type).toBe("payment.captured");
   });
-  it("collects messages and issues playback tokens", async () => {
+  it("collects messages", async () => {
     const m = new MockMessages();
     await m.sendSms("+919800000000", "Your OTP is 123456");
     expect(m.sent).toHaveLength(1);
-    const v = new MockVideo();
-    const { uploadUrl } = await v.createUpload({ passthrough: "video-1", corsOrigin: "http://localhost:3000" });
-    expect(uploadUrl).toMatch(/^http:\/\/localhost:3000\/api\/dev\/video-upload\/mock-upload-/);
-    expect(JSON.parse(Buffer.from(await v.playbackToken("mock-p1"), "base64url").toString())).toMatchObject({ sub: "mock-p1", aud: "v" });
   });
   it("stores files in the database and enforces type and size", async () => {
     const store = dbFileStore(db);
@@ -118,7 +114,7 @@ describe("audit log", () => {
 describe("job runner", () => {
   const clock = fixedClock("2026-12-01T10:00:00.000Z");
   const email = new MockEmail();
-  const providers = { clock, email, messages: new MockMessages(), payments: new MockPayments(), video: new MockVideo(), files: dbFileStore(db), google: new MockGoogle() } as Providers;
+  const providers = { clock, email, messages: new MockMessages(), payments: new MockPayments(), files: dbFileStore(db), google: new MockGoogle() } as Providers;
   // The migrations add the app's own recurring jobs; these tests count only their own.
   beforeAll(async () => { await db.update(t.schedules).set({ enabled: false }); });
 

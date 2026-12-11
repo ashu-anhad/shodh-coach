@@ -9,7 +9,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   refund: { windowDays: 7, maxConsumedPct: 20, sessionHours: 24, membershipHours: 48 },
   integrations: {
     razorpay: { enabled: true, mode: "test", keyId: "rzp_test_xxxxxxxxxxxx" },
-    mux: { enabled: true, tokenId: "mux_xxxxxxxx" },
+    youtube: { channelUrl: "" },
     email: { enabled: true, provider: "Amazon SES" },
     google: { enabled: true, clientId: "000000000000-xxxx.apps.googleusercontent.com" },
   },

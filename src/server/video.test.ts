@@ -1,16 +1,16 @@
-import { createVerify, generateKeyPairSync } from "node:crypto";
-
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { createSeedState } from "~/data/seed";
 import { setDatabase, type Db } from "./db/client";
 import * as t from "./db/schema";
 import { createTestDb } from "./db/testing";
-import { MockVideo } from "./providers/mock";
-import { MuxVideo, parseMuxEvent } from "./providers/mux";
 import { seedDatabase } from "./seed";
-import { saveCurriculum } from "./studio/courses";
+import { invalidatePublic, getPublicSnapshot } from "./catalogue/cache";
+import { myLearning } from "./learning/service";
+import { endSession, mySessions, saveSession, studioSessions, type SessionInput } from "./live/sessions";
+import { listStudioCourses, saveCurriculum } from "./studio/courses";
+import { unscrambleId } from "~/lib/youtube";
 import * as video from "./video";
 
 let db: Db;
@@ -21,7 +21,11 @@ const ANANYA = { id: "u-ananya", permissions: perms("instructor") }; // teaches 
 const MEENA = { id: "u-meena", permissions: perms("instructor") };
 const PRIYA = { id: "u-priya", permissions: new Set<string>() }; // enrolled in c01
 const STRANGER = { id: "u-rajesh-x", permissions: new Set<string>() };
-const event = (type: string, data: Record<string, unknown>, id = `evt-${Math.random().toString(36).slice(2)}`) => JSON.stringify({ id, type, data });
+/** The current details of a sample session, as the edit form would send them back. */
+const inputOf = (id: string): SessionInput => {
+  const x = state.sessions.find((s) => s.id === id)!;
+  return { title: x.title, description: x.description, type: x.type, startsAt: x.startsAt, durationMin: x.durationMin, capacity: x.capacity, access: x.access, courseId: x.courseId, stageId: x.stageId, pricePaise: x.pricePaise };
+};
 
 beforeAll(async () => {
   ({ db, close } = await createTestDb());
@@ -31,150 +35,99 @@ beforeAll(async () => {
 }, 120000);
 afterAll(async () => { setDatabase(undefined); await close(); });
 
-describe("Mux provider (REST, signed playback)", () => {
-  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048, privateKeyEncoding: { type: "pkcs1", format: "pem" }, publicKeyEncoding: { type: "spki", format: "pem" } });
-  const calls: { url: string; init: RequestInit }[] = [];
-  const mux = new MuxVideo({
-    tokenId: "tid", tokenSecret: "tsecret", signingKeyId: "key-1", signingKeyPrivate: Buffer.from(privateKey).toString("base64"), webhookSecret: "whsec",
-    fetch: (async (url: string, init: RequestInit) => {
-      calls.push({ url, init });
-      return new Response(JSON.stringify({ data: { id: "up-1", url: "https://storage.googleapis.com/upload/up-1" } }), { status: 201 });
-    }) as unknown as typeof fetch,
+describe("lesson videos on YouTube: saved by editors, handed out only after the access check", () => {
+  const YT = "aBc_123-xYz";
+  const PREVIEW_YT = "PrEvIeW-0_1";
+  const course = () => state.courses.find((c) => c.id === "c01")!;
+  const withVideos = (ids: Record<string, string | undefined>) => course().sections.map((s) => ({ ...s, lessons: s.lessons.map((l) => (l.id in ids ? { ...l, youtubeId: ids[l.id] } : l)) }));
+
+  it("course editors save a YouTube id on a video lesson; a bad id is refused; other lesson types keep none", async () => {
+    await expect(saveCurriculum(db, ANANYA, "c01", withVideos({ "c01-s1-l2": "not-an-id" }))).rejects.toMatchObject({ code: "youtube" });
+    await saveCurriculum(db, ANANYA, "c01", withVideos({ "c01-s1-l1": PREVIEW_YT, "c01-s1-l2": YT, "c01-s1-l3": YT }));
+    const rows = await db.select({ id: t.lessons.id, youtubeId: t.lessons.youtubeId, type: t.lessons.type }).from(t.lessons).where(eq(t.lessons.courseId, "c01"));
+    expect(rows.find((r) => r.id === "c01-s1-l2")?.youtubeId).toBe(YT);
+    expect(rows.find((r) => r.id === "c01-s1-l3")).toMatchObject({ youtubeId: null }); // c01-s1-l3 is not a video lesson
+    await expect(db.update(t.lessons).set({ youtubeId: "bad" }).where(eq(t.lessons.id, "c01-s1-l2"))).rejects.toThrow(); // the database refuses it too
   });
 
-  it("creates direct uploads with a signed playback policy only, authenticated with the access token", async () => {
-    const r = await mux.createUpload({ passthrough: "video-row-1", corsOrigin: "https://app.example" });
-    expect(r).toEqual({ uploadId: "up-1", uploadUrl: "https://storage.googleapis.com/upload/up-1" });
-    expect(calls[0].url).toBe("https://api.mux.com/video/v1/uploads");
-    expect(JSON.parse(String(calls[0].init.body))).toMatchObject({ cors_origin: "https://app.example", new_asset_settings: { playback_policies: ["signed"], passthrough: "video-row-1" } });
-    expect((calls[0].init.headers as Record<string, string>).authorization).toBe(`Basic ${Buffer.from("tid:tsecret").toString("base64")}`);
+  it("the id is in the studio's data, never in the public catalogue or a learner's data", async () => {
+    invalidatePublic();
+    const pub = (await getPublicSnapshot(db)).body;
+    expect(pub).not.toContain(YT);
+    expect(pub).not.toContain(PREVIEW_YT);
+    expect(JSON.stringify(await myLearning(db, PRIYA.id))).not.toContain(YT);
+    const studio = await listStudioCourses(db, ANANYA);
+    expect(studio.courses.find((c) => c.id === "c01")!.sections.flatMap((s) => s.lessons).find((l) => l.id === "c01-s1-l2")?.youtubeId).toBe(YT);
   });
 
-  it("signs playback tokens (RS256, kid, aud v, expiry) that verify with the public key", async () => {
-    const jwt = await mux.playbackToken("play-1", 600);
-    const [h, p, sig] = jwt.split(".");
-    expect(JSON.parse(Buffer.from(h, "base64url").toString())).toEqual({ alg: "RS256", typ: "JWT", kid: "key-1" });
-    const claims = JSON.parse(Buffer.from(p, "base64url").toString());
-    expect(claims).toMatchObject({ sub: "play-1", aud: "v" });
-    expect(claims.exp - Date.now() / 1000).toBeGreaterThan(590);
-    expect(createVerify("RSA-SHA256").update(`${h}.${p}`).verify(publicKey, Buffer.from(sig, "base64url"))).toBe(true);
+  it("an enrolled learner and the course's instructor get the id, scrambled", async () => {
+    const play = await video.lessonPlayback(db, PRIYA, "c01-s1-l2");
+    expect(JSON.stringify(play)).not.toContain(YT);
+    expect(unscrambleId(play.v)).toBe(YT);
+    expect(unscrambleId((await video.lessonPlayback(db, ANANYA, "c01-s1-l2")).v)).toBe(YT);
   });
 
-  it("accepts only webhooks signed with the secret over the raw body, within 5 minutes", () => {
-    const body = event("video.asset.ready", { id: "as-1" });
-    const now = new Date();
-    const sign = (raw: string, at: Date, secret = "whsec") => new MockVideo(secret).sign(raw, at);
-    expect(mux.verifyWebhook(body, sign(body, now), now)).toBe(true);
-    expect(mux.verifyWebhook(body.replace("as-1", "as-2"), sign(body, now), now)).toBe(false);
-    expect(mux.verifyWebhook(body, sign(body, now, "other"), now)).toBe(false);
-    expect(mux.verifyWebhook(body, sign(body, new Date(now.getTime() - 6 * 60e3)), now)).toBe(false);
-    expect(mux.verifyWebhook(body, "", now)).toBe(false);
+  it("visitors, people without access and other instructors are refused", async () => {
+    await expect(video.lessonPlayback(db, null, "c01-s1-l2")).rejects.toMatchObject({ status: 401 });
+    await expect(video.lessonPlayback(db, STRANGER, "c01-s1-l2")).rejects.toMatchObject({ status: 403 });
+    await expect(video.lessonPlayback(db, MEENA, "c01-s1-l2")).rejects.toMatchObject({ status: 403 });
   });
 
-  it("reads the events the app acts on", () => {
-    expect(parseMuxEvent(event("video.upload.asset_created", { id: "up-1", asset_id: "as-1" }, "e1"))).toEqual({ id: "e1", type: "upload.asset_created", uploadId: "up-1", assetId: "as-1" });
-    expect(parseMuxEvent(event("video.asset.ready", { id: "as-1", upload_id: "up-1", duration: 312.4, passthrough: "v1", playback_ids: [{ id: "pub", policy: "public" }, { id: "sig", policy: "signed" }] }, "e2"))).toMatchObject({ type: "asset.ready", playbackId: "sig", durationSec: 312.4 });
-    expect(parseMuxEvent(event("video.upload.cancelled", { id: "up-1" })).type).toBe("upload.errored");
-    expect(parseMuxEvent(event("video.asset.created", { id: "as-1" })).type).toBe("ignored");
-  });
-});
-
-describe("lesson videos: upload, webhook, playback (BRD: Mux, signed playback)", () => {
-  const mock = new MockVideo();
-  const lesson = { type: "lesson" as const, id: "c01-s1-l2" };
-  const hook = (raw: string, at = new Date()) => video.handleMuxWebhook(db, mock, raw, mock.sign(raw, at), at);
-  let uploadId = "";
-
-  it("only the course's instructors (and managers) can upload; learners and other instructors cannot", async () => {
-    await expect(video.startUpload(db, mock, MEENA, lesson, "intro.mp4", "https://app.test")).rejects.toMatchObject({ status: 403 });
-    await expect(video.startUpload(db, mock, PRIYA, lesson, "intro.mp4", "https://app.test")).rejects.toMatchObject({ status: 403 });
-    await expect(video.startUpload(db, mock, ANANYA, { type: "lesson", id: "c01-s1-l3" }, "quiz.mp4", "https://app.test")).rejects.toMatchObject({ code: "not_video" });
-    const r = await video.startUpload(db, mock, ANANYA, lesson, "intro.mp4", "https://app.test");
-    expect(r.uploadUrl).toMatch(/^https:\/\/app\.test\/api\/dev\/video-upload\/mock-upload-/);
-    const [row] = await db.select().from(t.videos).where(eq(t.videos.ownerId, lesson.id));
-    expect(row).toMatchObject({ status: "waiting", fileName: "intro.mp4", ownerType: "lesson" });
-    uploadId = row.uploadId!;
+  it("a preview lesson of a live course plays for anyone; once the course is not live, only for those with access", async () => {
+    expect(unscrambleId((await video.lessonPlayback(db, null, "c01-s1-l1")).v)).toBe(PREVIEW_YT);
+    await db.update(t.courses).set({ status: "draft" }).where(eq(t.courses.id, "c01"));
+    await expect(video.lessonPlayback(db, null, "c01-s1-l1")).rejects.toMatchObject({ status: 401 });
+    await db.update(t.courses).set({ status: "published" }).where(eq(t.courses.id, "c01"));
   });
 
-  it("nothing plays until Mux says the video is ready; then enrolled learners get a short-lived token", async () => {
-    await expect(video.lessonPlayback(db, mock, PRIYA, lesson.id)).rejects.toMatchObject({ code: "no_video" });
-    await hook(event("video.upload.asset_created", { id: uploadId, asset_id: "as-1" }));
-    expect((await db.select().from(t.videos).where(eq(t.videos.ownerId, lesson.id)))[0]).toMatchObject({ status: "processing", assetId: "as-1" });
-    const ready = event("video.asset.ready", { id: "as-1", upload_id: uploadId, duration: 431, playback_ids: [{ id: "pb-1", policy: "signed" }] }, "ready-1");
-    await hook(ready);
-    await hook(ready); // a repeated delivery is ignored
-    expect((await db.select().from(t.webhookEvents).where(eq(t.webhookEvents.id, "mux:ready-1")))).toHaveLength(1);
-    expect((await db.select().from(t.lessons).where(eq(t.lessons.id, lesson.id)))[0]).toMatchObject({ muxAssetId: "as-1", durationMin: 7, videoName: "intro.mp4" });
-    const play = await video.lessonPlayback(db, mock, PRIYA, lesson.id);
-    expect(play).toMatchObject({ playbackId: "pb-1", durationSec: 431 });
-    expect(JSON.parse(Buffer.from(play.token, "base64url").toString())).toMatchObject({ sub: "pb-1", aud: "v" });
-    expect((await video.lessonPlayback(db, mock, ANANYA, lesson.id)).playbackId).toBe("pb-1"); // the instructor previews their lesson
-  });
-
-  it("refuses visitors and people without access; forged webhooks change nothing", async () => {
-    await expect(video.lessonPlayback(db, mock, null, lesson.id)).rejects.toMatchObject({ status: 401 });
-    await expect(video.lessonPlayback(db, mock, STRANGER, lesson.id)).rejects.toMatchObject({ status: 403 });
-    const forged = event("video.asset.errored", { id: "as-1" });
-    await expect(video.handleMuxWebhook(db, mock, forged, "t=1,v1=00", new Date())).rejects.toMatchObject({ code: "bad_signature" });
-    expect((await db.select().from(t.videos).where(eq(t.videos.ownerId, lesson.id)))[0].status).toBe("ready");
-  });
-
-  it("a preview lesson plays for visitors", async () => {
-    const preview = { type: "lesson" as const, id: "c01-s1-l1" };
-    await video.startUpload(db, mock, ANANYA, preview, "welcome.mp4", "https://app.test");
-    const [row] = await db.select().from(t.videos).where(eq(t.videos.ownerId, preview.id));
-    await hook(event("video.asset.ready", { id: "as-p", upload_id: row.uploadId, duration: 60, playback_ids: [{ id: "pb-p", policy: "signed" }] }));
-    expect((await video.lessonPlayback(db, mock, null, preview.id)).playbackId).toBe("pb-p");
-  });
-
-  it("replacing a video stops the old one at once and deletes it from Mux by a job; late events for the old upload are ignored", async () => {
-    await video.startUpload(db, mock, ANANYA, lesson, "intro-v2.mp4", "https://app.test");
-    const jobs = await db.select().from(t.jobs).where(eq(t.jobs.kind, "video.delete"));
-    expect(jobs.map((j) => j.payload)).toContainEqual({ assetId: "as-1" });
-    await expect(video.lessonPlayback(db, mock, PRIYA, lesson.id)).rejects.toMatchObject({ code: "no_video" });
-    await hook(event("video.asset.ready", { id: "as-1", upload_id: uploadId, duration: 431, playback_ids: [{ id: "pb-1", policy: "signed" }] }));
-    expect((await db.select().from(t.videos).where(eq(t.videos.ownerId, lesson.id)))[0].status).toBe("waiting");
-  });
-
-  it("the studio's status check asks Mux when no webhook came", async () => {
-    const [row] = await db.select().from(t.videos).where(eq(t.videos.ownerId, lesson.id));
-    mock.uploads.get(row.uploadId!)!.assetId = "as-2";
-    expect(await video.videoStatus(db, mock, ANANYA, lesson)).toMatchObject({ status: "ready", fileName: "intro-v2.mp4", durationSec: 60 });
-    expect((await video.lessonPlayback(db, mock, PRIYA, lesson.id)).playbackId).toBe("mock-as-2");
-  });
-
-  it("removing the lesson from the curriculum removes its video", async () => {
-    const course = state.courses.find((c) => c.id === "c01")!;
-    const sections = course.sections.map((s) => ({ ...s, lessons: s.lessons.filter((l) => l.id !== lesson.id) }));
-    await saveCurriculum(db, ANANYA, "c01", sections);
-    expect(await db.select().from(t.videos).where(eq(t.videos.ownerId, lesson.id))).toHaveLength(0);
-    expect((await db.select().from(t.jobs).where(eq(t.jobs.kind, "video.delete"))).map((j) => j.payload)).toContainEqual({ assetId: "as-2" });
-  });
-
-  it("a curriculum save keeps the real video length and name", async () => {
-    const course = state.courses.find((c) => c.id === "c01")!;
-    await saveCurriculum(db, ANANYA, "c01", course.sections.map((s) => ({ ...s, lessons: s.lessons.filter((l) => l.id !== lesson.id).map((l) => (l.id === "c01-s1-l1" ? { ...l, durationMin: 99, videoName: "browser.mp4" } : l)) })));
-    expect((await db.select().from(t.lessons).where(eq(t.lessons.id, "c01-s1-l1")))[0]).toMatchObject({ durationMin: 1, videoName: "welcome.mp4" });
+  it("a lesson without a video says so", async () => {
+    await saveCurriculum(db, ANANYA, "c01", withVideos({ "c01-s1-l1": PREVIEW_YT, "c01-s1-l2": undefined }));
+    await expect(video.lessonPlayback(db, PRIYA, "c01-s1-l2")).rejects.toMatchObject({ code: "no_video" });
+    await expect(video.lessonPlayback(db, PRIYA, "nope")).rejects.toMatchObject({ code: "not_found" });
   });
 });
 
-describe("session recordings", () => {
-  const mock = new MockVideo();
+describe("live sessions on YouTube Live: stream while it runs, then the same video as the recording", () => {
+  const LIVE = "LiVe_strm-1";
+  const VIKRAM = { id: "u-vikram", permissions: perms("instructor") };
+  const RAJESH = { id: "u-rajesh", permissions: new Set<string>() }; // holds a ticket for s04 (paid, hosted by Vikram)
+  const s04Start = () => new Date(state.sessions.find((x) => x.id === "s04")!.startsAt);
 
-  it("hosts upload; when ready the recording is available to the right people only", async () => {
-    await expect(video.startUpload(db, mock, { id: "u-vikram", permissions: perms("instructor") }, { type: "session", id: "s01" }, "rec.mp4", "https://app.test")).rejects.toMatchObject({ status: 403 });
-    await video.startUpload(db, mock, ANANYA, { type: "session", id: "s01" }, "rec.mp4", "https://app.test");
-    const [row] = await db.select().from(t.videos).where(and(eq(t.videos.ownerType, "session"), eq(t.videos.ownerId, "s01")));
-    const raw = event("video.asset.ready", { id: "as-r", upload_id: row.uploadId, duration: 3600, playback_ids: [{ id: "pb-r", policy: "signed" }] });
-    await video.handleMuxWebhook(db, mock, raw, mock.sign(raw, new Date()));
-    expect((await db.select().from(t.liveSessions).where(eq(t.liveSessions.id, "s01")))[0].recordingAvailable).toBe(true);
-    expect((await video.recordingPlayback(db, mock, STRANGER, "s01")).playbackId).toBe("pb-r"); // a public session: anyone logged in
+  it("hosts set the YouTube Live link; only hosts and session managers see it with the session", async () => {
+    await expect(saveSession(db, VIKRAM, "s04", { ...inputOf("s04"), youtubeId: "nope" })).rejects.toMatchObject({ code: "youtube" });
+    await expect(saveSession(db, ANANYA, "s04", { ...inputOf("s04"), youtubeId: LIVE })).rejects.toMatchObject({ status: 403 });
+    await saveSession(db, VIKRAM, "s04", { ...inputOf("s04"), youtubeId: LIVE });
+    expect((await studioSessions(db, VIKRAM)).sessions.find((x) => x.id === "s04")).toMatchObject({ youtubeId: LIVE, hasStream: true });
+    invalidatePublic();
+    const pub = (await getPublicSnapshot(db)).body;
+    expect(pub).not.toContain(LIVE);
+    expect(JSON.parse(pub).sessions.find((x: { id: string }) => x.id === "s04").hasStream).toBe(true);
+    expect(JSON.stringify(await mySessions(db, RAJESH.id))).not.toContain(LIVE);
+  });
 
-    await video.startUpload(db, mock, { id: "u-vikram", permissions: perms("instructor") }, { type: "session", id: "s04" }, "paid.mp4", "https://app.test");
-    const [paid] = await db.select().from(t.videos).where(and(eq(t.videos.ownerType, "session"), eq(t.videos.ownerId, "s04")));
-    await video.devCompleteUpload(db, mock, paid.uploadId!);
-    await expect(video.recordingPlayback(db, mock, STRANGER, "s04")).rejects.toMatchObject({ status: 403 });
-    expect((await video.recordingPlayback(db, mock, { id: "u-vikram", permissions: perms("instructor") }, "s04")).playbackId).toMatch(/^mock-/);
+  it("the stream is for seat holders from 30 minutes before the start, and for hosts at any time", async () => {
+    const early = new Date(s04Start().getTime() - 60 * 60_000);
+    const soon = new Date(s04Start().getTime() - 20 * 60_000);
+    await expect(video.streamPlayback(db, RAJESH, "s04", early)).rejects.toMatchObject({ code: "not_open" });
+    expect(unscrambleId((await video.streamPlayback(db, RAJESH, "s04", soon)).v)).toBe(LIVE);
+    expect(unscrambleId((await video.streamPlayback(db, VIKRAM, "s04", early)).v)).toBe(LIVE);
+    await expect(video.streamPlayback(db, STRANGER, "s04", soon)).rejects.toMatchObject({ status: 403 });
+    await expect(video.streamPlayback(db, PRIYA, "s01", soon)).rejects.toMatchObject({ code: "no_video" }); // s01 has no stream
+  });
+
+  it("ending the session makes the same video the recording, for ticket holders only on a paid session", async () => {
+    await expect(video.recordingPlayback(db, RAJESH, "s04")).rejects.toMatchObject({ code: "no_video" }); // not ended yet
+    await endSession(db, VIKRAM, "s04");
+    expect((await db.select().from(t.liveSessions).where(eq(t.liveSessions.id, "s04")))[0].recordingAvailable).toBe(true);
+    await expect(video.streamPlayback(db, RAJESH, "s04")).rejects.toMatchObject({ code: "ended" });
+    expect(unscrambleId((await video.recordingPlayback(db, RAJESH, "s04")).v)).toBe(LIVE);
+    await expect(video.recordingPlayback(db, STRANGER, "s04")).rejects.toMatchObject({ status: 403 });
+  });
+
+  it("a session ended without a stream has no recording", async () => {
+    await endSession(db, ANANYA, "s01");
+    expect((await db.select().from(t.liveSessions).where(eq(t.liveSessions.id, "s01")))[0].recordingAvailable).toBe(false);
+    await expect(video.recordingPlayback(db, PRIYA, "s01")).rejects.toMatchObject({ code: "no_video" });
   });
 });
 

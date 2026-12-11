@@ -20,12 +20,14 @@ describe("security headers", () => {
     expect(directive(contentSecurityPolicy(false), "connect-src")).not.toContain("ws:");
   });
 
-  it("lets Razorpay Checkout and Mux video work", () => {
+  it("lets Razorpay Checkout and YouTube's privacy-enhanced player work, and nothing from Mux", () => {
     const csp = contentSecurityPolicy(false);
     expect(directive(csp, "script-src")).toContain("https://checkout.razorpay.com");
     expect(directive(csp, "frame-src")).toContain("https://*.razorpay.com");
-    expect(directive(csp, "media-src")).toContain("https://*.mux.com");
-    expect(directive(csp, "connect-src")).toContain("https://storage.googleapis.com");
+    expect(directive(csp, "frame-src")).toContain("https://www.youtube-nocookie.com");
+    expect(directive(csp, "script-src")).toContain("https://www.youtube.com");
+    expect(directive(csp, "img-src")).toContain("https://i.ytimg.com");
+    expect(csp).not.toContain("mux");
   });
 
   it("sends HSTS in production only", () => {

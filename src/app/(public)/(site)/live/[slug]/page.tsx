@@ -19,7 +19,7 @@ import { useAppState, useCurrentUser } from "~/lib/hooks";
 import { SESSION_TYPE_LABEL } from "~/lib/selectors";
 import { cancelRegistration, eligibility, myRegistration, registerForSession } from "~/lib/services/sessions";
 import { errorMessage } from "~/lib/services/base";
-import { JOIN_WINDOW_MIN } from "~/lib/support";
+import { JOIN_WINDOW_MIN, STREAM_WINDOW_MIN } from "~/lib/support";
 import { toast } from "~/lib/toast";
 
 export default function LiveDetailPage() {
@@ -48,6 +48,9 @@ export default function LiveDetailPage() {
   const start = new Date(session.startsAt).getTime();
   const end = start + session.durationMin * 60e3;
   const canJoin = now !== null && !!reg && reg.status === "registered" && now >= start - JOIN_WINDOW_MIN * 60e3 && now <= end;
+  // YouTube Live: seat holders watch here from 30 minutes before the start until the host ends the session.
+  const streamed = !!(session.hasStream || session.youtubeId);
+  const canWatch = streamed && now !== null && !!reg && reg.status === "registered" && now >= start - STREAM_WINDOW_MIN * 60e3 && (session.status === "scheduled" || session.status === "live");
 
   const run = async (fn: () => Promise<unknown>, ok: string) => {
     setBusy(true);
@@ -74,7 +77,8 @@ export default function LiveDetailPage() {
     action = (
       <div className="grid gap-2">
         <p className="font-medium text-success">{reg.status === "waitlist" ? "You are on the waitlist" : "You are registered"}</p>
-        {canJoin ? (session.joinUrl ? <Button fullWidth href={session.joinUrl}>Join now</Button> : <p className="text-sm">The host has not added the meeting link yet. Reload this page in a minute.</p>) : reg.status === "registered" && <p className="text-sm text-muted">The join link appears here {JOIN_WINDOW_MIN} minutes before the start.</p>}
+        {canWatch && <Button fullWidth href="#stream">Watch the live stream</Button>}
+        {canJoin ? (session.joinUrl ? <Button fullWidth href={session.joinUrl}>Join now</Button> : streamed ? null : <p className="text-sm">The host has not added the meeting link yet. Reload this page in a minute.</p>) : reg.status === "registered" && !canWatch && <p className="text-sm text-muted">{streamed ? `The live stream opens here ${STREAM_WINDOW_MIN} minutes before the start.` : `The join link appears here ${JOIN_WINDOW_MIN} minutes before the start.`}</p>}
         {session.access === "paid" && reg.status === "registered"
           ? <p className="text-sm text-muted">To cancel a paid ticket, request a refund from <Link className="underline" href="/orders">your order</Link> (until {app.settings.refund.sessionHours} hours before the start).</p>
           : <Button variant="secondary" fullWidth disabled={busy} onClick={() => run(() => cancelRegistration(reg.id), "Registration cancelled")}>Cancel registration</Button>}
@@ -110,9 +114,14 @@ export default function LiveDetailPage() {
           <p className="mt-4 whitespace-pre-line">{session.description}</p>
           {hosts.length > 0 && <section aria-labelledby="hosts" className="mt-6"><h2 id="hosts" className="text-xl font-semibold">Hosted by</h2><ul className="mt-2 grid gap-1">{hosts.map((h) => <li key={h.id}><Link className="underline" href={`/instructors/${h.id}`}>{h.fullName}</Link></li>)}</ul></section>}
           {session.materials.length > 0 && <section aria-labelledby="materials" className="mt-6"><h2 id="materials" className="text-xl font-semibold">Materials</h2><ul className="mt-2 list-disc pl-5">{session.materials.map((m) => <li key={m.label}>{m.label} <span className="text-sm text-muted">({m.when === "before" ? "before the session" : "after the session"})</span></li>)}</ul></section>}
+          {canWatch && (
+            <section id="stream" aria-labelledby="stream-title" className="mt-6 scroll-mt-20"><h2 id="stream-title" className="text-xl font-semibold">Live stream</h2>
+              <p className="text-sm text-muted">Press Play. Before the host goes live, YouTube shows a waiting screen.</p>
+              <VideoPlayer className="mt-2" demoId={session.youtubeId} source={{ kind: "stream", id: session.id }} title={`${session.title} (live)`} durationSec={session.durationMin * 60} hue={200} /></section>
+          )}
           {session.status === "ended" && session.recordingAvailable && (
             <section id="recording" aria-labelledby="rec" className="mt-6"><h2 id="rec" className="text-xl font-semibold">Recording</h2>
-              {API_MODE && user ? <VideoPlayer className="mt-2" source={{ kind: "session", id: session.id }} title={`${session.title} (recording)`} durationSec={session.durationMin * 60} /> : <p className="mt-2 text-muted">{user ? "The recording plays in the course player once available." : "Log in to watch the recording."}</p>}
+              {(API_MODE || session.youtubeId) && user ? <VideoPlayer className="mt-2" demoId={session.youtubeId} source={{ kind: "session", id: session.id }} title={`${session.title} (recording)`} durationSec={session.durationMin * 60} /> : <p className="mt-2 text-muted">{user ? "The recording plays in the course player once available." : "Log in to watch the recording."}</p>}
               {!user && <Button className="mt-2" href={`/login?next=/live/${session.slug}`}>Log in</Button>}</section>
           )}
         </div>

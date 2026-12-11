@@ -9,7 +9,7 @@ const SPEEDS = [0.75, 1, 1.25, 1.5, 2];
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
 
 /**
- * Stand-in for the Mux player. A timer plays through `durationSec`; the controls (play, seek, speed,
+ * Stand-in player for the demo (no real video). A timer plays through `durationSec`; the controls (play, seek, speed,
  * captions) behave like the real player so the lesson page can be built and tested without video.
  */
 export function MockVideo({

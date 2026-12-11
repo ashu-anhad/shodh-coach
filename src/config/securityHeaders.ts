@@ -1,20 +1,21 @@
 /**
  * Response headers for every page and API route (SEC-01, SEC-04). The content security policy has no nonces, so pages
- * stay static and cacheable (Next.js guide "Without Nonces"); scripts are limited to this site, Razorpay Checkout and
- * Vercel's analytics script, and nothing may frame the site, post forms elsewhere, or change the base URL.
+ * stay static and cacheable (Next.js guide "Without Nonces"); scripts are limited to this site, Razorpay Checkout,
+ * Vercel's analytics script and YouTube's player API, frames to Razorpay and YouTube's privacy-enhanced player, and nothing
+ * may frame the site, post forms elsewhere, or change the base URL.
  */
 export function contentSecurityPolicy(dev: boolean): string {
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
-    "script-src": ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), "https://checkout.razorpay.com", "https://va.vercel-scripts.com"],
+    "script-src": ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), "https://checkout.razorpay.com", "https://va.vercel-scripts.com", "https://www.youtube.com"],
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:", "https://image.mux.com", "https://*.razorpay.com"],
+    "img-src": ["'self'", "data:", "blob:", "https://i.ytimg.com", "https://*.razorpay.com"],
     "font-src": ["'self'", "data:"],
-    // Mux streams and its playback analytics, Mux direct uploads (Google Cloud Storage), Razorpay's checkout calls.
-    "connect-src": ["'self'", ...(dev ? ["ws:"] : []), "https://*.mux.com", "https://*.litix.io", "https://storage.googleapis.com", "https://*.razorpay.com"],
-    "media-src": ["'self'", "blob:", "https://*.mux.com"],
+    // Razorpay's checkout calls. (YouTube streams inside its own frame, so it needs no connection from our pages.)
+    "connect-src": ["'self'", ...(dev ? ["ws:"] : []), "https://*.razorpay.com"],
+    "media-src": ["'self'", "blob:"],
     "worker-src": ["'self'", "blob:"],
-    "frame-src": ["https://*.razorpay.com"],
+    "frame-src": ["https://*.razorpay.com", "https://www.youtube-nocookie.com", "https://www.youtube.com"],
     "object-src": ["'none'"],
     "base-uri": ["'self'"],
     "form-action": ["'self'"],
