@@ -36,6 +36,11 @@ export default function HomePage() {
     const live = publishedCourses(courses);
     return ["c12", "c18", "c05", "c07", "c02", "c00"].map((id) => live.find((c) => c.id === id)).filter((c) => !!c);
   }, [courses]);
+  // The free course on offer comes from the catalogue (earliest stage first), so the box never points at a missing course.
+  const freeCourse = useMemo(
+    () => publishedCourses(courses).filter((c) => c.pricePaise === 0).sort((a, b) => a.stageId - b.stageId || a.title.localeCompare(b.title))[0],
+    [courses],
+  );
   const featuredBundles = useMemo(() => bundles.filter((b) => ["b01", "b04", "b06"].includes(b.id)), [bundles]);
   const upcoming = useMemo(
     () => sessions.filter((s) => s.status === "scheduled").sort((a, b) => a.startsAt.localeCompare(b.startsAt)).slice(0, 3),
@@ -50,7 +55,7 @@ export default function HomePage() {
 
       <section className="bg-accent-50">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-5 md:py-16">
-          <div className="md:col-span-3">
+          <div className={freeCourse ? "md:col-span-3" : "md:col-span-5"}>
             <p className="text-sm font-semibold tracking-wide text-accent-800 uppercase">For research scholars in India</p>
             <h1 className="mt-2 text-4xl leading-tight font-semibold sm:text-5xl">{content.hero.title}</h1>
             <p className="mt-4 max-w-xl text-lg text-muted">{content.hero.subtitle}</p>
@@ -71,14 +76,17 @@ export default function HomePage() {
               <Button type="submit">Search</Button>
             </form>
           </div>
+          {freeCourse && (
           <div className="md:col-span-2">
             <div className="rounded-xl border border-accent-100 bg-white p-5 shadow-sm">
               <h2 className="font-display text-lg font-semibold">Free to start</h2>
-              <p className="mt-1 text-sm text-muted">A one-hour tour of the whole PhD journey, with a first-year checklist.</p>
-              <CoverArt hue={190} label="Free starter course" className="mt-3" />
-              <Button href="/courses/phd-roadmap-in-60-minutes" className="mt-4" fullWidth>Start the free course</Button>
+              <p className="mt-1 text-sm font-medium">{freeCourse.title}</p>
+              <p className="mt-1 text-sm text-muted">{freeCourse.subtitle}</p>
+              <CoverArt hue={freeCourse.hue} label="Free course" className="mt-3" />
+              <Button href={`/courses/${freeCourse.slug}`} className="mt-4" fullWidth>Start the free course</Button>
             </div>
           </div>
+          )}
         </div>
       </section>
 
